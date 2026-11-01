@@ -1,94 +1,128 @@
 # Velodrome
 
-Analytics for the NSN cycling team: TrainingPeaks import, team forms and race/roster data,
-on top of the existing `NewVelodromeDatabase` (SQL Server).
+Analytics app for the NSN cycling team, built on the existing `NewVelodromeDatabase` (SQL Server).
 
-## Setup (Windows PowerShell)
+This guide gets you from zero to a working local copy of the database in about 30 minutes.
 
-Prerequisites:
-- Python 3.13
-- [Microsoft ODBC Driver 18 for SQL Server](https://learn.microsoft.com/sql/connect/odbc/download-odbc-driver-for-sql-server)
-  (Mac: `brew tap microsoft/mssql-release; brew install msodbcsql18`)
-- Docker Desktop, for the local database
+---
+
+## 1. Install (once)
+
+| Tool | Link | Check it works |
+|---|---|---|
+| Git | https://git-scm.com/download/win | `git --version` |
+| Python 3.13 | https://www.python.org/downloads/ | `py -3.13 --version` |
+| ODBC Driver 18 for SQL Server (x64) | https://learn.microsoft.com/sql/connect/odbc/download-odbc-driver-for-sql-server | `Get-OdbcDriver -Name "ODBC Driver 18*"` |
+| Docker Desktop | https://www.docker.com/products/docker-desktop/ | `docker version` |
+
+Open Docker Desktop and wait until it shows **Engine running**.
+
+## 2. Get the code
 
 ```powershell
+git clone https://github.com/Velodrome2026/Velodrome.git C:\Velodrome
+cd C:\Velodrome
 py -3.13 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -e ".[dev]"
-Copy-Item .env.example .env   # then fill in the values
 ```
 
-## Local database (Docker)
+If PowerShell says *running scripts is disabled*, run this once and try again:
+`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`
 
-Every developer runs SQL Server 2022 Express in Docker, restored from the team's **dev backup**: a
-COPY_ONLY `.bak` of the VM database with the secrets removed (user passwords and the TrainingPeaks
-token). The file is called `velodrome_dev_<date>.bak` and lives in the team drive folder.
-**Never commit it**: it still contains sensitive rider data. `backups/` is git-ignored.
+## 3. Create your `.env`
 
-1. In `.env`, set `MSSQL_SA_PASSWORD` (at least 8 characters with upper case, lower case, a digit and a symbol),
-   and `DB_PASSWORD`. `MSSQL_COLLATION` defaults to `Hebrew_CI_AS`, which matches the VM (server and database collation were both checked). To verify it again, run on the VM:
-   ```sql
-   SELECT SERVERPROPERTY('Collation')
-   ```
-   The server collation matters for temp tables: a mismatch with the database causes
-   "cannot resolve the collation conflict" errors.
-   The collation is applied only when the container's volume is first created. To change it later,
-   run `docker compose down -v` and restore again.
-2. Start the server and restore:
-   ```powershell
-   docker compose up -d
-   # copy the .bak from team storage into .\backups\
-   .\scripts\restore_db.ps1
-   ```
-   The restore needs about 6 GB of free disk space: the 3.4 GB log is recreated before it is shrunk.
-   The script also creates the `DB_USER` login from `.env` and maps the restored database user to it.
-   It restores the newest `.bak` in `backups\`; to pick one, use `-BakFile velodrome_dev_<date>.bak`.
-3. Check the connection:
-   ```powershell
-   python -m velodrome.db.check
-   ```
+```powershell
+Copy-Item .env.example .env
+notepad .env
+```
 
-### Dev backup (maintainer only)
+Fill in **two** values. Choose your own passwords; they exist only on your computer.
 
-**Team members: do not run `scripts/make_dev_backup.ps1`.** Use the ready-made dev backup from the drive folder.
+```dotenv
+DB_PASSWORD=<choose a password>
+MSSQL_SA_PASSWORD=<choose another password>
+```
 
-The script exists for whoever refreshes that backup. It must run on the machine that holds the full
-production backup (restored with `restore_db.ps1`). It changes only the local container database, never the VM:
-it clears the password column in `dbo.users` and deletes the rows in `dbo.tp_auth`, checks that no password is
-left, then writes `backups\velodrome_dev_<date>.bak` (COPY_ONLY, with checksum, verified). Upload only that file
-to the drive folder. **Never share the full production backup.**
+Both need at least 8 characters with an upper-case letter, a lower-case letter, a digit and a symbol.
+Avoid `"`, `$`, `` ` `` and `#`. Leave everything else as it is.
 
-Apple Silicon Macs: uncomment `platform: linux/amd64` in `docker-compose.yml` and turn on Rosetta in Docker Desktop.
+## 4. Get the database backup
 
-Without Docker, use the dev database on the VM over VPN: `DB_HOST=ISE-NODEJS-W15\SQLEXPRESS` with
-`DB_PORT` left empty (named instance).
+1. Open the team folder (team members only):
+   **https://drive.google.com/drive/folders/1UPLoUGwA-wfYuVIHcDX4sKRQ3nMO9_tB**
+2. Download the newest `velodrome_dev_<date>.bak`.
+3. Put it in `C:\Velodrome\backups\`.
 
-## Configuration
+This backup has the website passwords removed but still contains real rider data.
+Never commit it, never share it outside the team. (`backups/` is already ignored by git.)
 
-All settings come from environment variables, loaded from `.env`. See `.env.example`.
+## 5. Start the database and restore
 
-| Variable | Meaning |
+```powershell
+docker compose up -d
+.\scripts\restore_db.ps1
+```
+
+The first `docker compose up` downloads SQL Server (about 600 MB). The restore takes a few minutes
+and needs about 6 GB of free disk space.
+
+## 6. Check that it works
+
+```powershell
+python -m velodrome.db.check
+```
+
+You should see `SQL Server 2022 Express`, `NewVelodromeDatabase`, `Hebrew_CI_AS`,
+and about **22,600 cyclists** and **123,800 workouts**.
+
+```powershell
+pytest -m integration
+```
+
+All tests should pass. **You're done.**
+
+---
+
+## Everyday use
+
+- Start of the day: open Docker Desktop, then `.\.venv\Scripts\Activate.ps1` in the terminal.
+- In VS Code: `Ctrl+Shift+P` → **Python: Select Interpreter** → `.venv`.
+- New backup in the team folder? Download it to `backups\` and run `.\scripts\restore_db.ps1` again.
+- Tests: `pytest` (unit tests) and `pytest -m integration` (against your local database).
+- Work on a branch, open a pull request, never push to `main` directly.
+
+## Problems
+
+| Problem | Fix |
 |---|---|
-| `DB_HOST`, `DB_PORT` | Server; leave the port empty for a named instance |
-| `DB_NAME` | Database, normally `NewVelodromeDatabase` |
-| `DB_AUTH` | `sql` (needs `DB_USER`, `DB_PASSWORD`) or `windows` |
-| `DB_DRIVER` | Default `ODBC Driver 18 for SQL Server` |
-| `DB_TRUST_CERT` | `yes` for self-signed certificates (local container, VM) |
-| `DB_ECHO` | `yes` logs every SQL statement |
+| `docker` is not recognized / cannot connect | Open Docker Desktop and wait for *Engine running* |
+| Container is not *healthy* | Wait 30 seconds, then `docker compose ps` |
+| `No .bak file in backups` | Step 4: put the `.bak` in `C:\Velodrome\backups\` |
+| `Missing environment variables` | Step 3: check your `.env` |
+| `Data source name not found` / driver error | Install ODBC Driver 18 (step 1) |
+| Container exits right after start | `MSSQL_SA_PASSWORD` is too weak (step 3), then `docker compose down -v` and start again |
+| Apple Silicon Mac | Uncomment `platform: linux/amd64` in `docker-compose.yml` and turn on Rosetta in Docker Desktop |
 
-In code:
+## Using the database in code
 
 ```python
 from sqlalchemy import text
 from velodrome.db import get_session
 
 with get_session() as session:   # commits on success, rolls back on error
-    session.execute(text("SELECT 1"))
+    rows = session.execute(text("SELECT TOP 5 full_name FROM cyclists")).all()
 ```
 
-## Tests
+All settings come from `.env` (see `.env.example` for every variable and what it means).
 
-```powershell
-pytest                    # unit tests; integration tests skip when no DB is configured
-pytest -m integration     # only the tests against the configured database
-```
+---
+
+## Maintainer only: refreshing the team backup
+
+Team members never need this.
+
+The maintainer holds the full production backup, restores it locally, then runs
+`.\scripts\make_dev_backup.ps1`. The script clears the website passwords (and the TrainingPeaks token),
+verifies the result and writes `backups\velodrome_dev_<date>.bak`. Upload only that file to the team folder.
+Never share the full production backup.
