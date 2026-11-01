@@ -1,0 +1,33 @@
+# Local SQL Server 2022 Express for development.
+#   docker compose up -d        (reads MSSQL_SA_PASSWORD, MSSQL_COLLATION, DB_PORT from .env)
+#   .\scripts\restore_db.ps1    (restores the newest .bak from ./backups)
+name: velodrome
+
+services:
+  mssql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    # Apple Silicon Macs: SQL Server has no arm64 image. Uncomment this and turn on
+    # "Use Rosetta for x86_64/amd64 emulation" in Docker Desktop settings.
+    # platform: linux/amd64
+    container_name: velodrome-mssql
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Express
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env}
+      # Server collation. Set MSSQL_COLLATION in .env to the VM's SERVERPROPERTY('Collation').
+      MSSQL_COLLATION: ${MSSQL_COLLATION:-SQL_Latin1_General_CP1_CI_AS}
+    ports:
+      - "${DB_PORT:-1433}:1433"
+    volumes:
+      - velodrome-mssql-data:/var/opt/mssql
+      - ./backups:/var/opt/mssql/backup:ro
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q \"SELECT 1\" -b -o /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+
+volumes:
+  velodrome-mssql-data:
