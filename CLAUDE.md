@@ -20,14 +20,19 @@ that talks to TrainingPeaks.
 
 ## Repo layout
 ```
-src/velodrome/    the Python package (db/ today; importer/ and api/ planned)
-frontend/         web frontend (later)
-migrations/       Alembic migrations
-scripts/          PowerShell helper scripts
-tests/            unit/ and integration/; recorded TP JSON responses go in tests/fixtures
-docs/             guides and reference, see "Read when relevant"
+src/velodrome/      the Python package (today: db/)
+scripts/            PowerShell helper scripts
+tests/              unit/ and integration/
+docs/               guides and reference, see "Read when relevant"
+backups/            local .bak files (git-ignored, never commit)
 .github/workflows/  CI
+docker-compose.yml  local SQL Server 2022 Express
+pyproject.toml      package and pytest config
+.env.example        every setting, with comments (copy to .env)
 ```
+
+Planned, not created yet: `src/velodrome/importer/`, `src/velodrome/api/`, `frontend/`, `migrations/`
+(Alembic), `tests/fixtures/` (recorded TP JSON responses).
 
 ## Configuration
 Settings come only from environment variables, loaded from `.env` with python-dotenv. `.env.example`
