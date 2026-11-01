@@ -14,8 +14,8 @@ services:
       ACCEPT_EULA: "Y"
       MSSQL_PID: Express
       MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env}
-      # Server collation. Set MSSQL_COLLATION in .env to the VM's SERVERPROPERTY('Collation').
-      MSSQL_COLLATION: ${MSSQL_COLLATION:-SQL_Latin1_General_CP1_CI_AS}
+      # Server collation. Matches the VM (checked: server and database are both Hebrew_CI_AS).
+      MSSQL_COLLATION: ${MSSQL_COLLATION:-Hebrew_CI_AS}
     ports:
       - "${DB_PORT:-1433}:1433"
     volumes:

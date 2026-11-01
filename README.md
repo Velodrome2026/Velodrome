@@ -25,12 +25,12 @@ database. The `.bak` lives in team storage. **Never commit it**: it contains sen
 `backups/` is git-ignored.
 
 1. In `.env`, set `MSSQL_SA_PASSWORD` (at least 8 characters with upper case, lower case, a digit and a symbol),
-   `DB_PASSWORD`, and `MSSQL_COLLATION`. Set the collation to the VM's server collation, which you can read on the VM with:
+   and `DB_PASSWORD`. `MSSQL_COLLATION` defaults to `Hebrew_CI_AS`, which matches the VM (server and database collation were both checked). To verify it again, run on the VM:
    ```sql
    SELECT SERVERPROPERTY('Collation')
    ```
-   The database keeps its own collation (Hebrew_CI_AS) from the backup. The server collation
-   still matters for temp tables, and a mismatch causes "cannot resolve the collation conflict" errors.
+   The server collation matters for temp tables: a mismatch with the database causes
+   "cannot resolve the collation conflict" errors.
    The collation is applied only when the container's volume is first created. To change it later,
    run `docker compose down -v` and restore again.
 2. Start the server and restore:
