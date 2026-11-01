@@ -15,8 +15,9 @@
   3. Verifies that no password is left.
   4. BACKUP DATABASE ... WITH COPY_ONLY, CHECKSUM, then RESTORE VERIFYONLY.
   5. Copies the file to ./backups/velodrome_dev_<yyyy-MM-dd>.bak and removes the copy in the container.
+  6. Zips it to ./backups/velodrome_dev_<yyyy-MM-dd>.zip (the .bak is kept next to it).
 
-  Share ONLY the velodrome_dev_*.bak file with the team, never the full production backup.
+  Share ONLY the velodrome_dev_*.zip file with the team, never the full production backup.
 
   Usage:  .\scripts\make_dev_backup.ps1
           .\scripts\make_dev_backup.ps1 -DbName NewVelodromeDatabase -Container velodrome-mssql
@@ -90,9 +91,10 @@ $stamp = Get-Date -Format "yyyy-MM-dd"
 $outName = "velodrome_dev_$stamp.bak"
 $bakInContainer = "$ContainerDataDir/$outName"
 $outPath = Join-Path $BackupDir $outName
+$zipPath = [System.IO.Path]::ChangeExtension($outPath, ".zip")
 
 Write-Host "Database:  $DbName (local container '$Container')"
-Write-Host "Output:    $outPath"
+Write-Host "Output:    $zipPath"
 
 # --- Container and database -----------------------------------------------------
 $health = Invoke-Docker inspect --format "{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}" $Container
@@ -149,7 +151,29 @@ $null = Invoke-Docker cp "${Container}:$bakInContainer" $outPath
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path $outPath)) { Fail "docker cp failed; the backup is still in the container at $bakInContainer" }
 $null = Invoke-Docker exec $Container rm -f $bakInContainer
 
-$sizeGB = [math]::Round((Get-Item $outPath).Length / 1GB, 2)
+# --- Zip ------------------------------------------------------------------------
+# System.IO.Compression instead of Compress-Archive, which fails on files over 2 GB in PowerShell 5.1.
+Write-Host "`nZipping..."
+Add-Type -AssemblyName System.IO.Compression
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
+$zip = [System.IO.Compression.ZipFile]::Open($zipPath, [System.IO.Compression.ZipArchiveMode]::Create)
+try {
+    $null = [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+        $zip, $outPath, $outName, [System.IO.Compression.CompressionLevel]::Optimal)
+} finally {
+    $zip.Dispose()
+}
+$check = [System.IO.Compression.ZipFile]::OpenRead($zipPath)
+try {
+    $entry = $check.Entries | Where-Object { $_.FullName -eq $outName }
+    if (-not $entry -or $entry.Length -ne (Get-Item $outPath).Length) { Fail "The ZIP does not contain a complete $outName." }
+} finally {
+    $check.Dispose()
+}
+
+$bakGB = [math]::Round((Get-Item $outPath).Length / 1GB, 2)
+$zipGB = [math]::Round((Get-Item $zipPath).Length / 1GB, 2)
 Write-Host "`nDone." -ForegroundColor Green
-Write-Host "  $outPath ($sizeGB GB)"
-Write-Host "  Share ONLY this file with the team. Never share the full production backup."
+Write-Host "  $zipPath ($zipGB GB, contains $outName, $bakGB GB)"
+Write-Host "  Share ONLY the ZIP with the team. Never share the full production backup."
