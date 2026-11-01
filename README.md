@@ -51,8 +51,9 @@ Avoid `"`, `$`, `` ` `` and `#`. Leave everything else as it is.
 
 1. Open the team folder (team members only):
    **https://drive.google.com/drive/folders/1UPLoUGwA-wfYuVIHcDX4sKRQ3nMO9_tB**
-2. Download the newest `velodrome_dev_<date>.bak`.
-3. Put it in `C:\Velodrome\backups\`.
+2. Download the newest `velodrome_dev_<date>.zip`. It is a ZIP archive, not the database itself.
+3. Extract it (right-click → **Extract All**). Inside is `velodrome_dev_<date>.bak`.
+4. Put the `.bak` file in `C:\Velodrome\backups\`. The ZIP alone is not enough; the restore script only reads `.bak` files.
 
 This backup has the website passwords removed but still contains real rider data.
 Never commit it, never share it outside the team. (`backups/` is already ignored by git.)
@@ -65,7 +66,7 @@ docker compose up -d
 ```
 
 The first `docker compose up` downloads SQL Server (about 600 MB). The restore takes a few minutes
-and needs about 6 GB of free disk space.
+and needs about 6 GB of free disk space (the script stops if there is less).
 
 ## 6. Check that it works
 
@@ -88,7 +89,7 @@ All tests should pass. **You're done.**
 
 - Start of the day: open Docker Desktop, then `.\.venv\Scripts\Activate.ps1` in the terminal.
 - In VS Code: `Ctrl+Shift+P` → **Python: Select Interpreter** → `.venv`.
-- New backup in the team folder? Download it to `backups\` and run `.\scripts\restore_db.ps1` again.
+- New backup in the team folder? Download the ZIP, extract the `.bak` into `backups\` and run `.\scripts\restore_db.ps1 -Force`. The script refuses to replace an existing database without `-Force`; all local changes are lost.
 - Tests: `pytest` (unit tests) and `pytest -m integration` (against your local database).
 - Work on a branch, open a pull request, never push to `main` directly.
 
@@ -98,7 +99,9 @@ All tests should pass. **You're done.**
 |---|---|
 | `docker` is not recognized / cannot connect | Open Docker Desktop and wait for *Engine running* |
 | Container is not *healthy* | Wait 30 seconds, then `docker compose ps` |
-| `No .bak file in backups` | Step 4: put the `.bak` in `C:\Velodrome\backups\` |
+| `No .bak file in backups` | Step 4: extract the ZIP and put the `.bak` in `C:\Velodrome\backups\` |
+| `Database ... already exists` | Add `-Force` to replace it (local changes are lost) |
+| `needs at least 6 GB of free disk space` | Free some disk space (also check the Docker Desktop disk image), then run again |
 | `Missing environment variables` | Step 3: check your `.env` |
 | `Data source name not found` / driver error | Install ODBC Driver 18 (step 1) |
 | Container exits right after start | `MSSQL_SA_PASSWORD` is too weak (step 3), then `docker compose down -v` and start again |
@@ -124,5 +127,5 @@ Team members never need this.
 
 The maintainer holds the full production backup, restores it locally, then runs
 `.\scripts\make_dev_backup.ps1`. The script clears the website passwords (and the TrainingPeaks token),
-verifies the result and writes `backups\velodrome_dev_<date>.bak`. Upload only that file to the team folder.
+verifies the result and writes `backups\velodrome_dev_<date>.bak`. Zip it and upload only the ZIP (`velodrome_dev_<date>.zip`) to the team folder.
 Never share the full production backup.
