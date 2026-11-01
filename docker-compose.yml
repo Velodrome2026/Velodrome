@@ -17,7 +17,8 @@ services:
       # Server collation. Matches the VM (checked: server and database are both Hebrew_CI_AS).
       MSSQL_COLLATION: ${MSSQL_COLLATION:-Hebrew_CI_AS}
     ports:
-      - "${DB_PORT:-1433}:1433"
+      # Bound to localhost only: the SQL Server port must not be reachable from the network.
+      - "127.0.0.1:${DB_PORT:-1433}:1433"
     volumes:
       - velodrome-mssql-data:/var/opt/mssql
       - ./backups:/var/opt/mssql/backup:ro
