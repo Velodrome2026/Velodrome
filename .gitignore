@@ -1,0 +1,27 @@
+# Secrets: only .env.example is committed
+.env
+.env.*
+!.env.example
+
+# Database backups contain sensitive rider data, never commit them
+backups/*
+!backups/.gitkeep
+*.bak
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
