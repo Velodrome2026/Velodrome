@@ -3,20 +3,25 @@
   Restore a .bak from ./backups into the local SQL Server container and shrink the log.
 
 .DESCRIPTION
-  1. Checks that the container is healthy and that there is enough free disk space
+  1. Checks that the container is healthy and that there is enough free disk space; stops if not
      (about 6 GB: the 3.4 GB log of the VM database is recreated before it is shrunk).
   2. RESTORE FILELISTONLY to read the logical file names, then RESTORE ... WITH MOVE, REPLACE.
   3. Sets the database to SIMPLE recovery and shrinks the log file.
   4. With DB_AUTH=sql and DB_USER other than sa: creates or updates the SQL login from .env
      (no password expiry) and maps the restored (orphaned) database user to it, as db_owner.
 
+  If the database already exists, the script stops unless -Force is given (the restore replaces it).
+
   Run from anywhere:  .\scripts\restore_db.ps1
-                      .\scripts\restore_db.ps1 -BakFile NewVelodromeDatabase_2026-11-01.bak
+                      .\scripts\restore_db.ps1 -BakFile velodrome_dev_2026-11-01.bak
+                      .\scripts\restore_db.ps1 -Force
 
 .PARAMETER BakFile
   File name inside ./backups. Default: the newest *.bak there.
 .PARAMETER DbName
   Database name to restore as. Default: DB_NAME from .env, else NewVelodromeDatabase.
+.PARAMETER Force
+  Replace the database if it already exists. Without it the script stops.
 .PARAMETER Container
   Container name. Default: velodrome-mssql (see docker-compose.yml).
 #>
@@ -24,7 +29,8 @@
 param(
     [string]$BakFile,
     [string]$DbName,
-    [string]$Container = "velodrome-mssql"
+    [string]$Container = "velodrome-mssql",
+    [switch]$Force
 )
 
 $ErrorActionPreference = "Stop"
@@ -99,7 +105,7 @@ if ($BakFile) {
 } else {
     $bak = Get-ChildItem -Path $BackupDir -Filter *.bak -File -ErrorAction SilentlyContinue |
         Sort-Object LastWriteTime -Descending | Select-Object -First 1
-    if (-not $bak) { Fail "No .bak file in $BackupDir. Copy the backup from team storage there first." }
+    if (-not $bak) { Fail "No .bak file in $BackupDir. Extract the ZIP from the team folder and put the .bak there first." }
 }
 $bakSizeGB = [math]::Round($bak.Length / 1GB, 2)
 Write-Host "Backup:    $($bak.Name) ($bakSizeGB GB)"
@@ -126,8 +132,15 @@ if ([System.Environment]::OSVersion.Platform -eq "Win32NT") {
     Write-Host "Free on host drive ${driveName}: $hostFreeGB GB"
     if ($hostFreeGB -lt $RequiredFreeGB) { $warnings += "Only $hostFreeGB GB free on drive ${driveName}:." }
 }
-foreach ($w in $warnings) {
-    Write-Warning "$w The restore needs about $RequiredFreeGB GB: the 3.4 GB log is recreated before it is shrunk."
+if ($warnings.Count -gt 0) {
+    $warnings | ForEach-Object { Write-Host $_ -ForegroundColor Red }
+    Fail "The restore needs at least $RequiredFreeGB GB of free disk space: the 3.4 GB log is recreated before it is shrunk. Free some space and run again."
+}
+
+# --- Existing database ----------------------------------------------------------
+$exists = Invoke-Sql -Rows "SET NOCOUNT ON; SELECT COUNT(*) FROM sys.databases WHERE name = $(Quote-Str $DbName);"
+if ((($exists | Select-Object -First 1) -as [int]) -eq 1 -and -not $Force) {
+    Fail "Database '$DbName' already exists in the container. Restoring replaces it and all local changes are lost. Run again with -Force to replace it."
 }
 
 # --- Restore --------------------------------------------------------------------
@@ -162,7 +175,7 @@ foreach ($line in $fileList) {
 if ($dataIndex -eq 0 -or -not $logLogicalName) { Fail "Could not read data/log files from the backup." }
 
 $db = Quote-Ident $DbName
-Write-Host "`nRestoring (an existing local '$DbName' is replaced)..."
+Write-Host "`nRestoring..."
 $restoreSql = @"
 IF DB_ID($(Quote-Str $DbName)) IS NOT NULL
     ALTER DATABASE $db SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
