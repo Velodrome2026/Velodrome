@@ -471,3 +471,55 @@ export const getRace = (season: number, slug: string, signal?: AbortSignal) =>
 
 export const getRiderRaces = (id: number, season: number, signal?: AbortSignal) =>
   getJson<RiderRaces>(`/api/riders/${id}/races?season=${encodeURIComponent(season)}`, signal)
+
+// --- Compare ----------------------------------------------------------------------------------
+
+export type ComparePower = {
+  seconds: number
+  watts: number | null
+  wkg: number | null
+  /** Share of the season's team riders with a lower best, 0–100. */
+  rank: number | null
+  date: string | null
+  ride_id: number | null
+}
+
+export type CompareRider = {
+  id: number
+  name: string
+  role: string
+  age: number | null
+  nation: string | null
+  rides: number
+  hours: number | null
+  tss: number | null
+  power: ComparePower[]
+  peak_fitness: number | null
+  peak_fitness_date: string | null
+  resting_hr: number | null
+  sleep_hours: number | null
+  weight_kg: number | null
+  wellness_days: number
+  answered_days: number
+  freshness: number | null
+  mood: number | null
+  coach_rating: number | null
+  race_days: number
+  best_rank: number | null
+  ds_score: number | null
+  ds_met: number | null
+  illnesses: number
+  injuries: number
+  crashes: number
+  days_disrupted: number
+}
+
+export type Compare = {
+  season: number
+  team_riders: number
+  team: { seconds: number; riders: number; p10_wkg: number; p50_wkg: number; p90_wkg: number }[]
+  riders: CompareRider[]
+}
+
+export const getCompare = (season: number, riders: number[], signal?: AbortSignal) =>
+  getJson<Compare>(`/api/compare?season=${encodeURIComponent(season)}&riders=${riders.join(',')}`, signal)

@@ -12,6 +12,7 @@ const RidersPage = lazy(() => import('./pages/riders/RidersPage').then((m) => ({
 const RiderPage = lazy(() => import('./pages/rider/RiderPage').then((m) => ({ default: m.RiderPage })))
 const RidePage = lazy(() => import('./pages/ride/RidePage').then((m) => ({ default: m.RidePage })))
 const RacesPage = lazy(() => import('./pages/races/RacesPage').then((m) => ({ default: m.RacesPage })))
+const ComparePage = lazy(() => import('./pages/compare/ComparePage').then((m) => ({ default: m.ComparePage })))
 const RacePage = lazy(() => import('./pages/races/RacePage').then((m) => ({ default: m.RacePage })))
 
 const page = (element: ReactNode) => (
@@ -20,7 +21,6 @@ const page = (element: ReactNode) => (
 
 // Which build step fills each page (see the version 1 step list).
 const COMING_IN: Record<string, string> = {
-  '/compare': 'Step 16',
   '/data-quality': 'Step 17',
 }
 
@@ -33,8 +33,9 @@ export default function App() {
         <Route path="/riders/:riderId" element={page(<RiderPage />)} />
         <Route path="/riders/:riderId/rides/:rideId" element={page(<RidePage />)} />
         <Route path="/races" element={page(<RacesPage />)} />
+        <Route path="/compare" element={page(<ComparePage />)} />
         <Route path="/races/:season/:slug" element={page(<RacePage />)} />
-        {NAV_ITEMS.filter((item) => item.to !== '/riders' && item.to !== '/races').map((item) => (
+        {NAV_ITEMS.filter((item) => !['/riders', '/races', '/compare'].includes(item.to)).map((item) => (
           <Route
             key={item.to}
             path={item.to}

@@ -133,3 +133,18 @@ def test_races_list_detail_and_rider_agree(api):
     mine = api.get(f"/api/riders/{rider['rider_id']}/races", params={"season": 2023}).json()["results"]
     assert any(r["slug"] == race["slug"] and r["date"] == rider["date"] for r in mine)
     assert api.get("/api/races/2023/no-such-race").status_code == 404
+
+
+def test_compare_agrees_with_the_rider_pages(api):
+    roster = api.get("/api/riders", params={"season": 2023}).json()["riders"]
+    picked = [r["id"] for r in roster if r["rides"] > 0][:3]
+    body = api.get("/api/compare", params={"season": 2023, "riders": ",".join(map(str, picked))}).json()
+    assert [r["id"] for r in body["riders"]] == picked
+    first = body["riders"][0]
+    curve = api.get(f"/api/riders/{picked[0]}/power-curve", params={"season": 2023}).json()
+    best_20 = next((p for p in curve["season"]["points"] if p["seconds"] == 1200), None)
+    mine_20 = next(p for p in first["power"] if p["seconds"] == 1200)
+    if best_20 and mine_20["wkg"]:
+        assert mine_20["watts"] <= best_20["watts"]  # best by W/kg can be a lower-watt ride at a lower weight
+    assert all(p["rank"] is None or 0 <= p["rank"] <= 100 for r in body["riders"] for p in r["power"])
+    assert api.get("/api/compare", params={"season": 2023, "riders": "1"}).status_code == 404

@@ -277,6 +277,16 @@ end, 1st at the top, one-line scrolling legend), then every result with a day fi
 matched to a rider are italic and unlinked. The rider page has the same results table, with the race
 column linking to the race.
 
+### Compare
+
+Riders are picked as toggle chips (up to 6, kept in the address, e.g. `?season=2023&riders=1,2`);
+a picked chip takes the rider's colour (`--chart-1…6` in pick order), and that colour follows the
+rider through the radar, the power table and the side-by-side table. The radar shows power as a
+team rank (0–100) at 5 s, 1 min, 5 min and 20 min, over the team's middle half (shaded) and median
+(dashed); the numbers beside it give W/kg with the rank in small text. The side-by-side table has
+measures as rows and riders as columns, grouped like the rider page. HRV is never compared across
+riders (different app scales).
+
 ### Route
 
 A GPS track is drawn as a plain line with no map tiles (no outside service, no addresses). The first

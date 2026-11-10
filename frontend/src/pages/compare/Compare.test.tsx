@@ -1,0 +1,101 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Compare, CompareRider, Rider, RidersResponse, Season } from '../../api'
+import type { ChartTokens } from '../../charts/theme'
+import { parseRiderIds, radarOption } from './compare'
+import { ComparePage } from './ComparePage'
+
+const SEASONS: Season[] = [{ season: 2023, riders: 3, development_riders: 0, main_team_name: 'Main' }]
+
+const rosterRider = (id: number, name: string): Rider => ({
+  id, name, nation: null, age: 25, status: 'rider', role: 'main', team_name: 'Main', teams: [],
+  rides: 100, hours: 300, tss: 10000, last_ride: null, coverage: { power_curve: 1, heart_rate: 1, wellness_days: 0 },
+})
+const ROSTER: RidersResponse = {
+  season: 2023,
+  summary: { riders: 3, riders_with_rides: 3, rides: 300, hours: 900, power_curve: 1, last_ride: null },
+  riders: [rosterRider(1, 'Ann One'), rosterRider(2, 'Bo Two'), rosterRider(3, 'Cy Three')],
+}
+
+const cmpRider = (id: number, name: string, ranks: (number | null)[]): CompareRider => ({
+  id, name, role: 'main', age: 25, nation: null, rides: 100, hours: 300, tss: 10000,
+  power: [5, 60, 300, 1200].map((seconds, i) => ({ seconds, watts: 400, wkg: ranks[i] === null ? null : 6, rank: ranks[i], date: null, ride_id: null })),
+  peak_fitness: 150, peak_fitness_date: '2023-05-20', resting_hr: null, sleep_hours: 8.25, weight_kg: 70, wellness_days: 10,
+  answered_days: 200, freshness: 6, mood: 7.5, coach_rating: 8, race_days: 30, best_rank: 2, ds_score: 4.4, ds_met: 0.8,
+  illnesses: 2, injuries: 1, crashes: 0, days_disrupted: 5,
+})
+const COMPARE: Compare = {
+  season: 2023,
+  team_riders: 30,
+  team: [5, 60, 300, 1200].map((seconds) => ({ seconds, riders: 29, p10_wkg: 5, p50_wkg: 6, p90_wkg: 7 })),
+  riders: [cmpRider(1, 'Ann One', [90, 80, 20, 10]), cmpRider(2, 'Bo Two', [10, 30, 95, null])],
+}
+
+const fetchMock = vi.fn()
+beforeEach(() => {
+  fetchMock.mockImplementation(async (url: string) => {
+    const u = new URL(url, 'http://x')
+    if (u.pathname === '/api/seasons') return Response.json(SEASONS)
+    if (u.pathname === '/api/riders') return Response.json(ROSTER)
+    if (u.pathname === '/api/compare') return Response.json(COMPARE)
+    return Response.json({ detail: 'not found' }, { status: 404 })
+  })
+  vi.stubGlobal('fetch', fetchMock)
+})
+afterEach(() => {
+  vi.unstubAllGlobals()
+  fetchMock.mockReset()
+})
+
+function Where() {
+  const l = useLocation()
+  return <output data-testid="where">{l.pathname + l.search}</output>
+}
+
+const renderAt = (url: string) =>
+  render(
+    <MemoryRouter initialEntries={[url]}>
+      <Where />
+      <Routes>
+        <Route path="/compare" element={<ComparePage />} />
+      </Routes>
+    </MemoryRouter>,
+  )
+
+describe('Compare page', () => {
+  it('asks for riders, and picking one puts it in the address', async () => {
+    renderAt('/compare')
+    expect(await screen.findByText('Pick riders to compare')).toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('button', { name: 'Bo Two' }))
+    expect(screen.getByTestId('where')).toHaveTextContent('/compare?riders=2')
+    expect(screen.getByRole('button', { name: 'Bo Two' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('shows power ranks and the side-by-side table for the riders in the address', async () => {
+    renderAt('/compare?season=2023&riders=1,2')
+    const side = await screen.findByRole('table', { name: 'Riders side by side in 2023' })
+    expect(within(side).getByRole('link', { name: 'Ann One' })).toHaveAttribute('href', '/riders/1?season=2023')
+    expect(within(side).getAllByText('80%')).toHaveLength(2) // DS met expectations
+    expect(within(side).getAllByText('150 (20 May 2023)')).toHaveLength(2)
+    expect(screen.getByRole('img', { name: /Bo Two: 5 s rank 10, 1 min rank 30, 5 min rank 95, 20 min rank none/ })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Clear riders' }))
+    expect(screen.getByTestId('where')).toHaveTextContent('/compare?season=2023')
+  })
+})
+
+describe('compare helpers', () => {
+  it('reads rider ids from the address', () => {
+    expect(parseRiderIds('3,1,3,x,-2')).toEqual([3, 1])
+    expect(parseRiderIds('1,2,3,4,5,6,7')).toHaveLength(6)
+    expect(parseRiderIds(null)).toEqual([])
+  })
+
+  it('draws one polygon per rider (missing ranks at the centre) over the team rings', () => {
+    const tokens = new Proxy({}, { get: (_, k) => (k === 'series' ? ['a', 'b', 'c', 'd', 'e', 'f'] : '#000') }) as ChartTokens
+    const option = radarOption(COMPARE, tokens) as { series: { data: { name: string; value: number[] }[] }[] }
+    expect(option.series[0].data.map((d) => d.value[0])).toEqual([75, 25, 50])
+    expect(option.series[1].data.map((d) => d.value)).toEqual([[90, 80, 20, 10], [10, 30, 95, 0]])
+  })
+})

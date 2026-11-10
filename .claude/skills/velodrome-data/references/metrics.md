@@ -52,3 +52,10 @@ A season is the calendar year.
   60 days, same-day readings averaged), else `cyclists.pcs_weight`. Say which one was used
   (`Weights.at`). Every team rider since 2019 has at least a profile weight; measured weights start
   in 2021.
+
+## Team rank (Compare page, `src/velodrome/api/compare.py`)
+
+- For each rider on the season's roster (main and development), their season-best W/kg at 5 s, 1 min,
+  5 min, 20 min (best by W/kg; watts from the same ride).
+- Rank = share of the other team riders with a lower value, ties counting half, 0–100. Only when at
+  least 5 riders have a value at that duration.
