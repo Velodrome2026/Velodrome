@@ -86,7 +86,7 @@ export function weeklyLoadOption(weeks: WeeklyLoad[], t: ChartTokens): ChartOpti
         const w = weeks[params[0].dataIndex]
         return (
           tooltipTitle(`Week of ${formatDate(w.week)}`) +
-          tooltipRow(t.metricFitness, 'TSS', formatNumber(w.tss)) +
+          tooltipRow(t.neutral, 'TSS', formatNumber(w.tss)) +
           tooltipRow('transparent', 'Hours', formatNumber(w.hours, 1))
         )
       },
@@ -108,7 +108,7 @@ export function weeklyLoadOption(weeks: WeeklyLoad[], t: ChartTokens): ChartOpti
         data: weeks.map((w, i) => ({
           value: Math.round(w.tss),
           // The current week is drawn lighter: it isn't finished yet.
-          itemStyle: { color: t.metricFitness, opacity: i === last ? 0.45 : 0.9 },
+          itemStyle: { color: t.neutral, opacity: i === last ? 0.45 : 0.9 },
         })),
       },
     ],

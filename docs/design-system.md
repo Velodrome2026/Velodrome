@@ -79,10 +79,13 @@ read often and quickly. The look is quiet, with its character taken from the vel
 Up to 6 riders, always in this order, so a rider keeps their colour across a page. Based on the
 Okabe–Ito palette (distinguishable with the common forms of colour blindness); orange and sky are
 darkened in light mode for 3:1 on white. More than 6: don't add colours; let the user pick.
+`--chart-neutral` is for charts with one series that is neither a rider nor a metric (hours per
+week): slate, so it never reads as Fitness or as a rider.
 
 | Token | Light | Dark |
 |---|---|---|
 | `--chart-1` … `--chart-6` | #0072b2 · #c47f00 · #009e73 · #cc79a7 · #2f8fc9 · #d55e00 | #3b9de0 · #e69f00 · #009e73 · #cc79a7 · #8fd0f5 · #d55e00 |
+| `--chart-neutral` | #5a6576 | #9aa5b4 |
 | `--chart-grid`, `--chart-axis` | gridlines, axis text | |
 | `--chart-band`, `--chart-band-strong` | benchmark bands (p10–p90, p25–p75) behind rider lines | |
 
@@ -217,7 +220,7 @@ label (`hideLabel` hides it visually only). `SegmentedControl`: 2–4 short opti
 | Part | What it holds |
 |---|---|
 | Sidebar | Mark, main navigation ([nav.tsx](../frontend/src/layout/nav.tsx)), connection status |
-| Top bar | Page title (semi-condensed). Later: season picker and page actions |
+| Top bar | Page title (semi-condensed). A page can name itself with `usePageTitle({ title, back })`, e.g. "Riders / Chris Froome", where "Riders" links back to the list (keeping its season) |
 | Content | Max 1440px, 32px side padding (16px on narrow screens) |
 
 Narrow screens (below 768px): the sidebar becomes a bar across the top, the menu scrolls sideways,

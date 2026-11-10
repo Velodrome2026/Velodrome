@@ -61,6 +61,7 @@
   --chart-4: #cc79a7; /* pink */
   --chart-5: #2f8fc9; /* sky */
   --chart-6: #d55e00; /* vermilion */
+  --chart-neutral: #5a6576; /* one-series charts (e.g. hours per week): no rider, no metric */
   --chart-grid: #e7e9ee;
   --chart-axis: #626b79;
   /* Benchmark bands behind rider data: p10–p90 and p25–p75. */
@@ -178,6 +179,7 @@
     --chart-1: #3b9de0;
     --chart-2: #e69f00;
     --chart-5: #8fd0f5;
+    --chart-neutral: #9aa5b4;
     --chart-grid: #262c36;
     --chart-axis: #8d96a4;
     --chart-band: rgba(232, 235, 240, 0.06);
@@ -223,6 +225,7 @@
   --chart-1: #3b9de0;
   --chart-2: #e69f00;
   --chart-5: #8fd0f5;
+  --chart-neutral: #9aa5b4;
   --chart-grid: #262c36;
   --chart-axis: #8d96a4;
   --chart-band: rgba(232, 235, 240, 0.06);

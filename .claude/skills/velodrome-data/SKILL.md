@@ -56,8 +56,14 @@ Use `velodrome.data.rules.clean_rides_cte(where)` for rides; it applies all of t
 | Join `workouts_hrs` from `workouts` | `workouts_hrs` has 629 orphan rows |
 | One wellness value per rider-day | 795 rider-days have several `metrics` rows |
 | `nation` "Great Britian" → "Great Britain" | typo in `cyclists` (2 riders) |
+| Climbing `elevation_gain` only if `>= 0 AND <= 8000` | 130 rides above 10,000 m (old years) |
+| `[IF]` only if `> 0 AND <= 1.6` | 41 rides above 1.6 |
+| Avg power `> 0 AND <= 600`, NP `> 0 AND <= 700`, avg HR `60–210` | a few impossible values (`power_and_hr_columns()`) |
+| A ride is a race only if its title says so (`is_race_title`) | no race flag: tags stop in 2022, 6 rides link to a stage; "pre race activation" is training |
 
 Missing is not zero: return `NULL`/`None` and show "–" or "No data", never 0.
+Race counts from titles are incomplete (about 40% of riders title their race days): mark races,
+don't count them. Real race days: `gs_race_results` after name matching.
 
 ## Key facts about coverage
 

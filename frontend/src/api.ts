@@ -91,3 +91,71 @@ export const getSeasons = (signal?: AbortSignal) => getJson<Season[]>('/api/seas
 
 export const getRiders = (season: number, signal?: AbortSignal) =>
   getJson<RidersResponse>(`/api/riders?season=${encodeURIComponent(season)}`, signal)
+
+// --- One rider --------------------------------------------------------------------------
+
+export type Relation = 'with_team' | 'before_joining' | 'after_leaving' | 'gap'
+
+export type RiderSeason = {
+  season: number
+  relation: Relation
+  role: TeamRole | null
+  team_name: string | null
+  status: string | null
+  rides: number
+  hours: number | null
+}
+
+export type RiderProfile = {
+  id: number
+  name: string
+  nation: string | null
+  age: number | null
+  first_team_season: number
+  last_team_season: number
+  seasons: RiderSeason[]
+}
+
+export type Ride = {
+  id: number
+  start: string
+  title: string | null
+  is_race: boolean
+  hours: number | null
+  distance_km: number | null
+  elevation_m: number | null
+  tss: number | null
+  intensity_factor: number | null
+  avg_power: number | null
+  normalized_power: number | null
+  avg_hr: number | null
+  has_power_curve: boolean
+}
+
+export type Week = { start: string; rides: number; hours: number; distance_km: number; tss: number }
+
+export type RidesSummary = {
+  rides: number
+  races: number
+  hours: number
+  distance_km: number
+  elevation_m: number
+  tss: number
+  power_curve: number | null
+  heart_rate: number | null
+  first_ride: string | null
+  last_ride: string | null
+}
+
+export type RiderRides = {
+  season: number
+  relation: Relation
+  summary: RidesSummary
+  weeks: Week[]
+  rides: Ride[]
+}
+
+export const getRider = (id: number, signal?: AbortSignal) => getJson<RiderProfile>(`/api/riders/${id}`, signal)
+
+export const getRiderRides = (id: number, season: number, signal?: AbortSignal) =>
+  getJson<RiderRides>(`/api/riders/${id}/rides?season=${encodeURIComponent(season)}`, signal)

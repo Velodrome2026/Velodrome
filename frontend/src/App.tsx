@@ -9,6 +9,7 @@ import { PlaceholderPage } from './pages/PlaceholderPage'
 // Pages with charts load on demand, so the chart library isn't part of the first download.
 const DesignPage = lazy(() => import('./pages/design/DesignPage').then((m) => ({ default: m.DesignPage })))
 const RidersPage = lazy(() => import('./pages/riders/RidersPage').then((m) => ({ default: m.RidersPage })))
+const RiderPage = lazy(() => import('./pages/rider/RiderPage').then((m) => ({ default: m.RiderPage })))
 
 const page = (element: ReactNode) => (
   <Suspense fallback={<Skeleton height={320} label="Loading page" />}>{element}</Suspense>
@@ -27,15 +28,7 @@ export default function App() {
       <Route element={<AppShell />}>
         <Route index element={<Navigate to="/riders" replace />} />
         <Route path="/riders" element={page(<RidersPage />)} />
-        <Route
-          path="/riders/:riderId"
-          element={
-            <PlaceholderPage
-              description="Rider profile: rides, power curve, training load and wellness."
-              comingIn="Step 7"
-            />
-          }
-        />
+        <Route path="/riders/:riderId" element={page(<RiderPage />)} />
         {NAV_ITEMS.filter((item) => item.to !== '/riders').map((item) => (
           <Route
             key={item.to}

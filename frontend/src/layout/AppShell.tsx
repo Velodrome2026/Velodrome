@@ -1,8 +1,9 @@
-import { useEffect } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router'
+import { useEffect, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { BrandMark } from './BrandMark'
 import { ConnectionStatus } from './ConnectionStatus'
 import { NAV_ITEMS, OTHER_PAGES } from './nav'
+import { PageTitleContext, type PageTitle } from './pageTitle'
 import styles from './AppShell.module.css'
 
 function pageTitle(pathname: string): string {
@@ -14,7 +15,9 @@ function pageTitle(pathname: string): string {
 /** The page frame: sidebar navigation, top bar with the page title, and the page itself. */
 export function AppShell() {
   const { pathname } = useLocation()
-  const title = pageTitle(pathname)
+  // A page can name itself (e.g. a rider); otherwise the title comes from the menu.
+  const [own, setOwn] = useState<PageTitle | null>(null)
+  const title = own?.title ?? pageTitle(pathname)
 
   useEffect(() => {
     document.title = `${title} – Velodrome`
@@ -52,10 +55,22 @@ export function AppShell() {
 
       <div className={styles.main}>
         <header className={styles.topbar}>
+          {own?.back && (
+            <>
+              <Link to={own.back.to} className={styles.backLink}>
+                {own.back.label}
+              </Link>
+              <span className={styles.crumbDivider} aria-hidden="true">
+                /
+              </span>
+            </>
+          )}
           <h1 className={styles.title}>{title}</h1>
         </header>
         <main id="main" className={styles.content} tabIndex={-1}>
-          <Outlet />
+          <PageTitleContext.Provider value={setOwn}>
+            <Outlet />
+          </PageTitleContext.Provider>
         </main>
       </div>
     </div>
