@@ -20,7 +20,7 @@ that talks to TrainingPeaks.
 
 ## Repo layout
 ```
-src/velodrome/      the Python package (today: db/)
+src/velodrome/      the Python package (today: db/, api/)
 scripts/            PowerShell helper scripts
 tests/              unit/ and integration/
 docs/               guides and reference, see "Read when relevant"
@@ -31,7 +31,7 @@ pyproject.toml      package and pytest config
 .env.example        every setting, with comments (copy to .env)
 ```
 
-Planned, not created yet: `src/velodrome/importer/`, `src/velodrome/api/`, `frontend/`, `migrations/`
+Planned, not created yet: `src/velodrome/importer/`, `frontend/`, `migrations/`
 (Alembic), `tests/fixtures/` (recorded TP JSON responses).
 
 ## Configuration
@@ -67,6 +67,8 @@ pip install -e ".[dev]"               # after creating and activating .venv (py 
 pytest                                # unit tests
 pytest -m integration                 # needs a configured database
 python -m velodrome.db.check          # connection check
+python -m velodrome.db.inventory      # read-only data report -> docs/data-inventory.md
+python -m velodrome.api               # API on localhost:8000 (docs at /docs)
 ```
 
 ## Read when relevant

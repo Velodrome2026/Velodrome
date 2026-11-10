@@ -7,12 +7,13 @@ race/roster data together on top of the existing `NewVelodromeDatabase` (SQL Ser
 
 - Done: database connection (`velodrome.db`), local database in Docker, restore script, CI.
 - In progress: TrainingPeaks import (nightly job and backfill).
-- Planned: web app (API and frontend).
+- In progress: version 1 web app (read-only API in `velodrome.api`; frontend next).
 
 ## Project structure
 
 ```
-src/velodrome/db/   Database config, engine and sessions, connection check
+src/velodrome/db/   Database config, engine and sessions, connection check, data inventory
+src/velodrome/api/  Web API (FastAPI), read-only
 scripts/            restore_db.ps1 (restore the dev backup), make_dev_backup.ps1 (maintainer only)
 tests/              Unit tests, and integration tests that need a database
 docs/               Setup guide, backup guide, legacy review of the old system
@@ -23,12 +24,20 @@ docker-compose.yml  Local SQL Server 2022 Express
 CLAUDE.md           Project context and decisions for Claude Code
 ```
 
-Planned: `src/velodrome/importer/`, `src/velodrome/api/`, `frontend/`, `migrations/` (Alembic).
+Planned: `src/velodrome/importer/`, `frontend/`, `migrations/` (Alembic).
 
 ## Getting started
 
 Follow [docs/setup-local-db.md](docs/setup-local-db.md). It takes about 30 minutes and ends with
 a working local copy of the database.
+
+## Run the API
+
+With the local database running and the virtual environment active:
+
+```powershell
+python -m velodrome.api      # http://localhost:8000/docs lists every endpoint
+```
 
 ## How we work
 
