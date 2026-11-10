@@ -79,4 +79,7 @@ cd frontend; npm install; npm run dev # web app on localhost:5173 (npm run check
 - [docs/database.md](docs/database.md): tables, team ids, known problems. Read before models or migrations.
 - [docs/tp-import.md](docs/tp-import.md): import goals and design, TP endpoints and token, rider selection
   rules, roster. Read before touching the importer.
+- [docs/velodrome-2.0-framework.md](docs/velodrome-2.0-framework.md): system design (components, data model, AI). Read before designing a feature.
+- [docs/data-inventory.md](docs/data-inventory.md): what data exists per table, year and column. Generated; re-run after data changes.
+- [docs/design-system.md](docs/design-system.md): UI tokens, rules and layout. Read before frontend work.
 - [docs/legacy-review/](docs/legacy-review/): review of the old system. Background only.

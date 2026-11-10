@@ -1,45 +1,31 @@
-import { useEffect, useState } from 'react'
-import { getHealth, type Health } from './api'
+import { Navigate, Route, Routes } from 'react-router'
+import { AppShell } from './layout/AppShell'
+import { NAV_ITEMS } from './layout/nav'
+import { NotFoundPage } from './pages/NotFoundPage'
+import { PlaceholderPage } from './pages/PlaceholderPage'
 
-type State =
-  | { kind: 'loading' }
-  | { kind: 'ok'; health: Health }
-  | { kind: 'error'; message: string }
-
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+// Which build step fills each page (see the version 1 step list).
+const COMING_IN: Record<string, string> = {
+  '/riders': 'Step 6',
+  '/compare': 'Step 16',
+  '/races': 'Step 15',
+  '/data-quality': 'Step 17',
 }
 
 export default function App() {
-  const [state, setState] = useState<State>({ kind: 'loading' })
-
-  useEffect(() => {
-    const controller = new AbortController()
-    getHealth(controller.signal)
-      .then((health) => setState({ kind: 'ok', health }))
-      .catch((error: unknown) => {
-        if (controller.signal.aborted) return
-        setState({ kind: 'error', message: error instanceof Error ? error.message : String(error) })
-      })
-    return () => controller.abort()
-  }, [])
-
   return (
-    <main>
-      <h1>Velodrome</h1>
-      {state.kind === 'loading' && <p>Checking the connection…</p>}
-      {state.kind === 'ok' && (
-        <p role="status">
-          Connected to <strong>{state.health.database}</strong>
-          {state.health.latest_ride && <>, latest ride {formatDate(state.health.latest_ride)}</>}
-        </p>
-      )}
-      {state.kind === 'error' && (
-        <p role="alert">
-          Not connected: {state.message}. Is the API running (<code>python -m velodrome.api</code>) and the
-          database container up?
-        </p>
-      )}
-    </main>
+    <Routes>
+      <Route element={<AppShell />}>
+        <Route index element={<Navigate to="/riders" replace />} />
+        {NAV_ITEMS.map((item) => (
+          <Route
+            key={item.to}
+            path={item.to}
+            element={<PlaceholderPage description={item.description} comingIn={COMING_IN[item.to]} />}
+          />
+        ))}
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
   )
 }

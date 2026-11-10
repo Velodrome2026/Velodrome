@@ -1,0 +1,203 @@
+/*
+ * Design tokens: every colour, size and timing the app uses. Components use these variables,
+ * never raw values. Documented in docs/design-system.md.
+ *
+ * Theme: follows the operating system (light/dark). Set data-theme="light" or "dark" on <html>
+ * to force one.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* --- Colour: surfaces and text (light) --- */
+  --color-bg: #f5f6f8; /* page background */
+  --color-surface: #ffffff; /* cards, sidebar, tables */
+  --color-surface-raised: #ffffff; /* menus, popovers */
+  --color-surface-sunken: #eef0f3; /* hover rows, inputs, code */
+  --color-border: #dde1e7;
+  --color-border-strong: #c2c9d2;
+  --color-text: #17202b; /* body text and numbers */
+  --color-text-muted: #4f5a68; /* labels, secondary text */
+  --color-text-subtle: #66717f; /* hints, axis labels, placeholders */
+
+  /* --- Colour: accent (the one brand colour; links, selection, primary actions) --- */
+  --color-accent: #2257d6;
+  --color-accent-hover: #1a46b0;
+  --color-accent-soft: #e7eefc; /* selected nav item, highlighted row */
+  --color-accent-text: #1d4cbc; /* accent used as text on soft or white backgrounds */
+  --color-on-accent: #ffffff;
+  --color-focus: #2257d6;
+
+  /* --- Colour: status (use only for meaning, never decoration) --- */
+  --color-success: #13703a;
+  --color-success-soft: #e6f4ea;
+  --color-warning: #a35a07;
+  --color-warning-soft: #fdf1df;
+  --color-danger: #b42318;
+  --color-danger-soft: #fdeceb;
+  --color-info: #0b6a9e;
+  --color-info-soft: #e4f2fa;
+
+  /*
+   * --- Colour: data (charts) ---
+   * Categorical, for up to 6 riders or series, in this order. Based on the Okabe–Ito palette,
+   * which stays distinguishable with the common forms of colour blindness.
+   */
+  --chart-1: #0072b2; /* blue */
+  --chart-2: #c47f00; /* orange (darkened for contrast on white) */
+  --chart-3: #009e73; /* green */
+  --chart-4: #cc79a7; /* pink */
+  --chart-5: #2f8fc9; /* sky (darkened for contrast on white) */
+  --chart-6: #d55e00; /* vermilion */
+  --chart-grid: #e6e9ee;
+  --chart-axis: #66717f;
+  /* Percentile bands (p10–p90) behind rider data, e.g. on the radar. */
+  --chart-band: rgba(23, 32, 43, 0.06);
+  --chart-band-strong: rgba(23, 32, 43, 0.12);
+
+  /* --- Typography --- */
+  --font-sans: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  --text-xs: 0.75rem; /* 12px: axis ticks, badges */
+  --text-sm: 0.8125rem; /* 13px: table cells, secondary text */
+  --text-md: 0.875rem; /* 14px: body (dense data app) */
+  --text-lg: 1rem; /* 16px: card titles */
+  --text-xl: 1.25rem; /* 20px: page titles */
+  --text-2xl: 1.5rem; /* 24px: stat values */
+  --text-3xl: 2rem; /* 32px: hero numbers */
+
+  --leading-tight: 1.2;
+  --leading-normal: 1.5;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+
+  /* --- Spacing (4px grid) --- */
+  --space-0-5: 2px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* --- Shape --- */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-full: 999px;
+  --border-width: 1px;
+
+  /* --- Elevation --- */
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
+  --shadow-md: 0 4px 12px rgba(16, 24, 40, 0.1);
+
+  /* --- Motion --- */
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  /* --- Layout --- */
+  --sidebar-width: 232px;
+  --topbar-height: 56px;
+  --content-max-width: 1440px;
+  --breakpoint-narrow: 768px; /* reference only: media queries can't read variables */
+
+  /* --- Layers --- */
+  --z-sticky: 10;
+  --z-nav: 20;
+  --z-overlay: 30;
+}
+
+/*
+ * Dark theme: same names, different values. The block appears twice: once for "follow the system"
+ * and once for a forced data-theme="dark". Keep the two identical.
+ */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+
+    --color-bg: #0e1319;
+    --color-surface: #161c24;
+    --color-surface-raised: #1c232d;
+    --color-surface-sunken: #1f2731;
+    --color-border: #2a3440;
+    --color-border-strong: #3b4756;
+    --color-text: #e7ebf0;
+    --color-text-muted: #a6b0bd;
+    --color-text-subtle: #8c97a5;
+
+    --color-accent: #5b8def;
+    --color-accent-hover: #7aa3f3;
+    --color-accent-soft: rgba(91, 141, 239, 0.16);
+    --color-accent-text: #8fb1f5;
+    --color-on-accent: #0b1220;
+    --color-focus: #7aa3f3;
+
+    --color-success: #4cc27a;
+    --color-success-soft: rgba(76, 194, 122, 0.14);
+    --color-warning: #f0b44c;
+    --color-warning-soft: rgba(240, 180, 76, 0.14);
+    --color-danger: #f47a6f;
+    --color-danger-soft: rgba(244, 122, 111, 0.14);
+    --color-info: #4cb3e6;
+    --color-info-soft: rgba(76, 179, 230, 0.14);
+
+    --chart-1: #3b9de0;
+    --chart-2: #e69f00;
+    --chart-5: #8fd0f5;
+    --chart-grid: #26303b;
+    --chart-axis: #8c97a5;
+    --chart-band: rgba(231, 235, 240, 0.07);
+    --chart-band-strong: rgba(231, 235, 240, 0.14);
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.5);
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-bg: #0e1319;
+  --color-surface: #161c24;
+  --color-surface-raised: #1c232d;
+  --color-surface-sunken: #1f2731;
+  --color-border: #2a3440;
+  --color-border-strong: #3b4756;
+  --color-text: #e7ebf0;
+  --color-text-muted: #a6b0bd;
+  --color-text-subtle: #8c97a5;
+
+  --color-accent: #5b8def;
+  --color-accent-hover: #7aa3f3;
+  --color-accent-soft: rgba(91, 141, 239, 0.16);
+  --color-accent-text: #8fb1f5;
+  --color-on-accent: #0b1220;
+  --color-focus: #7aa3f3;
+
+  --color-success: #4cc27a;
+  --color-success-soft: rgba(76, 194, 122, 0.14);
+  --color-warning: #f0b44c;
+  --color-warning-soft: rgba(240, 180, 76, 0.14);
+  --color-danger: #f47a6f;
+  --color-danger-soft: rgba(244, 122, 111, 0.14);
+  --color-info: #4cb3e6;
+  --color-info-soft: rgba(76, 179, 230, 0.14);
+
+  --chart-1: #3b9de0;
+  --chart-2: #e69f00;
+  --chart-5: #8fd0f5;
+  --chart-grid: #26303b;
+  --chart-axis: #8c97a5;
+  --chart-band: rgba(231, 235, 240, 0.07);
+  --chart-band-strong: rgba(231, 235, 240, 0.14);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
