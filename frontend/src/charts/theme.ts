@@ -9,6 +9,10 @@ export type ChartTokens = {
   metricFatigue: string
   metricForm: string
   neutral: string
+  /** 0–10 answer scale: worst, middle (5), best. */
+  scaleLow: string
+  scaleMid: string
+  scaleHigh: string
   successSoft: string
   warningSoft: string
   dangerSoft: string
@@ -36,6 +40,9 @@ export function readTokens(root: Element = document.documentElement): ChartToken
     metricFatigue: v('--metric-fatigue'),
     metricForm: v('--metric-form'),
     neutral: v('--chart-neutral'),
+    scaleLow: v('--chart-scale-low'),
+    scaleMid: v('--chart-scale-mid'),
+    scaleHigh: v('--chart-scale-high'),
     successSoft: v('--color-success-soft'),
     warningSoft: v('--color-warning-soft'),
     dangerSoft: v('--color-danger-soft'),

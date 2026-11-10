@@ -91,3 +91,19 @@ def test_wellness_has_one_row_per_day_within_the_season(api):
     assert dates == sorted(set(dates))
     assert all(d.startswith(str(season)) for d in dates)
     assert all(d["resting_hr"] is None or 30 <= d["resting_hr"] <= 90 for d in body["days"])
+
+
+def test_questionnaire_has_one_row_per_day_on_the_0_to_10_scale(api):
+    roster = api.get("/api/riders", params={"season": 2023}).json()["riders"]
+    answered = []
+    for rider in roster[:8]:
+        body = api.get(f"/api/riders/{rider['id']}/questionnaire", params={"season": 2023}).json()
+        dates = [d["date"] for d in body["days"]]
+        assert dates == sorted(set(dates))
+        assert all(d.startswith("2023") for d in dates)
+        keys = ("sleep_quality", "rested", "desire_to_train", "freshness", "mood", "training_satisfaction", "calm")
+        assert all(d[k] is None or 0 <= d[k] <= 10 for d in body["days"] for k in keys)
+        assert all(d["training_satisfaction"] != 0 for d in body["days"])
+        assert all(1 <= w["rating"] <= 10 for w in body["coach_weeks"])
+        answered.append(body["answered_days"])
+    assert max(answered) > 100  # 2023 is the questionnaire's best-covered season

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import * as echarts from 'echarts/core'
-import { BarChart, LineChart, RadarChart, ScatterChart } from 'echarts/charts'
+import { BarChart, HeatmapChart, LineChart, RadarChart, ScatterChart } from 'echarts/charts'
 import {
   DataZoomComponent,
   GridComponent,
@@ -9,6 +9,7 @@ import {
   MarkLineComponent,
   RadarComponent,
   TooltipComponent,
+  VisualMapContinuousComponent,
 } from 'echarts/components'
 import { SVGRenderer } from 'echarts/renderers'
 import { buildTheme, readTokens, useColorScheme } from './theme'
@@ -20,6 +21,7 @@ echarts.use([
   BarChart,
   RadarChart,
   ScatterChart,
+  HeatmapChart,
   GridComponent,
   TooltipComponent,
   LegendComponent,
@@ -27,6 +29,7 @@ echarts.use([
   MarkAreaComponent,
   DataZoomComponent,
   RadarComponent,
+  VisualMapContinuousComponent,
   SVGRenderer,
 ])
 

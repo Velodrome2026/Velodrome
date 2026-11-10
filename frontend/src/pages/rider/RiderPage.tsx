@@ -22,6 +22,7 @@ import { useApi } from '../../lib/useApi'
 import { MEASURES, volumeSummary, weeklyVolumeOption, type VolumeMeasure } from './charts'
 import { PowerCurvePanel } from './PowerCurvePanel'
 import { TrainingLoadPanel } from './TrainingLoadPanel'
+import { QuestionnairePanel } from './QuestionnairePanel'
 import { WellnessPanel } from './WellnessPanel'
 import type { PowerUnit } from './powerCurve'
 import styles from './RiderPage.module.css'
@@ -227,6 +228,8 @@ export function RiderPage() {
       <TrainingLoadPanel riderId={riderId} season={season.season} />
 
       <WellnessPanel riderId={riderId} season={season.season} />
+
+      <QuestionnairePanel riderId={riderId} season={season.season} />
 
       <Panel
         title="Weekly volume"

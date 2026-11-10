@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { PowerCurve, Ride, RiderProfile, RiderRides, TrainingLoad, Wellness } from '../../api'
+import type { PowerCurve, Questionnaire, Ride, RiderProfile, RiderRides, TrainingLoad, Wellness } from '../../api'
 import { PageTitleContext, type PageTitle } from '../../layout/pageTitle'
 
 // ECharts can't draw in jsdom: stand in a figure that shows the summary.
@@ -127,6 +127,34 @@ const WELLNESS: Record<number, Wellness> = {
   },
 }
 
+const qday = (date: string, over: Partial<Questionnaire['days'][number]> = {}) => ({
+  date, sleep_quality: 7, rested: 6, desire_to_train: 7, freshness: 5, mood: 7, training_satisfaction: 6, calm: 8,
+  sleep_hours: 8.5, bedtime: '23:00', wake_time: '07:30', travel_hours: 0, ...over,
+})
+const noMeasures = () =>
+  Object.fromEntries(
+    ['sleep_quality', 'rested', 'desire_to_train', 'freshness', 'mood', 'training_satisfaction', 'calm', 'sleep_hours'].map((k) => [k, { days: 0, median: null }]),
+  ) as Questionnaire['measures']
+
+const QUESTIONNAIRE: Record<number, Questionnaire> = {
+  2024: {
+    season: 2024, relation: 'with_team', season_days: 366,
+    names_used: ['Rider Seven', 'SEVEN Rider'], names_to_review: ['Sevn Rider'],
+    answered_days: 2,
+    measures: { ...noMeasures(), freshness: { days: 2, median: 5.5 }, mood: { days: 2, median: 7 }, sleep_hours: { days: 2, median: 8.5 } },
+    satisfaction_blanks: 0, travel_days: 1, travel_hours: 4,
+    coach_weeks: [{ start: '2024-02-26', rating: 8, ratings: [{ coach: 'Pat Coach', rating: 8 }] }],
+    coach_median: 8,
+    questionnaire_ends: '2024-08-14', coach_ends: '2025-01-21',
+    days: [qday('2024-03-01'), qday('2024-03-02', { freshness: 6, travel_hours: 4 })],
+  },
+  2020: {
+    season: 2020, relation: 'before_joining', season_days: 366, names_used: [], names_to_review: [], answered_days: 0,
+    measures: noMeasures(), satisfaction_blanks: 0, travel_days: 0, travel_hours: 0, coach_weeks: [], coach_median: null,
+    questionnaire_ends: '2024-08-14', coach_ends: '2025-01-21', days: [],
+  },
+}
+
 const fetchMock = vi.fn()
 
 beforeEach(() => {
@@ -137,6 +165,7 @@ beforeEach(() => {
     if (u.pathname === '/api/riders/7/power-curve') return Response.json(CURVES[Number(u.searchParams.get('season'))])
     if (u.pathname === '/api/riders/7/training-load') return Response.json(LOADS[Number(u.searchParams.get('season'))])
     if (u.pathname === '/api/riders/7/wellness') return Response.json(WELLNESS[Number(u.searchParams.get('season'))])
+    if (u.pathname === '/api/riders/7/questionnaire') return Response.json(QUESTIONNAIRE[Number(u.searchParams.get('season'))])
     return Response.json({ detail: 'No team rider with this id.' }, { status: 404 })
   })
   vi.stubGlobal('fetch', fetchMock)
@@ -272,5 +301,23 @@ describe('RiderPage', () => {
   it('explains seasons without wellness readings', async () => {
     renderAt('/riders/7?season=2020')
     expect(await screen.findByText('No wellness readings for 2020')).toBeInTheDocument()
+  })
+
+  it('shows questionnaire answers, coach ratings and which form names were used', async () => {
+    renderAt('/riders/7')
+    const strip = await screen.findByLabelText('Questionnaire in 2024, typical answers')
+    expect(within(strip).getByText('of 366 in the season')).toBeInTheDocument()
+    expect(within(strip).getByText('5.5')).toBeInTheDocument() // freshness
+    expect(within(strip).getByText('1 travel day, 4 h')).toBeInTheDocument()
+    expect(within(strip).getByText('1 week rated')).toBeInTheDocument()
+    expect(screen.getByText(/The questionnaire data ends on/)).toBeInTheDocument()
+    expect(screen.getByText(/Found in the forms as Rider Seven, SEVEN Rider/)).toBeInTheDocument()
+    expect(screen.getByText(/Not used until confirmed in rider_names.csv: Sevn Rider/)).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: /Questionnaire answered on 2 of 366 days/ })).toBeInTheDocument()
+  })
+
+  it('says when a rider has no matched form name', async () => {
+    renderAt('/riders/7?season=2020')
+    expect(await screen.findByText("This rider's name in the forms isn't matched yet")).toBeInTheDocument()
   })
 })

@@ -88,6 +88,11 @@ week): slate, so it never reads as Fitness or as a rider.
 | `--chart-neutral` | #5a6576 | #9aa5b4 |
 | `--chart-grid`, `--chart-axis` | gridlines, axis text | |
 | `--chart-band`, `--chart-band-strong` | benchmark bands (p10–p90, p25–p75) behind rider lines | |
+| `--chart-scale-low` · `-mid` · `-high` | #c62d5b · #d3d8e0 · #2541c4 | #f0739a · #3a4250 · #7f95f3 |
+
+The `--chart-scale-*` tokens colour 0–10 answers (questionnaire, ratings): red worst, grey at 5 (where
+the form's slider starts), blue best. Red and blue stay apart with the common forms of colour
+blindness. Always shown with a key that includes "No answer" (an empty cell).
 
 ### Typography
 
@@ -245,6 +250,15 @@ fresh blue, losing fitness amber; neutral unshaded). Two rows so the zones never
 lines. Zone names sit in a margin outside the plot. Above the chart, a strip with fitness (with its
 7-day change), fatigue, form (with its zone as a badge) and peak fitness; below it, the days spent in
 each zone, which is also the zones' legend.
+
+### Questionnaire calendar
+
+The daily questionnaire is a grid, not one chart per question: one row per question, one column per
+day of the season, coloured with `--chart-scale-*`. Every row is worded so that 10 is the good end
+("Calm (low stress)", "Freshness"), so one colour key fits all rows. The coaches' weekly rating sits
+in its own strip below, with a gap, because it comes from a different person; it fills its week.
+Days without an answer stay empty. Pointing at any cell shows that day's answers, sleep, travel and
+the week's coach rating. On a phone the grid keeps a minimum width and scrolls inside its panel.
 
 ### Route
 

@@ -63,6 +63,10 @@
   --chart-6: #d55e00; /* vermilion */
   --chart-neutral: #5a6576; /* one-series charts (e.g. hours per week): no rider, no metric */
   --chart-grid: #e7e9ee;
+  /* 0–10 answer scale (questionnaire, ratings): worst, the slider's start (5), best. */
+  --chart-scale-low: #c62d5b;
+  --chart-scale-mid: #d3d8e0;
+  --chart-scale-high: #2541c4;
   --chart-axis: #626b79;
   /* Benchmark bands behind rider data: p10–p90 and p25–p75. */
   --chart-band: rgba(20, 23, 28, 0.05);
@@ -181,6 +185,9 @@
     --chart-5: #8fd0f5;
     --chart-neutral: #9aa5b4;
     --chart-grid: #262c36;
+    --chart-scale-low: #f0739a;
+    --chart-scale-mid: #3a4250;
+    --chart-scale-high: #7f95f3;
     --chart-axis: #8d96a4;
     --chart-band: rgba(232, 235, 240, 0.06);
     --chart-band-strong: rgba(232, 235, 240, 0.12);
@@ -227,6 +234,9 @@
   --chart-5: #8fd0f5;
   --chart-neutral: #9aa5b4;
   --chart-grid: #262c36;
+  --chart-scale-low: #f0739a;
+  --chart-scale-mid: #3a4250;
+  --chart-scale-high: #7f95f3;
   --chart-axis: #8d96a4;
   --chart-band: rgba(232, 235, 240, 0.06);
   --chart-band-strong: rgba(232, 235, 240, 0.12);

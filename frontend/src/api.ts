@@ -298,3 +298,39 @@ export type Wellness = {
 
 export const getWellness = (id: number, season: number, signal?: AbortSignal) =>
   getJson<Wellness>(`/api/riders/${id}/wellness?season=${encodeURIComponent(season)}`, signal)
+
+// --- Questionnaire and coach ratings ---------------------------------------------------------
+
+/** The seven daily questions, all 0–10 with 10 the good end. */
+export type QuestionKey = 'sleep_quality' | 'rested' | 'desire_to_train' | 'freshness' | 'mood' | 'training_satisfaction' | 'calm'
+
+export type AnswerDay = Record<QuestionKey, number | null> & {
+  date: string
+  sleep_hours: number | null
+  bedtime: string | null
+  wake_time: string | null
+  travel_hours: number | null
+}
+
+export type CoachWeek = { start: string; rating: number; ratings: { coach: string; rating: number }[] }
+
+export type Questionnaire = {
+  season: number
+  relation: Relation
+  season_days: number
+  names_used: string[]
+  names_to_review: string[]
+  answered_days: number
+  measures: Record<QuestionKey | 'sleep_hours', { days: number; median: number | null }>
+  satisfaction_blanks: number
+  travel_days: number
+  travel_hours: number
+  coach_weeks: CoachWeek[]
+  coach_median: number | null
+  questionnaire_ends: string | null
+  coach_ends: string | null
+  days: AnswerDay[]
+}
+
+export const getQuestionnaire = (id: number, season: number, signal?: AbortSignal) =>
+  getJson<Questionnaire>(`/api/riders/${id}/questionnaire?season=${encodeURIComponent(season)}`, signal)

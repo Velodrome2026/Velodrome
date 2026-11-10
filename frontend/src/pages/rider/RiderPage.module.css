@@ -137,3 +137,38 @@
   border: var(--border-width) solid var(--color-border-strong);
   border-radius: var(--radius-xs);
 }
+
+/* Colour key for 0–10 answers (questionnaire, ratings). */
+.scaleKey {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.scaleBar {
+  width: 96px;
+  height: 10px;
+  border-radius: var(--radius-xs);
+  background: linear-gradient(to right, var(--chart-scale-low), var(--chart-scale-mid), var(--chart-scale-high));
+}
+
+.noAnswer {
+  width: 10px;
+  height: 10px;
+  margin-left: var(--space-3);
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface);
+}
+
+/* A chart that needs a minimum width (one column per day): scrolls inside the panel on phones. */
+.wideChart {
+  overflow-x: auto;
+}
+
+.wideChart > * {
+  min-width: 680px;
+}
