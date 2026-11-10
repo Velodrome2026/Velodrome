@@ -1,7 +1,7 @@
 import type { AnswerDay, CoachWeek, QuestionKey, Questionnaire } from '../../api'
 import type { ChartOption } from '../../charts/Chart'
 import type { ChartTokens } from '../../charts/theme'
-import { formatDate, formatNumber } from '../../lib/format'
+import { escapeHtml, formatDate, formatNumber } from '../../lib/format'
 
 /**
  * The seven questions, worded so that 10 is the good end on every row. The database columns are
@@ -83,7 +83,7 @@ function dayTooltip(date: string, day: AnswerDay | undefined, week: CoachWeek | 
   }
   if (week) {
     html += `<div style="margin-top:6px;font-weight:600">Coach rating, week of ${formatDate(week.start)}</div>`
-    for (const r of week.ratings) html += line(r.coach, `${r.rating}`)
+    for (const r of week.ratings) html += line(escapeHtml(r.coach), `${r.rating}`)
   }
   return html
 }

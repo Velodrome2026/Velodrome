@@ -44,3 +44,19 @@ spelling's tables without the `gs_rider_` / `gs_` prefix (`responses`, `coach_re
   have two spellings (`COACH_NAMES`).
 - Coverage: questionnaire Dec 2021 – 14 Aug 2024 (2023 best: about 8,500 answered days for the main
   team); coach ratings Sep 2022 – Jan 2025.
+
+## Illnesses, injuries, crashes, equipment (rules in `src/velodrome/data/health.py`)
+
+- **Daily reports, not events**: one row per rider, day and item (a 5-day sore throat is 5 rows).
+  Group reports of one kind at most 2 days apart into an episode that lists its items.
+- **The form changed in autumn 2022** (last old row 16 Oct, first new row 2 Dec 2022):
+  - items: old camelCase ("soreThroat", "shoulderRight"), new words ("Sore Throat", "Right
+    Shoulder"); normalise with `normalise_item()`. Many items are free text.
+  - **score direction flips**: old form 10 = recovered (rises during episodes), new form 10 = worst
+    (falls). Use `severity()`: 0 none – 10 worst for both. One illness score of 20: invalid.
+  - `disrupt` (training disrupted, yes/no) exists only in the new form; blank before.
+- Crashes: one row per crash, item always "Crash"; the score's direction can't be checked: don't use.
+- Equipment: no score; `resolved` and `disrupt` yes/no.
+- Medical free text ("perianal abscess", "Broken collarbone…"): sensitive. Staff only; when the app
+  gets logins, restrict health to staff roles.
+- Coverage: Dec 2021 – Oct 2024. 2022–2024 main team: about 2,000 episodes.

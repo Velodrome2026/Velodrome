@@ -12,11 +12,12 @@ import styles from './RiderPage.module.css'
 function ScaleKey() {
   return (
     <div className={styles.scaleKey} aria-hidden="true">
-      <span>0 worst</span>
-      <span className={styles.scaleBar} />
-      <span>10 best</span>
-      <span className={styles.noAnswer} />
-      <span>No answer</span>
+      <span className={styles.keyItem}>
+        0 worst <span className={styles.scaleBar} /> 10 best
+      </span>
+      <span className={styles.keyItem}>
+        <span className={styles.noAnswer} /> No answer
+      </span>
     </div>
   )
 }

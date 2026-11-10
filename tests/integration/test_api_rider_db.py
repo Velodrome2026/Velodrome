@@ -107,3 +107,17 @@ def test_questionnaire_has_one_row_per_day_on_the_0_to_10_scale(api):
         assert all(1 <= w["rating"] <= 10 for w in body["coach_weeks"])
         answered.append(body["answered_days"])
     assert max(answered) > 100  # 2023 is the questionnaire's best-covered season
+
+
+def test_health_episodes_are_within_the_season_and_scored_0_to_10(api):
+    roster = api.get("/api/riders", params={"season": 2023}).json()["riders"]
+    seen = 0
+    for rider in roster[:8]:
+        body = api.get(f"/api/riders/{rider['id']}/health", params={"season": 2023}).json()
+        for e in body["episodes"]:
+            assert e["start"] <= e["end"] and e["start"].startswith("2023")
+            assert e["peak"] is None or 0 <= e["peak"] <= 10
+            assert e["items"]
+        assert sum(c["episodes"] for c in body["counts"].values()) == len(body["episodes"])
+        seen += len(body["episodes"])
+    assert seen > 0

@@ -39,3 +39,8 @@ export function formatDate(value: string | Date | null | undefined): string {
 
 /** "1 week", "3 weeks" (numbers formatted as everywhere else). */
 export const plural = (n: number, one: string, many = `${one}s`) => `${formatNumber(n)} ${n === 1 ? one : many}`
+
+/** Text typed into the team forms goes into chart tooltips (HTML): never as markup. */
+export function escapeHtml(s: string): string {
+  return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
+}

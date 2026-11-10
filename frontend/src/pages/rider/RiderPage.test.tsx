@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { PowerCurve, Questionnaire, Ride, RiderProfile, RiderRides, TrainingLoad, Wellness } from '../../api'
+import type { PowerCurve, Questionnaire, Ride, RiderHealth, RiderProfile, RiderRides, TrainingLoad, Wellness } from '../../api'
 import { PageTitleContext, type PageTitle } from '../../layout/pageTitle'
 
 // ECharts can't draw in jsdom: stand in a figure that shows the summary.
@@ -155,6 +155,30 @@ const QUESTIONNAIRE: Record<number, Questionnaire> = {
   },
 }
 
+const noCounts = () =>
+  Object.fromEntries(['illness', 'injury', 'crash', 'equipment'].map((k) => [k, { episodes: 0, days: 0, days_disrupted: 0 }])) as RiderHealth['counts']
+
+const HEALTH: Record<number, RiderHealth> = {
+  2024: {
+    season: 2024, relation: 'with_team', names_used: ['Rider Seven'], names_to_review: [],
+    counts: { ...noCounts(), illness: { episodes: 1, days: 2, days_disrupted: 1 }, crash: { episodes: 1, days: 1, days_disrupted: 0 } },
+    days_disrupted: 1, disruption_asked_from: '2022-12-02', data_ends: '2024-10-18',
+    episodes: [
+      { kind: 'crash', items: ['Crash'], start: '2024-05-01', end: '2024-05-01', reports: 1, peak: null, disrupted: null, resolved: null },
+      { kind: 'illness', items: ['Fever', 'Sore throat'], start: '2024-03-01', end: '2024-03-02', reports: 2, peak: 7, disrupted: true, resolved: null },
+    ],
+    cells: [
+      { date: '2024-03-01', kind: 'illness', severity: 7, items: ['Fever', 'Sore throat'], disrupted: true },
+      { date: '2024-03-02', kind: 'illness', severity: 4, items: ['Sore throat'], disrupted: false },
+      { date: '2024-05-01', kind: 'crash', severity: null, items: ['Crash'], disrupted: null },
+    ],
+  },
+  2020: {
+    season: 2020, relation: 'before_joining', names_used: ['Rider Seven'], names_to_review: [], counts: noCounts(), days_disrupted: 0,
+    disruption_asked_from: '2022-12-02', data_ends: '2024-10-18', episodes: [], cells: [],
+  },
+}
+
 const fetchMock = vi.fn()
 
 beforeEach(() => {
@@ -165,6 +189,7 @@ beforeEach(() => {
     if (u.pathname === '/api/riders/7/power-curve') return Response.json(CURVES[Number(u.searchParams.get('season'))])
     if (u.pathname === '/api/riders/7/training-load') return Response.json(LOADS[Number(u.searchParams.get('season'))])
     if (u.pathname === '/api/riders/7/wellness') return Response.json(WELLNESS[Number(u.searchParams.get('season'))])
+    if (u.pathname === '/api/riders/7/health') return Response.json(HEALTH[Number(u.searchParams.get('season'))])
     if (u.pathname === '/api/riders/7/questionnaire') return Response.json(QUESTIONNAIRE[Number(u.searchParams.get('season'))])
     return Response.json({ detail: 'No team rider with this id.' }, { status: 404 })
   })
@@ -314,6 +339,21 @@ describe('RiderPage', () => {
     expect(screen.getByText(/Found in the forms as Rider Seven, SEVEN Rider/)).toBeInTheDocument()
     expect(screen.getByText(/Not used until confirmed in rider_names.csv: Sevn Rider/)).toBeInTheDocument()
     expect(screen.getByRole('img', { name: /Questionnaire answered on 2 of 366 days/ })).toBeInTheDocument()
+  })
+
+  it('shows health episodes with counts and a table', async () => {
+    renderAt('/riders/7')
+    const strip = await screen.findByLabelText('Health in 2024')
+    expect(within(strip).getByText('2 days reported')).toBeInTheDocument()
+    const table = screen.getByRole('table', { name: 'Health episodes in 2024' })
+    expect(within(table).getByText('Fever, Sore throat')).toBeInTheDocument()
+    expect(within(table).getByText('1 Mar 2024 – 2 Mar 2024')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: /Health in 2024: 1 illness, 0 injuries, 1 crash, 0 equipment issues; training disrupted on 1 day/ })).toBeInTheDocument()
+  })
+
+  it('says when a season has no health reports', async () => {
+    renderAt('/riders/7?season=2020')
+    expect(await screen.findByText('No health reports for 2020')).toBeInTheDocument()
   })
 
   it('says when a rider has no matched form name', async () => {

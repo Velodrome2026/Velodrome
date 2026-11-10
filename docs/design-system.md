@@ -260,6 +260,14 @@ in its own strip below, with a gap, because it comes from a different person; it
 Days without an answer stay empty. Pointing at any cell shows that day's answers, sleep, travel and
 the week's coach rating. On a phone the grid keeps a minimum width and scrolls inside its panel.
 
+### Health timeline
+
+Same day columns and label width as the questionnaire grid, so the two line up when read one above
+the other. One row per kind (illness, injury, crash, equipment). Illness and injury days are coloured
+by severity from `--chart-scale-mid` (mild) to `--chart-scale-low` (worst); crashes, equipment and
+unscored days in `--chart-neutral`. Below it, a table of episodes (newest first). Form text is
+escaped before it goes into a tooltip.
+
 ### Route
 
 A GPS track is drawn as a plain line with no map tiles (no outside service, no addresses). The first

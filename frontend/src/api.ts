@@ -334,3 +334,38 @@ export type Questionnaire = {
 
 export const getQuestionnaire = (id: number, season: number, signal?: AbortSignal) =>
   getJson<Questionnaire>(`/api/riders/${id}/questionnaire?season=${encodeURIComponent(season)}`, signal)
+
+// --- Health (illness, injury, crash, equipment reports) ---------------------------------------
+
+export type HealthKind = 'illness' | 'injury' | 'crash' | 'equipment'
+
+export type HealthEpisode = {
+  kind: HealthKind
+  items: string[]
+  start: string
+  end: string
+  reports: number
+  /** Severity 0 none – 10 worst (illness and injury). */
+  peak: number | null
+  /** Training disrupted on any day; null when the form didn't ask (before Dec 2022). */
+  disrupted: boolean | null
+  resolved: boolean | null
+}
+
+export type HealthCell = { date: string; kind: HealthKind; severity: number | null; items: string[]; disrupted: boolean | null }
+
+export type RiderHealth = {
+  season: number
+  relation: Relation
+  names_used: string[]
+  names_to_review: string[]
+  counts: Record<HealthKind, { episodes: number; days: number; days_disrupted: number }>
+  days_disrupted: number
+  disruption_asked_from: string
+  data_ends: string | null
+  episodes: HealthEpisode[]
+  cells: HealthCell[]
+}
+
+export const getRiderHealth = (id: number, season: number, signal?: AbortSignal) =>
+  getJson<RiderHealth>(`/api/riders/${id}/health?season=${encodeURIComponent(season)}`, signal)
