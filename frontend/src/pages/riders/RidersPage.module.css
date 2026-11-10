@@ -1,0 +1,78 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.teamName {
+  color: var(--color-text-subtle);
+  font-size: var(--text-sm);
+}
+
+.riderCell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* The link fills the row height so it is easy to hit (WCAG target size). */
+.riderLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  color: var(--color-text);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+}
+
+.riderLink:hover {
+  color: var(--color-accent-text);
+  text-decoration: underline;
+}
+
+.none,
+.dim {
+  color: var(--color-text-subtle);
+}
+
+.note {
+  color: var(--color-warning);
+}
+
+.noRides {
+  padding: var(--space-3) var(--space-5) var(--space-4);
+  border-top: var(--border-width) solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.9;
+}
+
+.noRidesLabel {
+  color: var(--color-text);
+  font-weight: var(--weight-medium);
+}
+
+.noRides a {
+  display: inline-block;
+  min-height: 24px;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.noRides a:hover {
+  color: var(--color-accent-text);
+  text-decoration: underline;
+}
+
+@media (max-width: 767px) {
+  .noRides {
+    padding: var(--space-3) var(--space-4) var(--space-4);
+  }
+}

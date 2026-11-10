@@ -110,3 +110,18 @@ describe('Select and SegmentedControl', () => {
     expect(change).toHaveBeenCalledWith('w')
   })
 })
+
+describe('CoverageMeter', () => {
+  it('shows the share as a number, "<1%" for tiny shares, "None" for zero and a dash without rides', async () => {
+    const { CoverageMeter } = await import('./CoverageMeter')
+    const { rerender } = render(<CoverageMeter value={0.84} label="rides with power" />)
+    expect(screen.getByRole('meter', { name: 'rides with power' })).toHaveAttribute('aria-valuenow', '84')
+    expect(screen.getByText('84%')).toBeInTheDocument()
+    rerender(<CoverageMeter value={0.004} label="rides with power" />)
+    expect(screen.getByText('<1%')).toBeInTheDocument()
+    rerender(<CoverageMeter value={0} label="rides with power" />)
+    expect(screen.getByText('None')).toBeInTheDocument()
+    rerender(<CoverageMeter value={null} label="rides with power" />)
+    expect(screen.queryByRole('meter')).not.toBeInTheDocument()
+  })
+})

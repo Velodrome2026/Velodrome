@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { isMissing, sortRows, type Column, type SortState, type SortValue } from './table'
 import styles from './DataTable.module.css'
 
@@ -19,6 +19,23 @@ type Props<T> = {
 /** A sortable table for lists of rides, riders, results. Click a header to sort; again to reverse. */
 export function DataTable<T>({ columns, rows, getRowKey, caption, initialSort, empty, maxHeight }: Props<T>) {
   const [sort, setSort] = useState<SortState | undefined>(initialSort)
+  const scrollerRef = useRef<HTMLDivElement>(null)
+  const tableRef = useRef<HTMLTableElement>(null)
+  // Does the table fit its container? Then it needs no scroll box of its own and its header can
+  // stay pinned under the page's top bar. If not, it scrolls sideways with shadows at the edges.
+  const [fits, setFits] = useState(true)
+
+  useEffect(() => {
+    const scroller = scrollerRef.current
+    const table = tableRef.current
+    if (!scroller || !table || maxHeight || typeof ResizeObserver === 'undefined') return
+    const check = () => setFits(table.scrollWidth <= scroller.clientWidth + 1)
+    const observer = new ResizeObserver(check)
+    observer.observe(scroller)
+    observer.observe(table)
+    check()
+    return () => observer.disconnect()
+  }, [maxHeight])
 
   const sorted = useMemo(() => {
     const column = sort && columns.find((c) => c.key === sort.key)
@@ -35,13 +52,16 @@ export function DataTable<T>({ columns, rows, getRowKey, caption, initialSort, e
 
   return (
     <div
+      ref={scrollerRef}
       className={styles.scroller}
       style={maxHeight ? { maxHeight } : undefined}
       tabIndex={maxHeight ? 0 : undefined}
       role={maxHeight ? 'region' : undefined}
+      data-contained={maxHeight ? true : undefined}
+      data-fits={!maxHeight && fits ? true : undefined}
       aria-label={maxHeight ? caption : undefined}
     >
-      <table className={styles.table}>
+      <table ref={tableRef} className={styles.table}>
         <caption className="visually-hidden">{caption}</caption>
         <colgroup>
           {columns.map((c) => (

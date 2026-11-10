@@ -8,7 +8,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 
-from velodrome.api import health
+from velodrome.api import health, riders
 from velodrome.db.check import _one_line
 from velodrome.db.config import ConfigError
 
@@ -22,6 +22,7 @@ def create_app() -> FastAPI:
         description="Read-only API over NewVelodromeDatabase for the Velodrome web app.",
     )
     app.include_router(health.router)
+    app.include_router(riders.router)
 
     @app.exception_handler(ConfigError)
     async def config_error(request: Request, exc: ConfigError) -> JSONResponse:

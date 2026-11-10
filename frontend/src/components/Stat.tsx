@@ -22,11 +22,13 @@ type StatProps = {
   metric?: Metric
   /** Extra context under the number, e.g. a badge or "Season best". */
   hint?: ReactNode
+  /** Show this text instead of a number, e.g. a date. */
+  text?: string
 }
 
 /** One key number with its label. Use inside a StatStrip. */
-export function Stat({ label, value, unit, decimals = 0, delta, metric, hint }: StatProps) {
-  const missing = value === null
+export function Stat({ label, value, unit, decimals = 0, delta, metric, hint, text }: StatProps) {
+  const missing = value === null && !text
   return (
     <div className={styles.stat}>
       <dt className={styles.label}>
@@ -35,7 +37,7 @@ export function Stat({ label, value, unit, decimals = 0, delta, metric, hint }: 
       </dt>
       <dd className={styles.valueRow}>
         <span className={`${styles.value} num`} data-missing={missing || undefined}>
-          {missing ? '–' : formatNumber(value, decimals)}
+          {text ?? (missing ? '–' : formatNumber(value, decimals))}
         </span>
         {!missing && unit && <span className={styles.unit}>{unit}</span>}
         {missing && <span className={styles.unit}>No data</span>}

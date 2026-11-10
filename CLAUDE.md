@@ -82,4 +82,5 @@ cd frontend; npm install; npm run dev # web app on localhost:5173 (npm run check
 - [docs/velodrome-2.0-framework.md](docs/velodrome-2.0-framework.md): system design (components, data model, AI). Read before designing a feature.
 - [docs/data-inventory.md](docs/data-inventory.md): what data exists per table, year and column. Generated; re-run after data changes.
 - [docs/design-system.md](docs/design-system.md): UI tokens, rules and layout. Read before frontend work.
+- [.claude/skills/velodrome-data/](.claude/skills/velodrome-data/SKILL.md): what the data means, who counts as a team rider, cleaning rules, T-SQL gotchas. Read before writing SQL or API endpoints.
 - [docs/legacy-review/](docs/legacy-review/): review of the old system. Background only.

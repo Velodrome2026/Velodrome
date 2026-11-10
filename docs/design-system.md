@@ -145,6 +145,7 @@ The timing strip: a page's 3–6 key numbers in one bar.
 | `metric` | `fitness`, `fatigue` or `form`: a short line in the metric's colour, matching the chart |
 | `delta` | `{ value, period, better: 'up' \| 'down' \| 'neither' }`: green when it moved the good way, red when the bad way, grey when neither. The direction is also said in words for screen readers |
 | `hint` | A badge or short note under the number |
+| `text` | Show text instead of a number, e.g. a date ("31 Dec 2024") or "84%" |
 
 Do: keep to one strip per page, at the top. Don't: put charts or long text in a stat.
 
@@ -159,7 +160,12 @@ Sortable table for rides, riders and results.
 | `initialSort`, `maxHeight`, `empty` | Starting order; scroll inside with a sticky header; text when there are no rows |
 
 Behaviour: click a header to sort; numbers start biggest first, text A to Z; click again to reverse.
-Missing values always go last. Headers expose `aria-sort`.
+Missing values always go last. Headers expose `aria-sort`. The table measures itself: when it fits,
+its header stays pinned under the page's top bar while the page scrolls; when it doesn't, it scrolls
+sideways inside its panel with soft shadows at the edges that have more columns.
+
+Do: leave out a data column that is empty for the whole selection and say so in the panel
+description ("No heart rate in the database for 2024."). Don't: fill 30 rows with "None".
 
 ### Chart
 
@@ -182,6 +188,13 @@ the chart; say the main finding), `height`. Rules:
 | `loading` | `Skeleton`: three grey bars with one slow sweep (off with reduced motion) | – |
 | `empty` | `EmptyState`: dashed track outline, title, what to try | "No rides with power in 2019. Try another season." |
 | `error` | `ErrorState`: title, cause and fix, "Try again" | "The database didn't answer. Check that the database container is running." |
+
+### CoverageMeter
+
+How much of some data exists, e.g. the share of a rider's rides with power data: a short bar and the
+percentage (never colour alone). Good ≥ 70% (green), partial 30–70% (amber), low < 30% (red), "None"
+at 0, "<1%" for tiny shares, "–" when there is nothing to measure. `label` names it for screen
+readers ("Ada Rider: rides with heart rate"). The thresholds show gaps; they don't judge riders.
 
 ### Badge
 

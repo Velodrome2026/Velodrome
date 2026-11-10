@@ -105,6 +105,28 @@ th[data-numeric] .sortButton {
   white-space: normal;
 }
 
+/* A table that fits needs no scroll box of its own, so its header can stick below the page's top
+   bar while the page scrolls (the top bar is sticky from 768px up). */
+.scroller[data-fits] {
+  overflow: visible;
+}
+
+@media (min-width: 768px) {
+  .scroller[data-fits] .table th {
+    top: var(--topbar-height);
+  }
+}
+
+/* A table wider than its container scrolls sideways; soft shadows show there is more. */
+.scroller:not([data-fits]):not([data-contained]) {
+  --scroll-shadow: color-mix(in srgb, var(--color-text) 16%, transparent);
+  background:
+    linear-gradient(to right, var(--color-surface) 40%, transparent) left center / 32px 100% no-repeat local,
+    linear-gradient(to left, var(--color-surface) 40%, transparent) right center / 32px 100% no-repeat local,
+    linear-gradient(to right, var(--scroll-shadow), transparent) left center / 14px 100% no-repeat scroll,
+    linear-gradient(to left, var(--scroll-shadow), transparent) right center / 14px 100% no-repeat scroll;
+}
+
 @media (max-width: 767px) {
   .table th:first-child,
   .table td:first-child {
