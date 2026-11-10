@@ -1,6 +1,6 @@
 .strip {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   margin: 0;
   background: var(--color-surface);
   border: var(--border-width) solid var(--color-border);

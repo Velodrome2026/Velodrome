@@ -21,6 +21,7 @@ import { formatDate, formatDuration, formatNumber } from '../../lib/format'
 import { useApi } from '../../lib/useApi'
 import { MEASURES, volumeSummary, weeklyVolumeOption, type VolumeMeasure } from './charts'
 import { PowerCurvePanel } from './PowerCurvePanel'
+import { TrainingLoadPanel } from './TrainingLoadPanel'
 import type { PowerUnit } from './powerCurve'
 import styles from './RiderPage.module.css'
 
@@ -215,6 +216,8 @@ export function RiderPage() {
           </StatStrip>
         )
       )}
+
+      <TrainingLoadPanel riderId={riderId} season={season.season} />
 
       <Panel
         title="Weekly volume"

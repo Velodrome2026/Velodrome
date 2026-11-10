@@ -28,11 +28,16 @@ A season is the calendar year.
   `weight_in_kilograms` > 0.
 - Shown as good ≥ 70%, partial 30–70%, low < 30% (for showing gaps, not judging riders).
 
-### Fitness, fatigue, form (training load) — planned, Step 10
-- **Fitness (CTL)**: 42-day exponentially weighted average of daily TSS.
-- **Fatigue (ATL)**: 7-day exponentially weighted average of daily TSS.
+### Fitness, fatigue, form (training load)
+- Code: `velodrome.data.load.daily_load`, API `/api/riders/{id}/training-load`.
+- **Fitness (CTL)** and **Fatigue (ATL)**: `value_today = value_yesterday + (TSS_today − value_yesterday) / 42` (7 for fatigue).
 - **Form (TSB)**: yesterday's fitness − yesterday's fatigue.
-- Daily TSS = sum of cleaned TSS per rider per calendar day (0 on days without rides).
+- Daily TSS = sum of the day's cleaned rides; days without rides are 0. Computed from 120 days before
+  the season so January doesn't start at zero (if the rider has no rides then, it does: say so).
+- Missing TSS: rides with a time get `hours × the rider's median TSS per hour` in the period, marked
+  estimated. (IF can't help: rides missing TSS have no IF either.)
+- Form zones (TrainingPeaks' bands): very tired < −30 ≤ building < −10 ≤ neutral < 5 ≤ fresh < 25 ≤ losing fitness.
+- Real pro values: season peaks around 150–175 (e.g. a grand tour or a winter block).
 
 ### Power curve (season bests)
 - Per ride, keep a best-power value only if it is under the duration's ceiling

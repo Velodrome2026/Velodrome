@@ -103,7 +103,9 @@ def test_clean_rides_rules_are_in_the_sql():
     assert "w.total_time <= 12" in sql
     assert "w.tss_actual <= 1000" in sql
     assert "w.distance / 1000.0" in sql
-    assert "WHERE w.cyclist_id = :id" in sql
+    assert "WHERE (w.cyclist_id = :id)" in sql
+    # Planned workouts that were never ridden don't count: a ride needs time, power or minute data.
+    assert "w.total_time > 0" in sql and "pw.power_average > 0" in sql and "dd.w_id = w.workout_id" in sql
 
 
 class FakeRows:

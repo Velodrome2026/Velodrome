@@ -237,6 +237,15 @@ where that best was set; the table next to the chart has the same links for keyb
 fewer than 30% of the season's rides have power data, the description says the bests may not be
 real; a season with no curve shows one message, not an empty chart and an empty table.
 
+### Training load
+
+Fitness (`--metric-fitness`) and fatigue (`--metric-fatigue`) on top; form (`--metric-form`) in a
+row below on the same dates, over its zones (soft status colours: very tired red, building green,
+fresh blue, losing fitness amber; neutral unshaded). Two rows so the zones never shade the fitness
+lines. Zone names sit in a margin outside the plot. Above the chart, a strip with fitness (with its
+7-day change), fatigue, form (with its zone as a badge) and peak fitness; below it, the days spent in
+each zone, which is also the zones' legend.
+
 ### Route
 
 A GPS track is drawn as a plain line with no map tiles (no outside service, no addresses). The first

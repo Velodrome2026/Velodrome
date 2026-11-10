@@ -109,7 +109,7 @@ class FakeConnection:
         self.ride, self.points = ride, list(points)
 
     def execute(self, statement, params=None):
-        if "FROM dbo.workout_details" in str(statement) and "OUTER APPLY" not in str(statement):
+        if "d.mil_s_offset / 60000.0" in str(statement):  # the minute-rows query
             return FakeResult(self.points)
         return FakeResult([self.ride] if self.ride else [])
 

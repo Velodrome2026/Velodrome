@@ -9,6 +9,10 @@ export type ChartTokens = {
   metricFatigue: string
   metricForm: string
   neutral: string
+  successSoft: string
+  warningSoft: string
+  dangerSoft: string
+  infoSoft: string
   text: string
   textMuted: string
   axis: string
@@ -32,6 +36,10 @@ export function readTokens(root: Element = document.documentElement): ChartToken
     metricFatigue: v('--metric-fatigue'),
     metricForm: v('--metric-form'),
     neutral: v('--chart-neutral'),
+    successSoft: v('--color-success-soft'),
+    warningSoft: v('--color-warning-soft'),
+    dangerSoft: v('--color-danger-soft'),
+    infoSoft: v('--color-info-soft'),
     text: v('--color-text'),
     textMuted: v('--color-text-muted'),
     axis: v('--chart-axis'),

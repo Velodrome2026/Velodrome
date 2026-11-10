@@ -69,3 +69,14 @@ def test_power_curve_is_a_falling_curve_with_weights(api):
     assert all(p["wkg"] is None or 1 < p["wkg"] < 30 for p in points)
     for band in body["team"]:
         assert band["p25_wkg"] <= band["p50_wkg"] <= band["p75_wkg"]
+
+
+def test_training_load_covers_the_season_and_agrees_with_the_rides(api):
+    season = api.get("/api/seasons").json()[0]["season"]
+    roster = api.get("/api/riders", params={"season": season}).json()["riders"]
+    rider = next(r for r in roster if r["rides"] > 0)
+    load = api.get(f"/api/riders/{rider['id']}/training-load", params={"season": season}).json()
+    assert load["days"][0]["date"] == f"{season}-01-01"
+    assert load["summary"]["rides"] == rider["rides"]
+    assert sum(load["summary"]["zone_days"].values()) == len(load["days"])
+    assert all(d["fitness"] >= 0 and d["fatigue"] >= 0 for d in load["days"])

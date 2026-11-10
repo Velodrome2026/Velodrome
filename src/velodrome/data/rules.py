@@ -17,6 +17,9 @@ Found in the data (docs/data-inventory.md, profiling on 2026-11-10):
 - Heart rate: workouts_hrs is empty for 2023–2024, but the minute rows hold heart rate for about
   three quarters of those rides. Use the minute average when the summary has none.
 - Best power above 2,500 W (any duration) is a sensor error.
+- About 8% of rows (2,285 in 2022–2024) have no ride time and no recorded data: planned workouts
+  that were never ridden ("Ride pre or post travel?", "Recovery flush or off if no time"). They are
+  not rides. A row counts as a ride when it has a ride time, power, or minute data.
 - There is no race flag: tags stop in 2022 and only 6 rides link to a stage. Titles are free text
   ("pre race activation" is training), so only titles that clearly name a race count (RACE_TITLE).
 """
@@ -59,7 +62,8 @@ def clean_rides_cte(where: str) -> str:
     and intensity factor.
 
     `where` filters dbo.workouts (alias w), e.g. "w.workout_datetime >= :start AND ...".
-    Duplicates of the same TrainingPeaks ride are dropped (the first stored copy is kept).
+    Duplicates of the same TrainingPeaks ride are dropped (the first stored copy is kept), and so are
+    planned workouts that were never ridden (no time, no power, no minute data).
     """
     return f"""
         SELECT ranked.* FROM (
@@ -79,7 +83,11 @@ def clean_rides_cte(where: str) -> str:
                 CASE WHEN w.[IF] > 0 AND w.[IF] <= {MAX_INTENSITY_FACTOR} THEN w.[IF] END AS intensity_factor,
                 ROW_NUMBER() OVER (PARTITION BY w.workout_tp_id ORDER BY w.workout_id) AS copy_number
             FROM dbo.workouts AS w
-            WHERE {where}
+            WHERE ({where})
+              -- A ride happened: it has a time, power or minute data (not just a plan).
+              AND (w.total_time > 0
+                   OR EXISTS (SELECT 1 FROM dbo.workouts_powers AS pw WHERE pw.workout_id = w.workout_id AND pw.power_average > 0)
+                   OR EXISTS (SELECT 1 FROM dbo.workout_details AS dd WHERE dd.w_id = w.workout_id))
         ) AS ranked
         WHERE ranked.copy_number = 1
     """

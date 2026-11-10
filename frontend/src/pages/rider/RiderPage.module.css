@@ -107,3 +107,33 @@
 .down {
   color: var(--color-danger);
 }
+
+/* Training load: numbers, chart, then days per form zone (doubles as the zone legend). */
+.loadBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.zoneList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+
+.zoneList li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+}
+
+.zoneSwatch {
+  width: 14px;
+  height: 14px;
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-xs);
+}

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { PowerCurve, Ride, RiderProfile, RiderRides } from '../../api'
+import type { PowerCurve, Ride, RiderProfile, RiderRides, TrainingLoad } from '../../api'
 import { PageTitleContext, type PageTitle } from '../../layout/pageTitle'
 
 // ECharts can't draw in jsdom: stand in a figure that shows the summary.
@@ -85,6 +85,23 @@ const CURVES: Record<number, PowerCurve> = {
   },
 }
 
+const day = (date: string, fitness: number, fatigue: number, form: number) => ({ date, tss: 100, estimated_tss: 0, fitness, fatigue, form })
+
+const LOADS: Record<number, TrainingLoad> = {
+  2024: {
+    season: 2024,
+    relation: 'with_team',
+    summary: {
+      last_day: '2024-12-31', fitness: 95.7, fatigue: 128.1, form: -24.5, form_zone: 'building', ramp_7d: 3.3,
+      peak: { date: '2024-09-07', fitness: 153.3 },
+      zone_days: { very_tired: 109, building: 80, neutral: 56, fresh: 50, losing_fitness: 71 },
+      rides: 2, estimated_rides: 1, warm_up_rides: 0,
+    },
+    days: [day('2024-12-30', 95, 125, -28), day('2024-12-31', 95.7, 128.1, -24.5)],
+  },
+  2020: { season: 2020, relation: 'before_joining', summary: null, days: [] },
+}
+
 const fetchMock = vi.fn()
 
 beforeEach(() => {
@@ -93,6 +110,7 @@ beforeEach(() => {
     if (u.pathname === '/api/riders/7') return Response.json(PROFILE)
     if (u.pathname === '/api/riders/7/rides') return Response.json(RIDES[Number(u.searchParams.get('season'))])
     if (u.pathname === '/api/riders/7/power-curve') return Response.json(CURVES[Number(u.searchParams.get('season'))])
+    if (u.pathname === '/api/riders/7/training-load') return Response.json(LOADS[Number(u.searchParams.get('season'))])
     return Response.json({ detail: 'No team rider with this id.' }, { status: 404 })
   })
   vi.stubGlobal('fetch', fetchMock)
@@ -193,5 +211,24 @@ describe('RiderPage', () => {
     renderAt('/riders/7?season=2020')
     expect(await screen.findByText('No power curve for 2020')).toBeInTheDocument()
     expect(screen.queryByRole('radio', { name: 'Watts' })).not.toBeInTheDocument()
+  })
+
+  it('shows the training load numbers, zone days and honest notes', async () => {
+    renderAt('/riders/7')
+    const strip = await screen.findByLabelText('Training load on 31 Dec 2024')
+    expect(within(strip).getByText('96')).toBeInTheDocument()
+    expect(within(strip).getByText('\u221224')).toBeInTheDocument()
+    expect(within(strip).getByText('Building')).toBeInTheDocument()
+    expect(within(strip).getByText('7 Sept 2024')).toBeInTheDocument()
+    const zones = screen.getByRole('list', { name: 'Days in each form zone, 2024' })
+    expect(zones).toHaveTextContent(/Very tired\s*109\s*days/)
+    expect(screen.getByText(/fitness builds from zero in January/)).toBeInTheDocument()
+    expect(screen.getByText(/TSS estimated for 1 ride/)).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: /fitness peaked at 96/ })).toBeInTheDocument()
+  })
+
+  it('says when a season has no training load', async () => {
+    renderAt('/riders/7?season=2020')
+    expect(await screen.findByText('No training load for 2020')).toBeInTheDocument()
   })
 })

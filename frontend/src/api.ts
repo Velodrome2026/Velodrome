@@ -236,3 +236,31 @@ export type PowerCurve = {
 
 export const getPowerCurve = (id: number, season: number, signal?: AbortSignal) =>
   getJson<PowerCurve>(`/api/riders/${id}/power-curve?season=${encodeURIComponent(season)}`, signal)
+
+// --- Training load -------------------------------------------------------------------------
+
+export type FormZone = 'very_tired' | 'building' | 'neutral' | 'fresh' | 'losing_fitness'
+
+export type LoadDay = { date: string; tss: number; estimated_tss: number; fitness: number; fatigue: number; form: number }
+
+export type TrainingLoad = {
+  season: number
+  relation: Relation
+  summary: {
+    last_day: string
+    fitness: number
+    fatigue: number
+    form: number
+    form_zone: FormZone
+    ramp_7d: number
+    peak: { date: string; fitness: number } | null
+    zone_days: Record<FormZone, number>
+    rides: number
+    estimated_rides: number
+    warm_up_rides: number
+  } | null
+  days: LoadDay[]
+}
+
+export const getTrainingLoad = (id: number, season: number, signal?: AbortSignal) =>
+  getJson<TrainingLoad>(`/api/riders/${id}/training-load?season=${encodeURIComponent(season)}`, signal)

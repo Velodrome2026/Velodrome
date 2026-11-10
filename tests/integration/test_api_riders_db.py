@@ -38,6 +38,10 @@ def test_riders_counts_match_the_database(velodrome_data, db_config):
                 SELECT COUNT(DISTINCT w.workout_tp_id) FROM dbo.workouts AS w
                 JOIN ro ON ro.cyclist_id = w.cyclist_id
                 WHERE w.workout_datetime >= DATEFROMPARTS(:s, 1, 1) AND w.workout_datetime < DATEFROMPARTS(:s + 1, 1, 1)
+                  -- rides that happened: a time, power or minute data (not a plan that was never ridden)
+                  AND (w.total_time > 0
+                       OR EXISTS (SELECT 1 FROM dbo.workouts_powers p WHERE p.workout_id = w.workout_id AND p.power_average > 0)
+                       OR EXISTS (SELECT 1 FROM dbo.workout_details d WHERE d.w_id = w.workout_id))
                 """
             ),
             {"s": season},

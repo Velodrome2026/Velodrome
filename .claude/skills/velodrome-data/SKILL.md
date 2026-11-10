@@ -50,6 +50,7 @@ Use `velodrome.data.rules.clean_rides_cte(where)` for rides; it applies all of t
 | Rule | Why |
 |---|---|
 | One row per `workout_tp_id` (keep lowest `workout_id`) | 55 duplicate rows |
+| A ride needs a time, power or minute data | ~8% of rows are planned workouts never ridden (2,285 in 2022–2024) |
 | `total_time` (hours) only if `> 0 AND <= 12` | a few impossible values |
 | `tss_actual` only if `> 0 AND <= 1000` | values up to 6,790 |
 | `distance > 1000` is metres, else km | metres to 2022, mixed in 2023, km in 2024 |
