@@ -51,7 +51,7 @@ function teamYears(p: RiderProfile): string {
 
 type Present = { power: boolean; heartRate: boolean; intensity: boolean }
 
-function rideColumns(present: Present): Column<Ride>[] {
+function rideColumns(riderId: number, present: Present): Column<Ride>[] {
   const list: Column<Ride>[] = [
     {
       key: 'date',
@@ -66,9 +66,9 @@ function rideColumns(present: Present): Column<Ride>[] {
       value: (r) => r.title,
       render: (r) => (
         <span className={styles.rideTitle}>
-          <span className={styles.titleText} title={r.title ?? undefined}>
-            {r.title ?? <span className={styles.muted}>Untitled ride</span>}
-          </span>
+          <Link to={`/riders/${riderId}/rides/${r.id}`} className={styles.titleText} title={r.title ?? undefined}>
+            {r.title ?? 'Untitled ride'}
+          </Link>
           {r.is_race && <Badge tone="info">Race</Badge>}
         </span>
       ),
@@ -134,8 +134,8 @@ export function RiderPage() {
       heartRate: list.some((r) => r.avg_hr !== null),
       intensity: list.some((r) => r.intensity_factor !== null),
     }
-    return { present, columns: rideColumns(present) }
-  }, [rides.data])
+    return { present, columns: rideColumns(riderId, present) }
+  }, [rides.data, riderId])
 
   const chartOption = useMemo(
     () => (rides.data ? weeklyVolumeOption(rides.data.weeks, measure, tokens) : null),
@@ -243,7 +243,7 @@ export function RiderPage() {
           </>
         }
         flush
-        footnote="Each ride is counted once. Impossible values (ride time over 12 h, TSS over 1,000, climbing over 8,000 m, IF over 1.6, average power over 600 W, heart rate outside 60–210) show as –. Race marks the rides whose title names a race or stage; many race days aren't titled that way."
+        footnote="Open a ride for its minute-by-minute charts and route (2023–2024 rides). Heart rate for 2023–2024 comes from the minute data. Each ride is counted once. Impossible values (ride time over 12 h, TSS over 1,000, climbing over 8,000 m, IF over 1.6, average power over 600 W, heart rate outside 60–210) show as –. Race marks the rides whose title names a race or stage; many race days aren't titled that way."
       >
         <DataState
           status={rides.status === 'ready' && !rides.data?.rides.length ? 'empty' : rides.status}

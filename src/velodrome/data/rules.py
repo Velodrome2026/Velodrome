@@ -10,6 +10,13 @@ Found in the data (docs/data-inventory.md, profiling on 2026-11-10):
 - Impossible ride values: climbing above 8,000 m (130 rides above 10,000), IF above 1.6 (41),
   average power above 600 W or negative (18), NP above 700 W (12), average HR above 210 or
   below 60 bpm (493).
+- workout_details (1-minute rows, 2023–2024 only): `mil_s_offset` is milliseconds from the start
+  (elapsed, pauses included), `distance` cumulative metres, `speed` m/s, `elevation` metres.
+  A 0 W or 0 rpm minute is real (coasting); a 0 bpm minute is a dropout. `power_balance` is the
+  right leg's share; left share = power_left / (power_left + power_right).
+- Heart rate: workouts_hrs is empty for 2023–2024, but the minute rows hold heart rate for about
+  three quarters of those rides. Use the minute average when the summary has none.
+- Best power above 2,500 W (any duration) is a sensor error.
 - There is no race flag: tags stop in 2022 and only 6 rides link to a stage. Titles are free text
   ("pre race activation" is training), so only titles that clearly name a race count (RACE_TITLE).
 """
@@ -27,6 +34,16 @@ MAX_INTENSITY_FACTOR = 1.6
 MAX_AVG_POWER_W = 600
 MAX_NORMALIZED_POWER_W = 700
 HEART_RATE_RANGE = (60, 210)
+MAX_BEST_POWER_W = 2500
+MAX_SPEED_MS = 28  # 100 km/h: a faster one-minute average is a GPS or sensor error
+
+# Best-power columns in dbo.workouts_powers, with their duration in seconds.
+BEST_POWER_COLUMNS: tuple[tuple[str, int], ...] = (
+    ("power_5_seconds", 5), ("power_10_seconds", 10), ("power_12_seconds", 12), ("power_20_seconds", 20),
+    ("power_30_seconds", 30), ("power_1_minute", 60), ("power_2_minutes", 120), ("power_5_minutes", 300),
+    ("power_6_minutes", 360), ("power_10_minutes", 600), ("power_12_minutes", 720), ("power_20_minutes", 1200),
+    ("power_30_minutes", 1800), ("power_1_hour", 3600), ("power_90_minutes", 5400), ("power_3_hours", 10800),
+)
 
 # "Race", "Race | Tour of Britain [2.Pro]", "Race: …", "Stage 3", "Prologue". Not "pre race …",
 # "race prep", "race simulation" or "race win intervals".
@@ -68,16 +85,45 @@ def clean_rides_cte(where: str) -> str:
     """
 
 
-def power_and_hr_columns(ride_alias: str = "r") -> tuple[str, str]:
-    """(select columns, joins) adding cleaned average power, NP and average HR to a rides CTE."""
+def stream_hr_apply(ride_alias: str = "r", alias: str = "stream_hr") -> str:
+    """SQL OUTER APPLY clause: average heart rate of one ride from its minute rows, as `alias.hr`.
+
+    workouts_hrs has no heart rate for 2023–2024, but the minute rows (workout_details) often do.
+    Per-ride OUTER APPLY uses the clustered index on (w_id, mil_s_offset): a team season takes about
+    0.4 s, where a grouped CTE joined back to the rides took 7 s.
+    """
     low, high = HEART_RATE_RANGE
+    return f"""
+        OUTER APPLY (
+            SELECT AVG(CASE WHEN d.heart_rate >= {low} AND d.heart_rate <= {high} THEN d.heart_rate END) AS hr
+            FROM dbo.workout_details AS d
+            WHERE d.w_id = {ride_alias}.workout_id
+        ) AS {alias}"""
+
+
+def power_and_hr_columns(ride_alias: str = "r", stream_alias: str | None = None) -> tuple[str, str]:
+    """(select columns, joins) adding cleaned average power, NP and average HR to a rides CTE.
+
+    With `stream_alias`, a ride whose summary has no heart rate gets the average of its minute rows
+    instead (via stream_hr_apply), and `hr_from_minutes` says so.
+    """
+    low, high = HEART_RATE_RANGE
+    summary_hr = f"CASE WHEN h.hr_average >= {low} AND h.hr_average <= {high} THEN h.hr_average END"
+    if stream_alias:
+        hr = f"COALESCE({summary_hr}, {stream_alias}.hr)"
+        from_minutes = f"CASE WHEN ({summary_hr}) IS NULL AND {stream_alias}.hr IS NOT NULL THEN 1 ELSE 0 END"
+    else:
+        hr, from_minutes = summary_hr, "0"
     columns = f"""
         CASE WHEN p.power_average > 0 AND p.power_average <= {MAX_AVG_POWER_W} THEN p.power_average END AS avg_power,
         CASE WHEN p.normalized_power > 0 AND p.normalized_power <= {MAX_NORMALIZED_POWER_W} THEN p.normalized_power END
             AS normalized_power,
-        CASE WHEN h.hr_average >= {low} AND h.hr_average <= {high} THEN h.hr_average END AS avg_hr,
+        {hr} AS avg_hr,
+        {from_minutes} AS hr_from_minutes,
         CASE WHEN p.power_20_minutes > 0 THEN 1 ELSE 0 END AS has_power_curve"""
     joins = f"""
         LEFT JOIN dbo.workouts_powers AS p ON p.workout_id = {ride_alias}.workout_id
         LEFT JOIN dbo.workouts_hrs AS h ON h.workout_id = {ride_alias}.workout_id"""
+    if stream_alias:
+        joins += stream_hr_apply(ride_alias, stream_alias)
     return columns, joins

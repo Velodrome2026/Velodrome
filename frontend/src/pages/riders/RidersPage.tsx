@@ -221,7 +221,7 @@ export function RidersPage() {
           </>
         }
         flush
-        footnote="Riders come from the season roster. Rides from before a rider joined the team are not counted. Each ride is counted once; impossible ride times and TSS values are left out. Power and heart rate show the share of each rider's rides that have that data."
+        footnote="Riders come from the season roster. Rides from before a rider joined the team are not counted. Each ride is counted once; impossible ride times and TSS values are left out. Power and heart rate show the share of each rider's rides that have that data; for 2023–2024, heart rate comes from the minute data."
       >
         <DataState
           status={riders.status === 'ready' && view.withRides.length === 0 ? 'empty' : riders.status}

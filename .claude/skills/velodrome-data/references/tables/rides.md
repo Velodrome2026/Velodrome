@@ -17,8 +17,21 @@
 | `workouts_hrs` | avg, max HR; best HR per duration; 5 zones | no HR at all in 2023–2024; 629 orphan rows |
 | `workouts_speeds` | avg, max speed; best speed; 7 zones | |
 | `workouts_cadences` | best cadence per duration | |
-| `workout_details` | one row per minute: power, L/R power, HR, cadence, speed, GPS, altitude | key `w_id` = `workout_id`; 2023–2024 only; 13,283 rides |
+| `workout_details` | one row per minute: power, L/R power, HR, cadence, speed, GPS, altitude | key `w_id` = `workout_id` (clustered index `w_id, mil_s_offset`); 2023–2024 only; 13,283 rides. See below |
 | `normalized_workouts_powers` | ~11 rows per ride | unexplained grain: don't use until checked |
+
+## workout_details in detail
+
+- One row per minute of **elapsed** time: `mil_s_offset` in ms (steps of 60,000; 61–64 s gaps are
+  pauses), so the last offset exceeds `total_time` when the rider stopped.
+- `distance` cumulative metres; `speed` m/s (×3.6 for km/h); `elevation` metres (−411 m is real:
+  the Dead Sea); `temperature` °C.
+- Zeros: 0 W and 0 rpm minutes are real (coasting); 0 bpm is a dropout. GPS has no 0,0 points.
+- `power_balance` is the right leg's share; use `power_left / (power_left + power_right)` for left.
+- **Heart rate**: present in the minute rows for ~75% of 2023–2024 rides although `workouts_hrs` has
+  none. Use `rules.stream_hr_apply()` (per-ride OUTER APPLY: a team season in ~0.4 s; a grouped CTE
+  joined back took 7 s).
+- Privacy: GPS within 1 km of the start and end is removed before it leaves the API.
 
 ## Sample queries
 

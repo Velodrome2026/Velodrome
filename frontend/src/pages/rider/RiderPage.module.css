@@ -44,9 +44,20 @@
 }
 
 .titleText {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  color: var(--color-text);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+}
+
+.titleText:hover {
+  color: var(--color-accent-text);
+  text-decoration: underline;
 }
 
 .muted {

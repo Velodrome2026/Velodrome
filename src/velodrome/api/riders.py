@@ -16,7 +16,7 @@ from pydantic import BaseModel
 from sqlalchemy import Connection, text
 
 from velodrome.api.deps import get_connection
-from velodrome.data.rules import NATION_FIXES, clean_rides_cte
+from velodrome.data.rules import HEART_RATE_RANGE, NATION_FIXES, clean_rides_cte, stream_hr_apply
 from velodrome.teams import ALL_TEAM_IDS, DEVELOPMENT_TEAM_IDS, MAIN_TEAM_IDS, TeamRole, sql_id_list, team_role
 
 router = APIRouter(prefix="/api", tags=["riders"])
@@ -118,10 +118,12 @@ RIDERS_SQL = text(
                SUM(r.tss) AS tss,
                MAX(r.workout_datetime) AS last_ride,
                SUM(CASE WHEN p.power_20_minutes > 0 THEN 1 ELSE 0 END) AS with_power_curve,
-               SUM(CASE WHEN h.hr_average > 0 THEN 1 ELSE 0 END) AS with_heart_rate
+               SUM(CASE WHEN h.hr_average BETWEEN {HEART_RATE_RANGE[0]} AND {HEART_RATE_RANGE[1]}
+                         OR s.hr IS NOT NULL THEN 1 ELSE 0 END) AS with_heart_rate
         FROM rides AS r
         LEFT JOIN dbo.workouts_powers AS p ON p.workout_id = r.workout_id
         LEFT JOIN dbo.workouts_hrs AS h ON h.workout_id = r.workout_id
+        {stream_hr_apply("r", "s")}
         GROUP BY r.cyclist_id
     ),
     wellness AS (

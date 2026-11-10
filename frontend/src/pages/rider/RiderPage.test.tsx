@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
@@ -42,6 +42,7 @@ function ride(over: Partial<Ride>): Ride {
     normalized_power: 240,
     avg_hr: null,
     has_power_curve: true,
+    hr_from_minutes: false,
     ...over,
   }
 }
@@ -111,7 +112,7 @@ describe('RiderPage', () => {
     renderAt('/riders/7')
     expect(await screen.findByRole('cell', { name: /Endurance/ })).toBeInTheDocument()
     expect(screen.getByLabelText('Season')).toHaveValue('2024')
-    expect(screen.getByTestId('title')).toHaveTextContent('Riders > Ada Rider (/riders?season=2024)')
+    await waitFor(() => expect(screen.getByTestId('title')).toHaveTextContent('Riders > Ada Rider (/riders?season=2024)'))
     expect(screen.getByText('Israel, age 29 in 2024, on the team 2023–2024')).toBeInTheDocument()
 
     const strip = screen.getByLabelText('Ada Rider, 2024 in numbers')
@@ -135,7 +136,7 @@ describe('RiderPage', () => {
     expect(screen.getByRole('columnheader', { name: /Avg HR/ })).toBeInTheDocument()
     expect(screen.queryByRole('columnheader', { name: /Avg power/ })).not.toBeInTheDocument()
     // Not a team season: the way back goes to the Riders list without a season.
-    expect(screen.getByTestId('title')).toHaveTextContent('(/riders)')
+    await waitFor(() => expect(screen.getByTestId('title')).toHaveTextContent('(/riders)'))
   })
 
   it('switches the weekly measure', async () => {

@@ -10,6 +10,7 @@ import { PlaceholderPage } from './pages/PlaceholderPage'
 const DesignPage = lazy(() => import('./pages/design/DesignPage').then((m) => ({ default: m.DesignPage })))
 const RidersPage = lazy(() => import('./pages/riders/RidersPage').then((m) => ({ default: m.RidersPage })))
 const RiderPage = lazy(() => import('./pages/rider/RiderPage').then((m) => ({ default: m.RiderPage })))
+const RidePage = lazy(() => import('./pages/ride/RidePage').then((m) => ({ default: m.RidePage })))
 
 const page = (element: ReactNode) => (
   <Suspense fallback={<Skeleton height={320} label="Loading page" />}>{element}</Suspense>
@@ -29,6 +30,7 @@ export default function App() {
         <Route index element={<Navigate to="/riders" replace />} />
         <Route path="/riders" element={page(<RidersPage />)} />
         <Route path="/riders/:riderId" element={page(<RiderPage />)} />
+        <Route path="/riders/:riderId/rides/:rideId" element={page(<RidePage />)} />
         {NAV_ITEMS.filter((item) => item.to !== '/riders').map((item) => (
           <Route
             key={item.to}

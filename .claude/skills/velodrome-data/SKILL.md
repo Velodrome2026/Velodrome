@@ -72,7 +72,7 @@ don't count them. Real race days: `gs_race_results` after name matching.
 | Rides | 2005–2024; team rosters 2015–2024 (30 riders in 2023 and 2024) |
 | TSS | about 90% of rides, every year |
 | Power curve (best 5 s – 3 h) | 77–84% of rides from 2022; 0% in 2019, 15% in 2020 |
-| Heart rate | **0% in 2023–2024**; 41–68% before |
+| Heart rate | ride summaries: **0% in 2023–2024**, 41–68% before; but the minute data has heart rate for ~75% of 2023–2024 rides (`stream_hr_apply`) |
 | 1-minute streams (`workout_details`) | 2023–2024 only, about 30 riders |
 | Wellness (`metrics`) | 2021–2024, 21–30 riders, each field 15–80% filled |
 | Team forms (`gs_*`) | Dec 2021 – 2024 (race results to Feb 2025) |

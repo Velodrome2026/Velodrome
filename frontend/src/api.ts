@@ -130,6 +130,8 @@ export type Ride = {
   normalized_power: number | null
   avg_hr: number | null
   has_power_curve: boolean
+  /** Average heart rate taken from the minute data (the ride summary had none). */
+  hr_from_minutes: boolean
 }
 
 export type Week = { start: string; rides: number; hours: number; distance_km: number; tss: number }
@@ -159,3 +161,46 @@ export const getRider = (id: number, signal?: AbortSignal) => getJson<RiderProfi
 
 export const getRiderRides = (id: number, season: number, signal?: AbortSignal) =>
   getJson<RiderRides>(`/api/riders/${id}/rides?season=${encodeURIComponent(season)}`, signal)
+
+// --- One ride -----------------------------------------------------------------------------
+
+export type BestPower = { seconds: number; watts: number }
+
+export type RidePoint = {
+  minute: number
+  power: number | null
+  heart_rate: number | null
+  cadence: number | null
+  speed_kmh: number | null
+  altitude_m: number | null
+  distance_km: number | null
+  left_pct: number | null
+  temperature_c: number | null
+  lat: number | null
+  lon: number | null
+}
+
+export type RideDetail = {
+  id: number
+  rider_id: number
+  rider_name: string
+  start: string
+  title: string | null
+  is_race: boolean
+  summary: {
+    hours: number | null
+    distance_km: number | null
+    elevation_m: number | null
+    tss: number | null
+    intensity_factor: number | null
+    avg_power: number | null
+    normalized_power: number | null
+    avg_hr: number | null
+    avg_hr_source: 'summary' | 'minutes' | null
+  }
+  best_power: BestPower[]
+  points: RidePoint[]
+  route_ends_hidden: boolean
+}
+
+export const getRide = (id: number, signal?: AbortSignal) => getJson<RideDetail>(`/api/rides/${id}`, signal)

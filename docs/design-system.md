@@ -215,6 +215,25 @@ One or two words. Don't use badges as buttons.
 label (`hideLabel` hides it visually only). `SegmentedControl`: 2–4 short options side by side
 ("W/kg" / "Watts"); radio buttons underneath, so arrow keys work.
 
+## Patterns
+
+### Time-series channels (one ride)
+
+Several measures over the same time (power, heart rate, cadence, speed, altitude, left/right
+balance) are **stacked rows on one shared time axis, in one chart**, never one chart with several
+y-axes. Every row is drawn in `--chart-neutral` (no channel colours to learn); the shared cursor is
+the accent. Pointing at any row shows the same minute on all rows and on the route; the arrow keys
+step through the minutes when the chart area has focus (Shift for 10, Home/End, Escape). A slider
+under the rows zooms all of them. Channels with no data are left out and named. The same data is
+available as a table in a disclosure under the charts.
+
+### Route
+
+A GPS track is drawn as a plain line with no map tiles (no outside service, no addresses). The first
+and last kilometre are removed by the API because rides often start and end at home; the page says
+so. A loop gets one "Start and finish" marker. Markers and labels keep one on-screen size at any
+width. Pointing at the route moves the charts' cursor to the nearest minute.
+
 ## Layout: AppShell
 
 | Part | What it holds |

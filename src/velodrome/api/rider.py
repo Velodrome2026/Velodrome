@@ -65,6 +65,7 @@ class Ride(BaseModel):
     normalized_power: float | None
     avg_hr: float | None
     has_power_curve: bool
+    hr_from_minutes: bool  # average heart rate taken from the minute data (no summary value)
 
 
 class Week(BaseModel):
@@ -118,7 +119,7 @@ RIDE_SEASONS_SQL = text(
     """
 )
 
-_columns, _joins = power_and_hr_columns("r")
+_columns, _joins = power_and_hr_columns("r", stream_alias="stream_hr")
 RIDES_SQL = text(
     f"""
     WITH rides AS ({clean_rides_cte(
@@ -217,6 +218,7 @@ def build_rides(season: int, relation: Relation, rows: Iterable[Mapping[str, Any
             normalized_power=_f(r["normalized_power"], 0),
             avg_hr=_f(r["avg_hr"], 0),
             has_power_curve=bool(r["has_power_curve"]),
+            hr_from_minutes=bool(r["hr_from_minutes"]),
         )
         for r in rows
     ]

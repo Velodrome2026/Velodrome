@@ -94,6 +94,7 @@ def ride(day, **over):
         "normalized_power": 240.0,
         "avg_hr": None,
         "has_power_curve": 1,
+        "hr_from_minutes": 0,
     }
     return base | over
 
