@@ -85,3 +85,25 @@
 .backButton:hover {
   background: var(--color-surface-sunken);
 }
+
+/* Power curve chart beside its table of bests; stacked on narrower screens. */
+.curveColumns {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+@media (max-width: 1280px) {
+  .curveColumns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.up {
+  color: var(--color-success);
+}
+
+.down {
+  color: var(--color-danger);
+}

@@ -34,6 +34,16 @@ A season is the calendar year.
 - **Form (TSB)**: yesterday's fitness − yesterday's fatigue.
 - Daily TSS = sum of cleaned TSS per rider per calendar day (0 on days without rides).
 
+### Power curve (season bests)
+- Per ride, keep a best-power value only if it is under the duration's ceiling
+  (`velodrome.data.power.MAX_BEST_W`, ~25% above the team's 99.9th percentile) and not more than 2%
+  above the last kept shorter duration (`clean_curve`): 7% of rides break the mean-max rule.
+- Season best per duration = the highest kept value across the season's rides, with its ride and date.
+- Team band: each roster rider's season best W/kg per duration, then p25/p50/p75 across riders
+  (at least 5 riders).
+
 ### W/kg
-- Power ÷ the weight measured nearest that date (`metrics.weight_in_kilograms`), falling back to
-  `cyclists.pcs_weight`. Say which one was used.
+- Power ÷ the weight measured nearest that ride (`metrics.weight_in_kilograms`, 45–100 kg, within
+  60 days, same-day readings averaged), else `cyclists.pcs_weight`. Say which one was used
+  (`Weights.at`). Every team rider since 2019 has at least a profile weight; measured weights start
+  in 2021.

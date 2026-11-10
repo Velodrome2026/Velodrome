@@ -20,6 +20,8 @@ import { usePageTitle } from '../../layout/pageTitle'
 import { formatDate, formatDuration, formatNumber } from '../../lib/format'
 import { useApi } from '../../lib/useApi'
 import { MEASURES, volumeSummary, weeklyVolumeOption, type VolumeMeasure } from './charts'
+import { PowerCurvePanel } from './PowerCurvePanel'
+import type { PowerUnit } from './powerCurve'
 import styles from './RiderPage.module.css'
 
 const RELATION_NOTE: Record<RiderSeason['relation'], string | null> = {
@@ -109,6 +111,7 @@ export function RiderPage() {
   const requested = Number(params.get('season'))
   const season = seasons.find((s) => s.season === requested) ?? defaultSeason(seasons)
   const measure = (params.get('measure') as VolumeMeasure | null) ?? 'hours'
+  const powerUnit: PowerUnit = params.get('power') === 'w' ? 'w' : 'wkg'
 
   const rides = useApi<RiderRides>(season ? `rides:${riderId}:${season.season}` : null, (signal) =>
     getRiderRides(riderId, season!.season, signal),
@@ -233,6 +236,13 @@ export function RiderPage() {
           )}
         </DataState>
       </Panel>
+
+      <PowerCurvePanel
+        riderId={riderId}
+        season={season.season}
+        unit={powerUnit}
+        onUnit={(u) => update({ power: u === 'wkg' ? null : u })}
+      />
 
       <Panel
         title="Rides"

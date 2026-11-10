@@ -204,3 +204,35 @@ export type RideDetail = {
 }
 
 export const getRide = (id: number, signal?: AbortSignal) => getJson<RideDetail>(`/api/rides/${id}`, signal)
+
+// --- Power curve ---------------------------------------------------------------------------
+
+export type CurvePoint = {
+  seconds: number
+  watts: number
+  wkg: number | null
+  weight_kg: number | null
+  weight_source: 'measured' | 'profile' | null
+  ride_id: number
+  date: string
+}
+
+export type SeasonCurve = {
+  season: number
+  relation: Relation
+  rides: number
+  rides_with_power: number
+  points: CurvePoint[]
+}
+
+export type TeamBand = { seconds: number; riders: number; p25_wkg: number; p50_wkg: number; p75_wkg: number }
+
+export type PowerCurve = {
+  rider_id: number
+  season: SeasonCurve
+  previous: SeasonCurve | null
+  team: TeamBand[]
+}
+
+export const getPowerCurve = (id: number, season: number, signal?: AbortSignal) =>
+  getJson<PowerCurve>(`/api/riders/${id}/power-curve?season=${encodeURIComponent(season)}`, signal)

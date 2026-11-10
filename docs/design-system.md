@@ -227,6 +227,16 @@ step through the minutes when the chart area has focus (Shift for 10, Home/End, 
 under the rows zooms all of them. Channels with no data are left out and named. The same data is
 available as a table in a disclosure under the charts.
 
+### Power curve
+
+Season best per duration on evenly spaced durations (5 s to 3 h), so short efforts get room. The
+rider's season is the rider colour (`--chart-1`), the season before is dashed `--chart-neutral`,
+and in W/kg the team's middle half is a `--chart-band-strong` band with its median as a thin dotted
+line. Watts show no team band (riders weigh different amounts). Clicking a point opens the ride
+where that best was set; the table next to the chart has the same links for keyboard users. When
+fewer than 30% of the season's rides have power data, the description says the bests may not be
+real; a season with no curve shows one message, not an empty chart and an empty table.
+
 ### Route
 
 A GPS track is drawn as a plain line with no map tiles (no outside service, no addresses). The first

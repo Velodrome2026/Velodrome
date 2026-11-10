@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Ride, RiderProfile, RiderRides } from '../../api'
+import type { PowerCurve, Ride, RiderProfile, RiderRides } from '../../api'
 import { PageTitleContext, type PageTitle } from '../../layout/pageTitle'
 
 // ECharts can't draw in jsdom: stand in a figure that shows the summary.
@@ -66,6 +66,25 @@ const RIDES: Record<number, RiderRides> = {
   },
 }
 
+const point = (seconds: number, watts: number, ride_id = 1, date = '2024-03-02') => ({
+  seconds, watts, wkg: +(watts / 65).toFixed(2), weight_kg: 65, weight_source: 'measured' as const, ride_id, date,
+})
+
+const CURVES: Record<number, PowerCurve> = {
+  2024: {
+    rider_id: 7,
+    season: { season: 2024, relation: 'with_team', rides: 2, rides_with_power: 2, points: [point(5, 1200, 2, '2024-03-01'), point(1200, 360)] },
+    previous: null,
+    team: [{ seconds: 1200, riders: 20, p25_wkg: 5.2, p50_wkg: 5.6, p75_wkg: 6.0 }],
+  },
+  2020: {
+    rider_id: 7,
+    season: { season: 2020, relation: 'before_joining', rides: 1, rides_with_power: 0, points: [] },
+    previous: null,
+    team: [],
+  },
+}
+
 const fetchMock = vi.fn()
 
 beforeEach(() => {
@@ -73,6 +92,7 @@ beforeEach(() => {
     const u = new URL(url, 'http://x')
     if (u.pathname === '/api/riders/7') return Response.json(PROFILE)
     if (u.pathname === '/api/riders/7/rides') return Response.json(RIDES[Number(u.searchParams.get('season'))])
+    if (u.pathname === '/api/riders/7/power-curve') return Response.json(CURVES[Number(u.searchParams.get('season'))])
     return Response.json({ detail: 'No team rider with this id.' }, { status: 404 })
   })
   vi.stubGlobal('fetch', fetchMock)
@@ -152,5 +172,26 @@ describe('RiderPage', () => {
     renderAt('/riders/1')
     expect(await screen.findByText('No team rider with this id')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Back to Riders' })).toHaveAttribute('href', '/riders')
+  })
+
+  it('shows the season power curve with its bests linked to their rides', async () => {
+    const user = userEvent.setup()
+    renderAt('/riders/7')
+    const table = await screen.findByRole('table', { name: /Season bests in 2024, W\/kg/ })
+    expect(within(table).getByText('18.46')).toBeInTheDocument() // 1200 W / 65 kg
+    expect(within(table).getByText('5.20–6.00')).toBeInTheDocument() // team middle half at 20 min
+    expect(within(table).getByRole('link', { name: '1 Mar 2024' })).toHaveAttribute('href', '/riders/7/rides/2')
+    expect(screen.getByRole('img', { name: /Power curve, 2024 season bests: 5 s 18.46/ })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('radio', { name: 'Watts' }))
+    expect(screen.getByTestId('where')).toHaveTextContent('power=w')
+    expect(await screen.findByRole('table', { name: /Season bests in 2024, watts/ })).toHaveTextContent('1,200')
+    expect(screen.queryByText('Team middle half')).not.toBeInTheDocument()
+  })
+
+  it('shows one message for a season without a power curve', async () => {
+    renderAt('/riders/7?season=2020')
+    expect(await screen.findByText('No power curve for 2020')).toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: 'Watts' })).not.toBeInTheDocument()
   })
 })

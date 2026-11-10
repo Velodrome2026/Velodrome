@@ -52,3 +52,20 @@ def test_ride_detail_matches_its_row_in_the_rides_list(api):
     if detail["points"]:
         # The first and last km never carry GPS.
         assert all(p["lat"] is None for p in detail["points"] if p["distance_km"] is not None and p["distance_km"] < 1)
+
+
+def test_power_curve_is_a_falling_curve_with_weights(api):
+    season = api.get("/api/seasons").json()[0]["season"]
+    roster = api.get("/api/riders", params={"season": season}).json()["riders"]
+    rider = max(roster, key=lambda r: r["coverage"]["power_curve"] or 0)
+    body = api.get(f"/api/riders/{rider['id']}/power-curve", params={"season": season}).json()
+    points = body["season"]["points"]
+    assert points, "expected a power curve for the rider with the most power data"
+    seconds = [p["seconds"] for p in points]
+    assert seconds == sorted(seconds)
+    # Season bests come from different rides, so they may wiggle a little, but never by much.
+    for shorter, longer in zip(points, points[1:]):
+        assert longer["watts"] <= shorter["watts"] * 1.1
+    assert all(p["wkg"] is None or 1 < p["wkg"] < 30 for p in points)
+    for band in body["team"]:
+        assert band["p25_wkg"] <= band["p50_wkg"] <= band["p75_wkg"]
