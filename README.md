@@ -7,13 +7,14 @@ race/roster data together on top of the existing `NewVelodromeDatabase` (SQL Ser
 
 - Done: database connection (`velodrome.db`), local database in Docker, restore script, CI.
 - In progress: TrainingPeaks import (nightly job and backfill).
-- In progress: version 1 web app (read-only API in `velodrome.api`; frontend next).
+- In progress: version 1 web app (read-only API in `velodrome.api`, React frontend in `frontend/`).
 
 ## Project structure
 
 ```
 src/velodrome/db/   Database config, engine and sessions, connection check, data inventory
 src/velodrome/api/  Web API (FastAPI), read-only
+frontend/           Web app (React + TypeScript, Vite)
 scripts/            restore_db.ps1 (restore the dev backup), make_dev_backup.ps1 (maintainer only)
 tests/              Unit tests, and integration tests that need a database
 docs/               Setup guide, backup guide, legacy review of the old system
@@ -24,19 +25,26 @@ docker-compose.yml  Local SQL Server 2022 Express
 CLAUDE.md           Project context and decisions for Claude Code
 ```
 
-Planned: `src/velodrome/importer/`, `frontend/`, `migrations/` (Alembic).
+Planned: `src/velodrome/importer/`, `migrations/` (Alembic).
 
 ## Getting started
 
 Follow [docs/setup-local-db.md](docs/setup-local-db.md). It takes about 30 minutes and ends with
 a working local copy of the database.
 
-## Run the API
+## Run the app
 
-With the local database running and the virtual environment active:
+Needs the local database running, the virtual environment active, and Node.js 22.12 or newer
+(https://nodejs.org). Use two terminals:
 
 ```powershell
-python -m velodrome.api      # http://localhost:8000/docs lists every endpoint
+# Terminal 1: the API on http://localhost:8000 (http://localhost:8000/docs lists every endpoint)
+python -m velodrome.api
+
+# Terminal 2: the web app on http://localhost:5173
+cd frontend
+npm install      # first time, and after package.json changes
+npm run dev
 ```
 
 ## How we work

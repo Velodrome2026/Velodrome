@@ -21,6 +21,7 @@ that talks to TrainingPeaks.
 ## Repo layout
 ```
 src/velodrome/      the Python package (today: db/, api/)
+frontend/           React + TypeScript web app (Vite); /api proxied to localhost:8000
 scripts/            PowerShell helper scripts
 tests/              unit/ and integration/
 docs/               guides and reference, see "Read when relevant"
@@ -31,7 +32,7 @@ pyproject.toml      package and pytest config
 .env.example        every setting, with comments (copy to .env)
 ```
 
-Planned, not created yet: `src/velodrome/importer/`, `frontend/`, `migrations/`
+Planned, not created yet: `src/velodrome/importer/`, `migrations/`
 (Alembic), `tests/fixtures/` (recorded TP JSON responses).
 
 ## Configuration
@@ -69,6 +70,7 @@ pytest -m integration                 # needs a configured database
 python -m velodrome.db.check          # connection check
 python -m velodrome.db.inventory      # read-only data report -> docs/data-inventory.md
 python -m velodrome.api               # API on localhost:8000 (docs at /docs)
+cd frontend; npm install; npm run dev # web app on localhost:5173 (npm run check = types + lint)
 ```
 
 ## Read when relevant
