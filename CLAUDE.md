@@ -70,7 +70,7 @@ pytest -m integration                 # needs a configured database
 python -m velodrome.db.check          # connection check
 python -m velodrome.db.inventory      # read-only data report -> docs/data-inventory.md
 python -m velodrome.api               # API on localhost:8000 (docs at /docs)
-cd frontend; npm install; npm run dev # web app on localhost:5173 (npm run check = types + lint)
+cd frontend; npm install; npm run dev # web app on localhost:5173 (npm run check = types + lint, npm test)
 ```
 
 ## Read when relevant

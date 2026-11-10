@@ -11,7 +11,7 @@
   top: -100px;
   z-index: var(--z-overlay);
   padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   background: var(--color-accent);
   color: var(--color-on-accent);
   font-weight: var(--weight-medium);
@@ -41,17 +41,16 @@
   gap: var(--space-2);
   height: var(--space-10);
   padding: 0 var(--space-2);
-  margin-bottom: var(--space-4);
-}
-
-.brandMark {
-  color: var(--color-accent);
+  margin-bottom: var(--space-5);
+  color: var(--color-text);
+  text-decoration: none;
 }
 
 .brandName {
   font-size: var(--text-lg);
-  font-weight: var(--weight-semibold);
-  letter-spacing: -0.01em;
+  font-stretch: var(--stretch-condensed);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.01em;
 }
 
 .nav ul {
@@ -64,12 +63,13 @@
 }
 
 .navLink {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  height: var(--space-10);
+  height: 36px;
   padding: 0 var(--space-3);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   color: var(--color-text-muted);
   font-weight: var(--weight-medium);
   text-decoration: none;
@@ -83,10 +83,25 @@
   color: var(--color-text);
 }
 
-/* NavLink sets aria-current="page" on the active link. */
+/* Current page (NavLink sets aria-current="page"): a track line on the left edge. */
 .navLink[aria-current='page'] {
-  background: var(--color-accent-soft);
-  color: var(--color-accent-text);
+  color: var(--color-text);
+  font-weight: var(--weight-semibold);
+}
+
+.navLink[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: var(--space-2);
+  bottom: var(--space-2);
+  width: 3px;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+}
+
+.navLink[aria-current='page'] svg {
+  color: var(--color-accent);
 }
 
 .sidebarFooter {
@@ -111,18 +126,21 @@
   gap: var(--space-4);
   height: var(--topbar-height);
   padding: 0 var(--space-8);
-  background: var(--color-bg);
+  background: color-mix(in srgb, var(--color-bg) 88%, transparent);
+  backdrop-filter: blur(8px);
   border-bottom: var(--border-width) solid var(--color-border);
 }
 
 .title {
   font-size: var(--text-xl);
+  font-stretch: var(--stretch-semicondensed);
+  font-weight: var(--weight-semibold);
 }
 
 .content {
   width: 100%;
   max-width: var(--content-max-width);
-  padding: var(--space-6) var(--space-8) var(--space-12);
+  padding: var(--space-7) var(--space-8) var(--space-12);
 }
 
 .content:focus {
@@ -172,9 +190,20 @@
     white-space: nowrap;
   }
 
+  /* The track line moves to the bottom edge in the horizontal bar. */
+  .navLink[aria-current='page']::before {
+    top: auto;
+    bottom: 0;
+    left: var(--space-2);
+    right: var(--space-2);
+    width: auto;
+    height: 3px;
+  }
+
   .topbar {
     position: static;
     padding: 0 var(--space-4);
+    backdrop-filter: none;
   }
 
   .content {

@@ -1,0 +1,38 @@
+// Number and date formatting used across the app. One place, so every screen writes numbers the
+// same way: thousands separators, a real minus sign (−, not -), and a fixed number of decimals.
+
+const MINUS = '−'
+
+export function formatNumber(value: number | null | undefined, decimals = 0): string {
+  if (value === null || value === undefined || Number.isNaN(value)) return '–'
+  const text = Math.abs(value).toLocaleString('en-GB', {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  })
+  // Don't show "−0" after rounding.
+  const isZero = Number(Math.abs(value).toFixed(decimals)) === 0
+  return value < 0 && !isZero ? `${MINUS}${text}` : text
+}
+
+/** A change, always with its sign: "+4", "−11", "0". */
+export function formatSigned(value: number, decimals = 0): string {
+  const text = formatNumber(value, decimals)
+  return value > 0 && text !== formatNumber(0, decimals) ? `+${text}` : text
+}
+
+/** "2:35:10" from hours (TrainingPeaks stores ride time in hours). */
+export function formatDuration(hours: number | null | undefined): string {
+  if (hours === null || hours === undefined || Number.isNaN(hours)) return '–'
+  const totalSeconds = Math.round(hours * 3600)
+  const h = Math.floor(totalSeconds / 3600)
+  const m = Math.floor((totalSeconds % 3600) / 60)
+  const s = totalSeconds % 60
+  return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+}
+
+/** "12 Mar 2024". */
+export function formatDate(value: string | Date | null | undefined): string {
+  if (!value) return '–'
+  const date = typeof value === 'string' ? new Date(value) : value
+  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+}

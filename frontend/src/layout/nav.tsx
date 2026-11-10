@@ -16,6 +16,9 @@ const icon = (paths: ReactNode) => (
   </svg>
 )
 
+/** Pages that exist but are not in the menu. */
+export const OTHER_PAGES: Pick<NavItem, 'to' | 'label'>[] = [{ to: '/design', label: 'Design system' }]
+
 export const NAV_ITEMS: NavItem[] = [
   {
     to: '/riders',

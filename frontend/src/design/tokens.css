@@ -2,6 +2,10 @@
  * Design tokens: every colour, size and timing the app uses. Components use these variables,
  * never raw values. Documented in docs/design-system.md.
  *
+ * Identity: the velodrome. Ink is the black measurement line, the accent is the blue stayers'
+ * line, and the red sprinters' line marks fatigue. One typeface (Archivo) at two widths: normal
+ * for reading, condensed for titles and numbers, like a timing board.
+ *
  * Theme: follows the operating system (light/dark). Set data-theme="light" or "dark" on <html>
  * to force one.
  */
@@ -10,92 +14,111 @@
   color-scheme: light;
 
   /* --- Colour: surfaces and text (light) --- */
-  --color-bg: #f5f6f8; /* page background */
-  --color-surface: #ffffff; /* cards, sidebar, tables */
-  --color-surface-raised: #ffffff; /* menus, popovers */
-  --color-surface-sunken: #eef0f3; /* hover rows, inputs, code */
-  --color-border: #dde1e7;
-  --color-border-strong: #c2c9d2;
-  --color-text: #17202b; /* body text and numbers */
-  --color-text-muted: #4f5a68; /* labels, secondary text */
-  --color-text-subtle: #66717f; /* hints, axis labels, placeholders */
+  --color-bg: #f2f3f6; /* page background */
+  --color-surface: #ffffff; /* panels, sidebar, tables */
+  --color-surface-raised: #ffffff; /* menus, popovers, tooltips */
+  --color-surface-sunken: #eceef2; /* hovered rows, inputs, skeletons */
+  --color-border: #dfe2e8;
+  --color-border-strong: #c3c8d1;
+  --color-text: #14171c; /* body text and numbers */
+  --color-text-muted: #4b5361; /* labels, secondary text */
+  --color-text-subtle: #626b79; /* hints, axis labels, placeholders */
 
-  /* --- Colour: accent (the one brand colour; links, selection, primary actions) --- */
-  --color-accent: #2257d6;
-  --color-accent-hover: #1a46b0;
-  --color-accent-soft: #e7eefc; /* selected nav item, highlighted row */
-  --color-accent-text: #1d4cbc; /* accent used as text on soft or white backgrounds */
+  /* --- Colour: accent, the stayers' line (links, selection, main action) --- */
+  --color-accent: #2541c4;
+  --color-accent-hover: #1c329c;
+  --color-accent-soft: #eaedfb; /* selected row, highlighted cell */
+  --color-accent-text: #2340bd; /* accent used as text on white or soft backgrounds */
   --color-on-accent: #ffffff;
-  --color-focus: #2257d6;
+  --color-focus: #2541c4;
 
   /* --- Colour: status (use only for meaning, never decoration) --- */
   --color-success: #13703a;
   --color-success-soft: #e6f4ea;
-  --color-warning: #a35a07;
-  --color-warning-soft: #fdf1df;
+  --color-warning: #9a5406;
+  --color-warning-soft: #fcf0de;
   --color-danger: #b42318;
   --color-danger-soft: #fdeceb;
   --color-info: #0b6a9e;
   --color-info-soft: #e4f2fa;
 
   /*
-   * --- Colour: data (charts) ---
-   * Categorical, for up to 6 riders or series, in this order. Based on the Okabe–Ito palette,
-   * which stays distinguishable with the common forms of colour blindness.
+   * --- Colour: training metrics (the same colour on every chart and number) ---
+   * Fitness = stayers' line blue, Fatigue = sprinters' line red, Form = measurement line ink.
+   */
+  --metric-fitness: #2541c4;
+  --metric-fatigue: #c62d5b;
+  --metric-form: #3b4350;
+
+  /*
+   * --- Colour: riders in charts ---
+   * Up to 6, always in this order. Based on the Okabe–Ito palette, which stays distinguishable
+   * with the common forms of colour blindness; orange and sky darkened for contrast on white.
    */
   --chart-1: #0072b2; /* blue */
-  --chart-2: #c47f00; /* orange (darkened for contrast on white) */
+  --chart-2: #c47f00; /* orange */
   --chart-3: #009e73; /* green */
   --chart-4: #cc79a7; /* pink */
-  --chart-5: #2f8fc9; /* sky (darkened for contrast on white) */
+  --chart-5: #2f8fc9; /* sky */
   --chart-6: #d55e00; /* vermilion */
-  --chart-grid: #e6e9ee;
-  --chart-axis: #66717f;
-  /* Percentile bands (p10–p90) behind rider data, e.g. on the radar. */
-  --chart-band: rgba(23, 32, 43, 0.06);
-  --chart-band-strong: rgba(23, 32, 43, 0.12);
+  --chart-grid: #e7e9ee;
+  --chart-axis: #626b79;
+  /* Benchmark bands behind rider data: p10–p90 and p25–p75. */
+  --chart-band: rgba(20, 23, 28, 0.05);
+  --chart-band-strong: rgba(20, 23, 28, 0.1);
 
   /* --- Typography --- */
-  --font-sans: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Archivo Variable', Archivo, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  /* Archivo's width axis. Condensed for page titles and stat values. */
+  --stretch-normal: 100%;
+  --stretch-semicondensed: 87.5%;
+  --stretch-condensed: 75%;
 
-  --text-xs: 0.75rem; /* 12px: axis ticks, badges */
-  --text-sm: 0.8125rem; /* 13px: table cells, secondary text */
+  --text-xs: 0.75rem; /* 12px: axis ticks, badges, footnotes */
+  --text-sm: 0.8125rem; /* 13px: table cells, labels */
   --text-md: 0.875rem; /* 14px: body (dense data app) */
-  --text-lg: 1rem; /* 16px: card titles */
-  --text-xl: 1.25rem; /* 20px: page titles */
-  --text-2xl: 1.5rem; /* 24px: stat values */
-  --text-3xl: 2rem; /* 32px: hero numbers */
+  --text-lg: 1rem; /* 16px: panel titles */
+  --text-xl: 1.3125rem; /* 21px: page titles */
+  --text-2xl: 1.75rem; /* 28px: stat values */
+  --text-3xl: 2.5rem; /* 40px: one headline number */
 
-  --leading-tight: 1.2;
+  --leading-tight: 1.15;
+  --leading-snug: 1.3;
   --leading-normal: 1.5;
 
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-semibold: 600;
+  --weight-bold: 700;
 
   /* --- Spacing (4px grid) --- */
   --space-0-5: 2px;
   --space-1: 4px;
+  --space-1-5: 6px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
   --space-5: 20px;
   --space-6: 24px;
+  --space-7: 28px;
   --space-8: 32px;
   --space-10: 40px;
   --space-12: 48px;
 
-  /* --- Shape --- */
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-full: 999px;
+  /* --- Shape: rounding follows hierarchy --- */
+  --radius-xs: 3px; /* focus ring, tiny chips */
+  --radius-sm: 6px; /* buttons, inputs, nav items */
+  --radius-md: 10px; /* panels */
+  --radius-full: 999px; /* badges, dots */
   --border-width: 1px;
 
-  /* --- Elevation --- */
-  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
-  --shadow-md: 0 4px 12px rgba(16, 24, 40, 0.1);
+  /* --- Control sizes --- */
+  --control-height-sm: 28px;
+  --control-height-md: 34px;
+
+  /* --- Elevation (only for things that float: menus, tooltips) --- */
+  --shadow-float: 0 6px 24px rgba(16, 24, 40, 0.12), 0 1px 3px rgba(16, 24, 40, 0.08);
 
   /* --- Motion --- */
   --duration-fast: 120ms;
@@ -103,8 +126,8 @@
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
 
   /* --- Layout --- */
-  --sidebar-width: 232px;
-  --topbar-height: 56px;
+  --sidebar-width: 220px;
+  --topbar-height: 64px;
   --content-max-width: 1440px;
   --breakpoint-narrow: 768px; /* reference only: media queries can't read variables */
 
@@ -122,22 +145,22 @@
   :root:not([data-theme='light']) {
     color-scheme: dark;
 
-    --color-bg: #0e1319;
-    --color-surface: #161c24;
-    --color-surface-raised: #1c232d;
-    --color-surface-sunken: #1f2731;
-    --color-border: #2a3440;
-    --color-border-strong: #3b4756;
-    --color-text: #e7ebf0;
-    --color-text-muted: #a6b0bd;
-    --color-text-subtle: #8c97a5;
+    --color-bg: #0f1217;
+    --color-surface: #171b22;
+    --color-surface-raised: #1e232c;
+    --color-surface-sunken: #1f242d;
+    --color-border: #2a303b;
+    --color-border-strong: #3c4452;
+    --color-text: #e8ebf0;
+    --color-text-muted: #a8b0bd;
+    --color-text-subtle: #8d96a4;
 
-    --color-accent: #5b8def;
-    --color-accent-hover: #7aa3f3;
-    --color-accent-soft: rgba(91, 141, 239, 0.16);
-    --color-accent-text: #8fb1f5;
-    --color-on-accent: #0b1220;
-    --color-focus: #7aa3f3;
+    --color-accent: #7f95f3;
+    --color-accent-hover: #9cadf6;
+    --color-accent-soft: rgba(127, 149, 243, 0.16);
+    --color-accent-text: #a5b4f8;
+    --color-on-accent: #0c1022;
+    --color-focus: #9cadf6;
 
     --color-success: #4cc27a;
     --color-success-soft: rgba(76, 194, 122, 0.14);
@@ -148,38 +171,41 @@
     --color-info: #4cb3e6;
     --color-info-soft: rgba(76, 179, 230, 0.14);
 
+    --metric-fitness: #7f95f3;
+    --metric-fatigue: #f0739a;
+    --metric-form: #c5ccd6;
+
     --chart-1: #3b9de0;
     --chart-2: #e69f00;
     --chart-5: #8fd0f5;
-    --chart-grid: #26303b;
-    --chart-axis: #8c97a5;
-    --chart-band: rgba(231, 235, 240, 0.07);
-    --chart-band-strong: rgba(231, 235, 240, 0.14);
+    --chart-grid: #262c36;
+    --chart-axis: #8d96a4;
+    --chart-band: rgba(232, 235, 240, 0.06);
+    --chart-band-strong: rgba(232, 235, 240, 0.12);
 
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-    --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.5);
+    --shadow-float: 0 6px 24px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.4);
   }
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  --color-bg: #0e1319;
-  --color-surface: #161c24;
-  --color-surface-raised: #1c232d;
-  --color-surface-sunken: #1f2731;
-  --color-border: #2a3440;
-  --color-border-strong: #3b4756;
-  --color-text: #e7ebf0;
-  --color-text-muted: #a6b0bd;
-  --color-text-subtle: #8c97a5;
+  --color-bg: #0f1217;
+  --color-surface: #171b22;
+  --color-surface-raised: #1e232c;
+  --color-surface-sunken: #1f242d;
+  --color-border: #2a303b;
+  --color-border-strong: #3c4452;
+  --color-text: #e8ebf0;
+  --color-text-muted: #a8b0bd;
+  --color-text-subtle: #8d96a4;
 
-  --color-accent: #5b8def;
-  --color-accent-hover: #7aa3f3;
-  --color-accent-soft: rgba(91, 141, 239, 0.16);
-  --color-accent-text: #8fb1f5;
-  --color-on-accent: #0b1220;
-  --color-focus: #7aa3f3;
+  --color-accent: #7f95f3;
+  --color-accent-hover: #9cadf6;
+  --color-accent-soft: rgba(127, 149, 243, 0.16);
+  --color-accent-text: #a5b4f8;
+  --color-on-accent: #0c1022;
+  --color-focus: #9cadf6;
 
   --color-success: #4cc27a;
   --color-success-soft: rgba(76, 194, 122, 0.14);
@@ -190,14 +216,17 @@
   --color-info: #4cb3e6;
   --color-info-soft: rgba(76, 179, 230, 0.14);
 
+  --metric-fitness: #7f95f3;
+  --metric-fatigue: #f0739a;
+  --metric-form: #c5ccd6;
+
   --chart-1: #3b9de0;
   --chart-2: #e69f00;
   --chart-5: #8fd0f5;
-  --chart-grid: #26303b;
-  --chart-axis: #8c97a5;
-  --chart-band: rgba(231, 235, 240, 0.07);
-  --chart-band-strong: rgba(231, 235, 240, 0.14);
+  --chart-grid: #262c36;
+  --chart-axis: #8d96a4;
+  --chart-band: rgba(232, 235, 240, 0.06);
+  --chart-band-strong: rgba(232, 235, 240, 0.12);
 
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.5);
+  --shadow-float: 0 6px 24px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.4);
 }

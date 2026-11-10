@@ -1,17 +1,23 @@
 import { useEffect } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
+import { BrandMark } from './BrandMark'
 import { ConnectionStatus } from './ConnectionStatus'
-import { NAV_ITEMS } from './nav'
+import { NAV_ITEMS, OTHER_PAGES } from './nav'
 import styles from './AppShell.module.css'
+
+function pageTitle(pathname: string): string {
+  const all = [...NAV_ITEMS, ...OTHER_PAGES]
+  const match = all.find((item) => pathname === item.to || pathname.startsWith(`${item.to}/`))
+  return match?.label ?? 'Page not found'
+}
 
 /** The page frame: sidebar navigation, top bar with the page title, and the page itself. */
 export function AppShell() {
   const { pathname } = useLocation()
-  const current = NAV_ITEMS.find((item) => pathname === item.to || pathname.startsWith(`${item.to}/`))
-  const title = current?.label ?? 'Page not found'
+  const title = pageTitle(pathname)
 
   useEffect(() => {
-    document.title = `${title} · Velodrome`
+    document.title = `${title} – Velodrome`
   }, [title])
 
   return (
@@ -21,14 +27,10 @@ export function AppShell() {
       </a>
 
       <aside className={styles.sidebar}>
-        <div className={styles.brand}>
-          <svg className={styles.brandMark} width="28" height="20" viewBox="0 0 28 20" aria-hidden="true">
-            {/* A velodrome track, seen from above. */}
-            <rect x="1.5" y="1.5" width="25" height="17" rx="8.5" fill="none" stroke="currentColor" strokeWidth="3" />
-            <rect x="7.5" y="7.5" width="13" height="5" rx="2.5" fill="currentColor" opacity="0.35" />
-          </svg>
+        <NavLink to="/" className={styles.brand} aria-label="Velodrome home">
+          <BrandMark />
           <span className={styles.brandName}>Velodrome</span>
-        </div>
+        </NavLink>
 
         <nav className={styles.nav} aria-label="Main">
           <ul>

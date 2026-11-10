@@ -1,30 +1,48 @@
 # Design system
 
 How the Velodrome web app looks and why. Read this before adding a page or a component.
+See every component live at **http://localhost:5173/design** (sample data, not in the menu).
 
-The app is a data tool for coaches, directeurs sportifs and analysts: lots of numbers, tables and
-charts, read often and quickly. So the design is quiet: neutral surfaces, one accent colour, colour
-used for meaning (status, riders in a chart) and not for decoration.
+Code: [frontend/src/design/](../frontend/src/design/) (tokens, base styles),
+[frontend/src/components/](../frontend/src/components/) (components),
+[frontend/src/charts/](../frontend/src/charts/) (chart frame and theme),
+[frontend/src/layout/](../frontend/src/layout/) (page frame).
 
-Code: [frontend/src/design/](../frontend/src/design/) (tokens and base styles),
-[frontend/src/layout/](../frontend/src/layout/) (the page frame).
+## Identity
+
+The app is a working tool for coaches, directeurs sportifs and analysts: numbers, tables and charts,
+read often and quickly. The look is quiet, with its character taken from the velodrome:
+
+- **Track lines as colour.** The black measurement line is the ink. The blue stayers' line is the
+  accent and the colour of **Fitness**. The red sprinters' line is the colour of **Fatigue**. **Form**
+  uses the ink. A metric has the same colour on every chart and number.
+- **Timing-board numbers.** One typeface, **Archivo**, at two widths: normal for reading, condensed for
+  page titles and key numbers. Digits are even-width so columns line up.
+- **The timing strip** is the one bold element: a page's key numbers sit in one bar split by thin rules,
+  not in a grid of floating cards.
+- **The mark**: a track seen from above with its three lines. The current page in the menu gets a
+  short track line on its edge.
 
 ## Rules
 
-1. **Use tokens, never raw values.** Every colour, size, spacing, radius, shadow and duration comes
-   from a `var(--…)` in [tokens.css](../frontend/src/design/tokens.css). If a value is missing, add a
-   token, don't hardcode it.
-2. **One accent colour** (`--color-accent`) for links, selection and the main action on a page.
-3. **Status colours mean something.** Green is good, amber is a warning, red is a problem, blue is
-   information. Never use them just to decorate.
-4. **Numbers line up.** Use the `num` class (even-width digits) for numbers in tables and stats, and
-   right-align number columns.
-5. **Both themes.** Every screen works in light and dark. Check both before merging.
-6. **Contrast meets WCAG AA**: 4.5:1 for text, 3:1 for chart lines and focus rings. The current tokens
-   pass in both themes. Re-check when changing a colour.
-7. **Keyboard works everywhere**: every control is reachable with Tab and shows the focus ring.
-8. **No UI kit.** Components are our own, built on the tokens with CSS Modules. (The old system mixed
-   two UI kits and looked inconsistent.)
+1. **Use tokens, never raw values.** Every colour, size, spacing, radius and duration comes from a
+   `var(--…)` in [tokens.css](../frontend/src/design/tokens.css). Missing a value? Add a token.
+2. **One accent** (`--color-accent`): links, selection and the one main action on a page.
+3. **Colour means something.** Status colours (green good, amber check, red problem, blue info) and
+   metric colours are never decoration. Never use colour alone: pair it with a word or a shape.
+4. **Numbers**: right-aligned in tables, `num` class (even-width digits), a real minus sign (−),
+   thousands separators, a fixed number of decimals per measure. Use [format.ts](../frontend/src/lib/format.ts).
+5. **Units** go in the panel description or the column header ("Avg power (W)"), not on every value.
+6. **Missing is not zero.** Show "–" or "No data", say why in a footnote, never draw it as 0.
+7. **Both themes, all widths.** Check light, dark and a phone-width screen before merging.
+8. **Contrast meets WCAG AA**: 4.5:1 for text, 3:1 for chart lines and the focus ring. Current tokens
+   pass in both themes; re-check when changing a colour.
+9. **Keyboard works everywhere**: every control is reachable with Tab and shows the focus ring.
+10. **Words**: sentence case, plain verbs, no all-caps labels, no arrows in button text. A button says
+    what happens ("Save view", "Export CSV"). Errors say what failed and how to fix it.
+11. **No UI kit.** Our own components on our tokens, with CSS Modules.
+12. **Motion only when it means something**: a chart drawing in once, a control responding. Everything
+    respects "reduce motion".
 
 ## Tokens
 
@@ -32,117 +50,174 @@ Code: [frontend/src/design/](../frontend/src/design/) (tokens and base styles),
 
 | Token | Light | Dark | Use for |
 |---|---|---|---|
-| `--color-bg` | #f5f6f8 | #0e1319 | Page background |
-| `--color-surface` | #ffffff | #161c24 | Cards, sidebar, tables |
-| `--color-surface-raised` | #ffffff | #1c232d | Menus, popovers |
-| `--color-surface-sunken` | #eef0f3 | #1f2731 | Hovered rows, inputs, code |
-| `--color-border` / `-strong` | #dde1e7 / #c2c9d2 | #2a3440 / #3b4756 | Dividers / input outlines |
-| `--color-text` | #17202b | #e7ebf0 | Body text, numbers |
-| `--color-text-muted` | #4f5a68 | #a6b0bd | Labels, secondary text |
-| `--color-text-subtle` | #66717f | #8c97a5 | Hints, axis labels |
-| `--color-accent` (+ `-hover`, `-soft`, `-text`) | #2257d6 | #5b8def | Links, selection, main action |
-| `--color-on-accent` | #ffffff | #0b1220 | Text on an accent background |
-| `--color-focus` | #2257d6 | #7aa3f3 | Keyboard focus ring |
+| `--color-bg` | #f2f3f6 | #0f1217 | Page background |
+| `--color-surface` | #ffffff | #171b22 | Panels, sidebar, tables |
+| `--color-surface-raised` | #ffffff | #1e232c | Tooltips, menus |
+| `--color-surface-sunken` | #eceef2 | #1f242d | Hovered rows, segmented control, skeletons |
+| `--color-border` / `-strong` | #dfe2e8 / #c3c8d1 | #2a303b / #3c4452 | Dividers / input outlines, table header rule |
+| `--color-text` | #14171c | #e8ebf0 | Body text, numbers |
+| `--color-text-muted` | #4b5361 | #a8b0bd | Labels, secondary text |
+| `--color-text-subtle` | #626b79 | #8d96a4 | Hints, footnotes, axis labels |
+| `--color-accent` (+ `-hover`, `-soft`, `-text`) | #2541c4 | #7f95f3 | Stayers' line blue: links, selection, main action |
+| `--color-on-accent` | #ffffff | #0c1022 | Text on an accent background |
+| `--color-focus` | #2541c4 | #9cadf6 | Keyboard focus ring |
 | `--color-success` (+ `-soft`) | #13703a | #4cc27a | Good, complete, connected |
-| `--color-warning` (+ `-soft`) | #a35a07 | #f0b44c | Partial data, check this |
-| `--color-danger` (+ `-soft`) | #b42318 | #f47a6f | Errors, missing data, problems |
-| `--color-info` (+ `-soft`) | #0b6a9e | #4cb3e6 | Neutral notes |
+| `--color-warning` (+ `-soft`) | #9a5406 | #f0b44c | Partial data, check this |
+| `--color-danger` (+ `-soft`) | #b42318 | #f47a6f | Errors, problems |
+| `--color-info` (+ `-soft`) | #0b6a9e | #4cb3e6 | Neutral notes, "Race" |
 
-To change the accent (for example to team colours), change `--color-accent`, `-hover`, `-soft`,
-`-text` and `--color-focus` in both themes, then re-run the contrast check (see below).
+### Metric colours
 
-### Chart colours
+| Token | Light | Dark | Metric |
+|---|---|---|---|
+| `--metric-fitness` | #2541c4 | #7f95f3 | Fitness (CTL), the stayers' line |
+| `--metric-fatigue` | #c62d5b | #f0739a | Fatigue (ATL), the sprinters' line. Kept apart from error red |
+| `--metric-form` | #3b4350 | #c5ccd6 | Form (TSB), the measurement line |
 
-Up to 6 riders or series, always in this order, so a rider keeps their colour across charts on a page.
-Based on the Okabe–Ito palette, which stays distinguishable for the common forms of colour blindness.
-Orange and sky are darkened in light mode so lines keep 3:1 contrast on white.
+### Rider colours (charts)
+
+Up to 6 riders, always in this order, so a rider keeps their colour across a page. Based on the
+Okabe–Ito palette (distinguishable with the common forms of colour blindness); orange and sky are
+darkened in light mode for 3:1 on white. More than 6: don't add colours; let the user pick.
 
 | Token | Light | Dark |
 |---|---|---|
-| `--chart-1` | #0072b2 blue | #3b9de0 |
-| `--chart-2` | #c47f00 orange | #e69f00 |
-| `--chart-3` | #009e73 green | #009e73 |
-| `--chart-4` | #cc79a7 pink | #cc79a7 |
-| `--chart-5` | #2f8fc9 sky | #8fd0f5 |
-| `--chart-6` | #d55e00 vermilion | #d55e00 |
+| `--chart-1` … `--chart-6` | #0072b2 · #c47f00 · #009e73 · #cc79a7 · #2f8fc9 · #d55e00 | #3b9de0 · #e69f00 · #009e73 · #cc79a7 · #8fd0f5 · #d55e00 |
 | `--chart-grid`, `--chart-axis` | gridlines, axis text | |
-| `--chart-band`, `--chart-band-strong` | p10–p90 / p25–p75 benchmark bands behind rider data | |
-
-More than 6 series: don't add colours. Show the top riders and put the rest in a table, or let the
-user pick.
+| `--chart-band`, `--chart-band-strong` | benchmark bands (p10–p90, p25–p75) behind rider lines | |
 
 ### Typography
 
-Font: **Inter** (variable), bundled with the app (no request to Google). Fallback: the system font.
+**Archivo** (variable weight and width), bundled with the app; no request to Google.
 
 | Token | Size | Use for |
 |---|---|---|
-| `--text-xs` | 12px | Axis ticks, badges, sidebar status |
-| `--text-sm` | 13px | Table cells, secondary text |
+| `--text-xs` | 12px | Axis ticks, badges, footnotes, deltas |
+| `--text-sm` | 13px | Table cells, labels, descriptions |
 | `--text-md` | 14px | Body text (default) |
-| `--text-lg` | 16px | Card titles |
-| `--text-xl` | 20px | Page titles |
-| `--text-2xl` | 24px | Stat values |
-| `--text-3xl` | 32px | A single headline number |
+| `--text-lg` | 16px | Panel titles |
+| `--text-xl` | 21px | Page title (semi-condensed) |
+| `--text-2xl` | 28px | Stat values (condensed) |
+| `--text-3xl` | 40px | One headline number |
 
-Weights: `--weight-regular` 400, `--weight-medium` 500 (labels, nav), `--weight-semibold` 600
-(titles, stat values). Line height: `--leading-normal` 1.5 for text, `--leading-tight` 1.2 for
-titles and numbers.
+Widths: `--stretch-normal` 100% (text), `--stretch-semicondensed` 87.5% (page and section titles),
+`--stretch-condensed` 75% (stat values, brand name). Weights: 400, 500 (labels, nav), 600 (titles,
+values), 700 (brand only).
 
-### Spacing, shape, elevation, motion
+### Spacing, shape, motion, layout
 
 | Group | Tokens |
 |---|---|
-| Spacing (4px grid) | `--space-0-5` 2 · `-1` 4 · `-2` 8 · `-3` 12 · `-4` 16 · `-5` 20 · `-6` 24 · `-8` 32 · `-10` 40 · `-12` 48 |
-| Radius | `--radius-sm` 4 (badges, focus) · `-md` 8 (buttons, nav items) · `-lg` 12 (cards) · `-full` (dots, pills) |
-| Shadow | `--shadow-sm` (cards that float over content) · `--shadow-md` (menus, popovers). Cards on the page use a border, not a shadow. |
-| Motion | `--duration-fast` 120ms (hover) · `--duration-base` 200ms (open/close) · `--ease-standard`. Turned off when the user asks for reduced motion. |
-| Layout | `--sidebar-width` 232px · `--topbar-height` 56px · `--content-max-width` 1440px · narrow layout below 768px |
-| Layers | `--z-sticky` 10 · `--z-nav` 20 · `--z-overlay` 30 |
+| Spacing (4px grid) | `--space-0-5` 2 · `-1` 4 · `-1-5` 6 · `-2` 8 · `-3` 12 · `-4` 16 · `-5` 20 · `-6` 24 · `-7` 28 · `-8` 32 · `-10` 40 · `-12` 48 |
+| Radius (follows hierarchy) | `--radius-xs` 3 (focus, code) · `-sm` 6 (buttons, inputs, nav) · `-md` 10 (panels) · `-full` (badges, dots) |
+| Controls | `--control-height-sm` 28 · `--control-height-md` 34 |
+| Elevation | `--shadow-float` only for things that float (tooltips, menus). Panels use a border. |
+| Motion | `--duration-fast` 120ms · `--duration-base` 200ms · `--ease-standard` |
+| Layout | `--sidebar-width` 220 · `--topbar-height` 64 · `--content-max-width` 1440 · narrow layout below 768px |
 
-## Themes
+**Themes:** the app follows the system setting; `data-theme="light|dark"` on `<html>` forces one. Dark
+values appear twice in `tokens.css` (system and forced); keep the two blocks identical.
 
-The app follows the operating system's light or dark setting. To force one, set
-`data-theme="light"` or `data-theme="dark"` on `<html>`. The dark values appear twice in
-`tokens.css` (once for "follow the system", once for the forced theme): keep both blocks identical.
+## Components
 
-## Layout: `AppShell`
+Import from `frontend/src/components`. Charts from `frontend/src/charts`.
 
-The frame around every page ([AppShell.tsx](../frontend/src/layout/AppShell.tsx)).
+### Panel
+
+A titled section of a page; most content sits in one.
+
+| Prop | What it does |
+|---|---|
+| `title`, `description` | Heading, and one line saying what is shown, the period and the unit |
+| `actions` | Controls on the right of the header (segmented control, select, buttons) |
+| `flush` | No body padding, for tables and charts that run to the edges |
+| `footnote` | Source, coverage or how a number is computed, under a rule |
+
+Accessibility: renders a `<section>` labelled by its title. Don't nest panels.
+
+### StatStrip and Stat
+
+The timing strip: a page's 3–6 key numbers in one bar.
+
+| Prop (Stat) | What it does |
+|---|---|
+| `label`, `value`, `unit`, `decimals` | `value={null}` shows "–" and "No data", never 0 |
+| `metric` | `fitness`, `fatigue` or `form`: a short line in the metric's colour, matching the chart |
+| `delta` | `{ value, period, better: 'up' \| 'down' \| 'neither' }`: green when it moved the good way, red when the bad way, grey when neither. The direction is also said in words for screen readers |
+| `hint` | A badge or short note under the number |
+
+Do: keep to one strip per page, at the top. Don't: put charts or long text in a stat.
+
+### DataTable
+
+Sortable table for rides, riders and results.
+
+| Prop | What it does |
+|---|---|
+| `columns` | `{ key, header, value, render?, numeric?, unit?, width?, sortable? }` |
+| `caption` | Read by screen readers |
+| `initialSort`, `maxHeight`, `empty` | Starting order; scroll inside with a sticky header; text when there are no rows |
+
+Behaviour: click a header to sort; numbers start biggest first, text A to Z; click again to reverse.
+Missing values always go last. Headers expose `aria-sort`.
+
+### Chart
+
+ECharts with the design tokens. `option` (memoise it), `summary` (what a screen reader hears instead of
+the chart; say the main finding), `height`. Rules:
+
+- Colour series with tokens from `useChartTokens()`: metric colours for fitness, fatigue and form,
+  `series[0..5]` for riders.
+- Units in the panel description, not as axis titles. A legend only when there is more than one series.
+- Tooltips: a title (date or duration) and one row per series with its colour line and value.
+- Benchmarks are shaded bands behind the riders, never extra coloured lines.
+- Pages with charts load on demand (`lazy` in `App.tsx`), so ECharts isn't in the first download.
+
+### Loading, empty and error
+
+`DataState` swaps content for a state at the same height, so the page doesn't jump.
+
+| State | Shows | Words |
+|---|---|---|
+| `loading` | `Skeleton`: three grey bars with one slow sweep (off with reduced motion) | – |
+| `empty` | `EmptyState`: dashed track outline, title, what to try | "No rides with power in 2019. Try another season." |
+| `error` | `ErrorState`: title, cause and fix, "Try again" | "The database didn't answer. Check that the database container is running." |
+
+### Badge
+
+Short labels: `tone` = `neutral`, `info` ("Race"), `success`, `warning` ("Partial data"), `danger`.
+One or two words. Don't use badges as buttons.
+
+### Button
+
+`variant`: `primary` (the one main action), `secondary` (other actions), `ghost` (toolbars).
+`size`: `sm` or `md`. `loading` keeps the label, shows a spinner and blocks clicks.
+
+### Select and SegmentedControl
+
+`Select`: the browser's own dropdown, styled; for picking one of many (season, rider). Always has a
+label (`hideLabel` hides it visually only). `SegmentedControl`: 2–4 short options side by side
+("W/kg" / "Watts"); radio buttons underneath, so arrow keys work.
+
+## Layout: AppShell
 
 | Part | What it holds |
 |---|---|
-| Sidebar | Brand, main navigation (from [nav.tsx](../frontend/src/layout/nav.tsx)), connection status at the bottom |
-| Top bar | The page title (from the active nav item). Later: season picker and page actions |
-| Content | The page, max 1440px wide, 32px side padding (16px on narrow screens) |
+| Sidebar | Mark, main navigation ([nav.tsx](../frontend/src/layout/nav.tsx)), connection status |
+| Top bar | Page title (semi-condensed). Later: season picker and page actions |
+| Content | Max 1440px, 32px side padding (16px on narrow screens) |
 
-**Narrow screens (below 768px):** the sidebar becomes a bar across the top; the menu scrolls
-sideways, and the brand name and connection status are hidden.
+Narrow screens (below 768px): the sidebar becomes a bar across the top, the menu scrolls sideways,
+and the current page's track line moves to the bottom edge.
 
-**Navigation states:**
+Accessibility: "Skip to content" link, `<nav aria-label="Main">`, one `<h1>` per page, tab title
+"Riders – Velodrome", connection status announced in words.
 
-| State | Look |
-|---|---|
-| Default | Muted text, no background |
-| Hover | Sunken background, full-strength text |
-| Current page | Accent-soft background, accent text (`aria-current="page"`) |
-| Keyboard focus | Focus ring |
+**Adding a page:** an entry in `NAV_ITEMS` (or `OTHER_PAGES` if not in the menu) in
+[nav.tsx](../frontend/src/layout/nav.tsx), and a route in [App.tsx](../frontend/src/App.tsx).
 
-**Accessibility:** "Skip to content" link first on the page; navigation is a `<nav>` landmark
-labelled "Main"; the page title is the only `<h1>`; the browser tab title follows the page
-("Riders · Velodrome"); the connection status is announced (`role="status"`) with a text prefix
-("Connected:" / "Not connected:"), not only a coloured dot.
+## Checking a change
 
-**Adding a page:** add an entry to `NAV_ITEMS` in [nav.tsx](../frontend/src/layout/nav.tsx) (path,
-label, one-line description, 20px line icon) and a route in [App.tsx](../frontend/src/App.tsx).
-
-## Checking contrast
-
-When changing a colour token, check each text colour against each background it's used on (4.5:1)
-and each chart colour against `--color-surface` (3:1), in both themes. Any WCAG contrast checker
-works, for example the one in the browser's developer tools.
-
-## Coming next
-
-Base components (card, stat tile, table, chart frame with ECharts, loading, empty and error states)
-are added in the next step and documented here.
+- `npm run check` (types and lint), `npm test` (component tests), `npm run build`.
+- Look at `/design` in light and dark, and at phone width.
+- After changing a colour, check its contrast against every background it's used on.
