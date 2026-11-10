@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { PowerCurve, Ride, RiderProfile, RiderRides, TrainingLoad } from '../../api'
+import type { PowerCurve, Ride, RiderProfile, RiderRides, TrainingLoad, Wellness } from '../../api'
 import { PageTitleContext, type PageTitle } from '../../layout/pageTitle'
 
 // ECharts can't draw in jsdom: stand in a figure that shows the summary.
@@ -102,6 +102,31 @@ const LOADS: Record<number, TrainingLoad> = {
   2020: { season: 2020, relation: 'before_joining', summary: null, days: [] },
 }
 
+const wday = (date: string, over: Partial<Wellness['days'][number]> = {}) => ({
+  date, hrv: 100, resting_hr: 38, sleep_hours: 8, deep_h: 1.5, light_h: 4.5, rem_h: 2, awake_h: 0.5, weight_kg: null, spo2: null,
+  hrv_7d: null, resting_hr_7d: null, sleep_hours_7d: null, weight_kg_7d: null, ...over,
+})
+
+const WELLNESS: Record<number, Wellness> = {
+  2024: {
+    season: 2024,
+    relation: 'with_team',
+    season_days: 366,
+    measures: {
+      hrv: { days: 2, median: 101 }, resting_hr: { days: 2, median: 38 }, sleep_hours: { days: 2, median: 8.05 },
+      weight_kg: { days: 0, median: null }, spo2: { days: 0, median: null },
+    },
+    latest_weight: null,
+    hrv_other_scale_dropped: 3,
+    days: [wday('2024-03-01'), wday('2024-03-02', { hrv: 102, sleep_hours: 8.1 })],
+  },
+  2020: {
+    season: 2020, relation: 'before_joining', season_days: 366,
+    measures: { hrv: { days: 0, median: null }, resting_hr: { days: 0, median: null }, sleep_hours: { days: 0, median: null }, weight_kg: { days: 0, median: null }, spo2: { days: 0, median: null } },
+    latest_weight: null, hrv_other_scale_dropped: 0, days: [],
+  },
+}
+
 const fetchMock = vi.fn()
 
 beforeEach(() => {
@@ -111,6 +136,7 @@ beforeEach(() => {
     if (u.pathname === '/api/riders/7/rides') return Response.json(RIDES[Number(u.searchParams.get('season'))])
     if (u.pathname === '/api/riders/7/power-curve') return Response.json(CURVES[Number(u.searchParams.get('season'))])
     if (u.pathname === '/api/riders/7/training-load') return Response.json(LOADS[Number(u.searchParams.get('season'))])
+    if (u.pathname === '/api/riders/7/wellness') return Response.json(WELLNESS[Number(u.searchParams.get('season'))])
     return Response.json({ detail: 'No team rider with this id.' }, { status: 404 })
   })
   vi.stubGlobal('fetch', fetchMock)
@@ -230,5 +256,21 @@ describe('RiderPage', () => {
   it('says when a season has no training load', async () => {
     renderAt('/riders/7?season=2020')
     expect(await screen.findByText('No training load for 2020')).toBeInTheDocument()
+  })
+
+  it('shows wellness with how many days each measure was recorded', async () => {
+    renderAt('/riders/7')
+    const strip = await screen.findByLabelText('Wellness in 2024, typical values')
+    expect(within(strip).getByText('101')).toBeInTheDocument()
+    expect(within(strip).getAllByText('On 2 of 366 days')).toHaveLength(3)
+    expect(within(strip).getByText('No data')).toBeInTheDocument() // no weight this season
+    expect(screen.getByText(/No weight this season/)).toBeInTheDocument()
+    expect(screen.getByText(/3 readings on another app's scale are left out/)).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: /Wellness in 2024: hrv on 2 days, typically 101 ms/ })).toBeInTheDocument()
+  })
+
+  it('explains seasons without wellness readings', async () => {
+    renderAt('/riders/7?season=2020')
+    expect(await screen.findByText('No wellness readings for 2020')).toBeInTheDocument()
   })
 })

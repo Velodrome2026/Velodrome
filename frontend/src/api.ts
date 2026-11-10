@@ -264,3 +264,37 @@ export type TrainingLoad = {
 
 export const getTrainingLoad = (id: number, season: number, signal?: AbortSignal) =>
   getJson<TrainingLoad>(`/api/riders/${id}/training-load?season=${encodeURIComponent(season)}`, signal)
+
+// --- Wellness ------------------------------------------------------------------------------
+
+export type WellnessDay = {
+  date: string
+  hrv: number | null
+  resting_hr: number | null
+  sleep_hours: number | null
+  deep_h: number | null
+  light_h: number | null
+  rem_h: number | null
+  awake_h: number | null
+  weight_kg: number | null
+  spo2: number | null
+  hrv_7d: number | null
+  resting_hr_7d: number | null
+  sleep_hours_7d: number | null
+  weight_kg_7d: number | null
+}
+
+export type WellnessKey = 'hrv' | 'resting_hr' | 'sleep_hours' | 'weight_kg' | 'spo2'
+
+export type Wellness = {
+  season: number
+  relation: Relation
+  season_days: number
+  measures: Record<WellnessKey, { days: number; median: number | null }>
+  latest_weight: { date: string; kg: number } | null
+  hrv_other_scale_dropped: number
+  days: WellnessDay[]
+}
+
+export const getWellness = (id: number, season: number, signal?: AbortSignal) =>
+  getJson<Wellness>(`/api/riders/${id}/wellness?season=${encodeURIComponent(season)}`, signal)

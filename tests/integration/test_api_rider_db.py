@@ -80,3 +80,14 @@ def test_training_load_covers_the_season_and_agrees_with_the_rides(api):
     assert load["summary"]["rides"] == rider["rides"]
     assert sum(load["summary"]["zone_days"].values()) == len(load["days"])
     assert all(d["fitness"] >= 0 and d["fatigue"] >= 0 for d in load["days"])
+
+
+def test_wellness_has_one_row_per_day_within_the_season(api):
+    season = api.get("/api/seasons").json()[0]["season"]
+    roster = api.get("/api/riders", params={"season": season}).json()["riders"]
+    rider = max(roster, key=lambda r: r["coverage"]["wellness_days"])
+    body = api.get(f"/api/riders/{rider['id']}/wellness", params={"season": season}).json()
+    dates = [d["date"] for d in body["days"]]
+    assert dates == sorted(set(dates))
+    assert all(d.startswith(str(season)) for d in dates)
+    assert all(d["resting_hr"] is None or 30 <= d["resting_hr"] <= 90 for d in body["days"])

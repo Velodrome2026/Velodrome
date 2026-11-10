@@ -47,6 +47,17 @@ npm install      # first time, and after package.json changes
 npm run dev
 ```
 
+## Where the app's data comes from
+
+The app reads `NewVelodromeDatabase` live on every page: nothing is copied or computed in advance.
+Data added to the existing tables (by the TrainingPeaks importer, a re-pull of old seasons, or a
+recovered backup) shows up on the next page load, with the same cleaning rules
+(`src/velodrome/data/`). Two things to remember:
+
+- New team names (e.g. NSN Cycling Team from 2025) need their `team_id` added to
+  `src/velodrome/teams.py`, or their seasons won't appear.
+- On a laptop the app shows the local copy: refresh it from a new team backup to see new data.
+
 ## How we work
 
 - One branch per task, named `<name>/<task>` (for example `hillel/db-connection`).
