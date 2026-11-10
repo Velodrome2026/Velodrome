@@ -44,3 +44,14 @@ export const plural = (n: number, one: string, many = `${one}s`) => `${formatNum
 export function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 }
+
+/** Seconds behind as "+0:12", "+1:02:03"; 0 as "s.t." (same time). */
+export function formatGap(seconds: number | null | undefined): string {
+  if (seconds === null || seconds === undefined) return '–'
+  if (seconds === 0) return 's.t.'
+  const h = Math.floor(seconds / 3600)
+  const m = Math.floor((seconds % 3600) / 60)
+  const s = seconds % 60
+  const mm = h ? String(m).padStart(2, '0') : String(m)
+  return `+${h ? `${h}:` : ''}${mm}:${String(s).padStart(2, '0')}`
+}

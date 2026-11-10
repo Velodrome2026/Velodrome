@@ -21,6 +21,7 @@ import { formatDate, formatDuration, formatNumber } from '../../lib/format'
 import { useApi } from '../../lib/useApi'
 import { MEASURES, volumeSummary, weeklyVolumeOption, type VolumeMeasure } from './charts'
 import { PowerCurvePanel } from './PowerCurvePanel'
+import { RacesPanel } from './RacesPanel'
 import { TrainingLoadPanel } from './TrainingLoadPanel'
 import { HealthPanel } from './HealthPanel'
 import { QuestionnairePanel } from './QuestionnairePanel'
@@ -255,6 +256,8 @@ export function RiderPage() {
         unit={powerUnit}
         onUnit={(u) => update({ power: u === 'wkg' ? null : u })}
       />
+
+      <RacesPanel riderId={riderId} season={season.season} />
 
       {/* How the rider is: device readings, their own answers, health reports. */}
       <WellnessPanel riderId={riderId} season={season.season} />

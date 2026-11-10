@@ -189,6 +189,7 @@ beforeEach(() => {
     if (u.pathname === '/api/riders/7/power-curve') return Response.json(CURVES[Number(u.searchParams.get('season'))])
     if (u.pathname === '/api/riders/7/training-load') return Response.json(LOADS[Number(u.searchParams.get('season'))])
     if (u.pathname === '/api/riders/7/wellness') return Response.json(WELLNESS[Number(u.searchParams.get('season'))])
+    if (u.pathname === '/api/riders/7/races') return Response.json({ season: Number(u.searchParams.get('season')), rider_id: 7, results: [] })
     if (u.pathname === '/api/riders/7/health') return Response.json(HEALTH[Number(u.searchParams.get('season'))])
     if (u.pathname === '/api/riders/7/questionnaire') return Response.json(QUESTIONNAIRE[Number(u.searchParams.get('season'))])
     return Response.json({ detail: 'No team rider with this id.' }, { status: 404 })

@@ -60,3 +60,17 @@ spelling's tables without the `gs_rider_` / `gs_` prefix (`responses`, `coach_re
 - Medical free text ("perianal abscess", "Broken collarbone…"): sensitive. Staff only; when the app
   gets logins, restrict health to staff roles.
 - Coverage: Dec 2021 – Oct 2024. 2022–2024 main team: about 2,000 episodes.
+
+## Race results (rules in `src/velodrome/data/races.py`, API in `src/velodrome/api/races.py`)
+
+- One row per rider and race day; only the days staff entered (not the full calendar). 2023 is the
+  best-covered season (1,245 rows); 2025 has Jan–Feb only.
+- `race` = "Base name | Stage N (ITT)" / "| Prologue" (stage 0) / a one-day name. Edition = base
+  name + season; the URL slug comes from the base name. `html.unescape` the name ("&#039;"); some
+  names lost accents ("Crit?rium du Dauphin?") and are shown as stored.
+- 0 = not filled for rank, GC rank, ratings, power and ride numbers. A placed rider with `gap` 0
+  finished on the winner's time ("s.t."). `status`: F, DNF, DNS, OTL.
+- Ratings 0–5: DS fitness, race IQ, health, attitude, `ds_expectations` Below/Met/Above; rider's own
+  fitness, performance, plan execution.
+- Team names typed as riders (e.g. "Team Soudal - Quick-Step Devo" on a TTT) are `not_a_rider` in
+  rider_names.csv and left out. Unmatched rider names (12% of rows) are shown as typed, unlinked.

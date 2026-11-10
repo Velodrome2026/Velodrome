@@ -268,6 +268,15 @@ by severity from `--chart-scale-mid` (mild) to `--chart-scale-low` (worst); cras
 unscored days in `--chart-neutral`. Below it, a table of episodes (newest first). Form text is
 escaped before it goes into a tooltip.
 
+### Race results
+
+Races list: season numbers, then one table row per race with the team's best placing (podium places
+in the accent colour) and the DS verdicts as badges (above green, met neutral, below amber). A race
+page: numbers, then for a stage race a GC chart (one line per rider in rider colours, best 6 at the
+end, 1st at the top, one-line scrolling legend), then every result with a day filter. Names not
+matched to a rider are italic and unlinked. The rider page has the same results table, with the race
+column linking to the race.
+
 ### Route
 
 A GPS track is drawn as a plain line with no map tiles (no outside service, no addresses). The first

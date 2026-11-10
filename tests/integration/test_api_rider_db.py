@@ -121,3 +121,15 @@ def test_health_episodes_are_within_the_season_and_scored_0_to_10(api):
         assert sum(c["episodes"] for c in body["counts"].values()) == len(body["episodes"])
         seen += len(body["episodes"])
     assert seen > 0
+
+
+def test_races_list_detail_and_rider_agree(api):
+    body = api.get("/api/races", params={"season": 2023}).json()
+    assert body["races"] and body["totals"]["rider_days"] >= sum(r["days"] for r in body["races"])
+    race = max(body["races"], key=lambda r: r["days"])
+    detail = api.get(f"/api/races/2023/{race['slug']}").json()
+    assert {r["date"] for r in detail["results"]} and len({r["date"] for r in detail["results"]}) == race["days"]
+    rider = next(r for r in detail["results"] if r["rider_id"])
+    mine = api.get(f"/api/riders/{rider['rider_id']}/races", params={"season": 2023}).json()["results"]
+    assert any(r["slug"] == race["slug"] and r["date"] == rider["date"] for r in mine)
+    assert api.get("/api/races/2023/no-such-race").status_code == 404

@@ -369,3 +369,105 @@ export type RiderHealth = {
 
 export const getRiderHealth = (id: number, season: number, signal?: AbortSignal) =>
   getJson<RiderHealth>(`/api/riders/${id}/health?season=${encodeURIComponent(season)}`, signal)
+
+// --- Races (team race-results form) -----------------------------------------------------------
+
+export type RaceResult = {
+  date: string
+  race: string
+  slug: string
+  /** "Stage 12 (ITT)", "Prologue"; null for a one-day race. */
+  stage: string | null
+  stage_number: number | null
+  race_class: string | null
+  /** null: the typed name isn't matched to a rider yet. */
+  rider_id: number | null
+  rider_name: string
+  /** F finished, DNF, DNS, OTL (outside time limit). */
+  status: string | null
+  rank: number | null
+  gap_s: number | null
+  uci_points: number
+  gc_rank: number | null
+  gc_gap_s: number | null
+  gc_uci_points: number
+  ds_fitness: number | null
+  ds_race_iq: number | null
+  ds_health: number | null
+  ds_attitude: number | null
+  /** Average of the DS ratings given, 0–5. */
+  ds_score: number | null
+  ds_expectations: 'Below' | 'Met' | 'Above' | null
+  self_fitness: number | null
+  self_performance: number | null
+  self_plan_execution: number | null
+  self_score: number | null
+  duration_s: number | null
+  distance_km: number | null
+  climbing_m: number | null
+  avg_power: number | null
+  normalized_power: number | null
+  intensity_factor: number | null
+  tss: number | null
+  kj: number | null
+  temp_avg: number | null
+  mass_kg: number | null
+  best: { seconds: number; watts: number | null; wkg: number | null }[]
+}
+
+export type Expectations = Record<'Below' | 'Met' | 'Above', number>
+
+export type RaceSummary = {
+  slug: string
+  name: string
+  race_class: string | null
+  start: string
+  end: string
+  stage_race: boolean
+  days: number
+  riders: number
+  best: { rank: number; rider_name: string; rider_id: number | null; stage: string | null } | null
+  wins: number
+  podiums: number
+  uci_points: number
+  expectations: Expectations
+}
+
+export type RaceList = {
+  season: number
+  seasons: number[]
+  data_ends: string | null
+  totals: {
+    races: number
+    race_days: number
+    rider_days: number
+    wins: number
+    podiums: number
+    uci_points: number
+    expectations: Expectations
+    unmatched_rows: number
+  }
+  races: RaceSummary[]
+}
+
+export type RaceDetail = {
+  season: number
+  slug: string
+  name: string
+  race_class: string | null
+  start: string
+  end: string
+  stage_race: boolean
+  results: RaceResult[]
+}
+
+export type RiderRaces = { season: number; rider_id: number; results: RaceResult[] }
+
+export const getRaces = (season: number | null, signal?: AbortSignal) =>
+  getJson<RaceList>(season ? `/api/races?season=${encodeURIComponent(season)}` : '/api/races', signal)
+
+export const getRace = (season: number, slug: string, signal?: AbortSignal) =>
+  getJson<RaceDetail>(`/api/races/${encodeURIComponent(season)}/${encodeURIComponent(slug)}`, signal)
+
+export const getRiderRaces = (id: number, season: number, signal?: AbortSignal) =>
+  getJson<RiderRaces>(`/api/riders/${id}/races?season=${encodeURIComponent(season)}`, signal)
