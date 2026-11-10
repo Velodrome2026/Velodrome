@@ -523,3 +523,50 @@ export type Compare = {
 
 export const getCompare = (season: number, riders: number[], signal?: AbortSignal) =>
   getJson<Compare>(`/api/compare?season=${encodeURIComponent(season)}&riders=${riders.join(',')}`, signal)
+
+// --- Data quality ------------------------------------------------------------------------------
+
+export type DataSource = { key: string; label: string; unit: string; first: string | null; last: string | null; per_season: Record<string, number> }
+
+export type FormName = {
+  name: string
+  rows: number
+  tables: string[]
+  first_date: string | null
+  last_date: string | null
+  suggestion: string | null
+  method: string | null
+  note: string | null
+}
+
+export type DoubleUpload = {
+  rider_id: number
+  rider_name: string
+  first_ride: number
+  second_ride: number
+  start: string
+  minutes_apart: number
+  hours: number
+  other_hours: number
+  exact: boolean
+}
+
+export type DataQuality = {
+  generated: string
+  seasons: number[]
+  sources: DataSource[]
+  name_summary: { status: string; names: number; rows: number }[]
+  names_to_review: FormName[]
+  names_unmatched: FormName[]
+  roster_gaps: FormName[]
+  not_riders: FormName[]
+  duplicate_riders: { other_id: number; rider_id: number; name: string; reason: string }[]
+  double_uploads_per_season: Record<string, number>
+  double_uploads_total: number
+  double_uploads_exact: number
+  double_uploads_latest: DoubleUpload[]
+  cleaning: { rule: string; rows: number; action: string }[]
+  race_names_lost_accents: { name: string; rows: number }[]
+}
+
+export const getDataQuality = (signal?: AbortSignal) => getJson<DataQuality>('/api/data-quality', signal)

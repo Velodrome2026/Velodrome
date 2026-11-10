@@ -47,3 +47,12 @@ FROM dbo.workouts AS w JOIN dbo.workouts_powers AS p ON p.workout_id = w.workout
 WHERE w.workout_datetime >= :start AND w.workout_datetime < :end AND p.power_20_minutes > 0
 GROUP BY w.cyclist_id;
 ```
+
+## Rides uploaded twice (`src/velodrome/api/data_quality.py`)
+
+- Besides copies with the same `workout_tp_id` (55, dropped), the same ride can be stored under two
+  TrainingPeaks ids: same rider, starts at most 15 minutes apart, ride times within 10%. 1,224 such
+  pairs (most in 2013–2014), 1,001 of them exact (same start, time and distance). **The app counts
+  both**; whether to drop exact copies is an open team decision (Data quality page).
+- 6,137 rows are plans never ridden (no time, power or minute data); 5,950 rows have `total_time`
+  NULL, so write `(total_time IS NULL OR total_time <= 0)`, never `NOT (total_time > 0)`.

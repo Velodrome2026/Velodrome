@@ -148,3 +148,14 @@ def test_compare_agrees_with_the_rider_pages(api):
         assert mine_20["watts"] <= best_20["watts"]  # best by W/kg can be a lower-watt ride at a lower weight
     assert all(p["rank"] is None or 0 <= p["rank"] <= 100 for r in body["riders"] for p in r["power"])
     assert api.get("/api/compare", params={"season": 2023, "riders": "1"}).status_code == 404
+
+
+def test_data_quality_report(api):
+    body = api.get("/api/data-quality").json()
+    keys = {s["key"] for s in body["sources"]}
+    assert {"rides", "power", "minutes", "wellness", "questionnaire", "race"} <= keys
+    rides = next(s for s in body["sources"] if s["key"] == "rides")
+    assert rides["last"] and sum(rides["per_season"].values()) > 0
+    assert body["double_uploads_total"] == sum(body["double_uploads_per_season"].values())
+    assert all(r["rows"] >= 0 for r in body["cleaning"])
+    assert body["name_summary"][0]["status"] == "auto"

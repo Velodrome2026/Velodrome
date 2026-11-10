@@ -287,6 +287,14 @@ team rank (0–100) at 5 s, 1 min, 5 min and 20 min, over the team's middle half
 measures as rows and riders as columns, grouped like the rider page. HRV is never compared across
 riders (different app scales).
 
+### Data quality
+
+Reports, never fixes. Opens with a number strip, then a coverage table (sources × seasons; each cell
+tinted with `--chart-scale-high` by its share of that source's busiest season; the source column
+stays put while seasons scroll), then one panel per problem. Every problem panel says what it means
+and carries a "who can fix it" line: an info badge naming the role (name reviewer, roster owner,
+database owner, team decision) and the action.
+
 ### Route
 
 A GPS track is drawn as a plain line with no map tiles (no outside service, no addresses). The first

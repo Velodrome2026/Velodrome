@@ -8,7 +8,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 
-from velodrome.api import compare, health, power_curve, questionnaire, races, ride, rider, rider_health, riders, training_load, wellness
+from velodrome.api import compare, data_quality, health, power_curve, questionnaire, races, ride, rider, rider_health, riders, training_load, wellness
 from velodrome.db.check import _one_line
 from velodrome.db.config import ConfigError
 
@@ -32,6 +32,7 @@ def create_app() -> FastAPI:
     app.include_router(rider_health.router)
     app.include_router(races.router)
     app.include_router(compare.router)
+    app.include_router(data_quality.router)
 
     @app.exception_handler(ConfigError)
     async def config_error(request: Request, exc: ConfigError) -> JSONResponse:

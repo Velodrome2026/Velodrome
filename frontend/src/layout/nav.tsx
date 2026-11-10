@@ -23,7 +23,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     to: '/riders',
     label: 'Riders',
-    description: 'Team riders by season, with their rides, power, training load and wellness.',
+    description: 'Team riders by season: rides, power, training load, races, wellness, questionnaire and health.',
     icon: icon(<><circle cx="7.5" cy="7" r="3" /><path d="M2 17c0-3 2.5-5 5.5-5s5.5 2 5.5 5" /><path d="M13 4.2a3 3 0 0 1 0 5.6M15 12.3c1.8.6 3 2.3 3 4.7" /></>),
   },
   {

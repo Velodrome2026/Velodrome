@@ -1,0 +1,157 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* Who can fix it, and how. */
+.fix {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+}
+
+.subhead {
+  margin-top: var(--space-3);
+  font-size: var(--text-md, 1rem);
+  font-weight: var(--weight-semibold);
+}
+
+.text {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.statusList,
+.plainList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+
+.plainList {
+  flex-direction: column;
+  margin-bottom: var(--space-3);
+}
+
+.typed {
+  font-family: var(--font-sans);
+  font-style: italic;
+}
+
+.wrap {
+  display: inline-block;
+  min-width: 180px;
+  white-space: normal;
+}
+
+.pair {
+  display: inline-flex;
+  gap: var(--space-3);
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  color: var(--color-text);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+}
+
+.link:hover {
+  color: var(--color-accent-text);
+  text-decoration: underline;
+}
+
+.dim {
+  color: var(--color-text-subtle);
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.coverage {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.coverage th,
+.coverage td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: var(--border-width) solid var(--color-border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.coverage thead th {
+  color: var(--color-text-muted);
+  font-weight: var(--weight-medium);
+}
+
+.coverage tbody th {
+  font-weight: var(--weight-regular);
+}
+
+.coverage th:first-child {
+  padding-left: var(--space-5);
+}
+
+.num {
+  text-align: right !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.ends {
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+@media (max-width: 1100px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.generated {
+  color: var(--color-text-subtle);
+  font-size: var(--text-xs);
+}
+
+@media (max-width: 767px) {
+  .coverage th:first-child {
+    padding-left: var(--space-4);
+  }
+}
+
+/* The source column stays put while the seasons scroll beside it (phones, narrow windows). */
+.coverage th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 170px;
+  max-width: 260px;
+  white-space: normal;
+  background: var(--color-surface);
+}
