@@ -62,7 +62,7 @@ def team_roster_sql() -> str:
 
 def write_ids(rows: list[tuple[int, int, str, str]], path: Path = IDS_FILE) -> None:
     with path.open("w", newline="", encoding="utf-8") as f:
-        writer = csv.writer(f)
+        writer = csv.writer(f, lineterminator="\n")  # LF, as in the repo
         writer.writerow(IDS_FIELDS)
         writer.writerows(sorted(rows))
     aliases.cache_clear()

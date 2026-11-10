@@ -207,7 +207,7 @@ def read_names(path: Path = NAMES_FILE) -> list[NameRow]:
 
 def write_names(rows: Iterable[NameRow], path: Path = NAMES_FILE) -> None:
     with path.open("w", newline="", encoding="utf-8") as f:
-        writer = csv.writer(f)
+        writer = csv.writer(f, lineterminator="\n")  # LF, as in the repo
         writer.writerow(CSV_FIELDS)
         for r in rows:
             writer.writerow(
