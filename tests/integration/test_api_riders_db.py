@@ -51,3 +51,9 @@ def test_riders_counts_match_the_database(velodrome_data, db_config):
     for rider in body["riders"]:
         for share in (rider["coverage"]["power_curve"], rider["coverage"]["heart_rate"]):
             assert share is None or 0 <= share <= 1
+
+
+def test_riders_appear_once_per_season_even_when_stored_twice(velodrome_data):
+    for season in (2022, 2023, 2024):
+        names = [r["name"] for r in velodrome_data.get("/api/riders", params={"season": season}).json()["riders"]]
+        assert len(names) == len(set(names)), season

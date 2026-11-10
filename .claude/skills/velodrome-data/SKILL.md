@@ -31,9 +31,10 @@ Full table list and row counts: `docs/database.md`. What is filled, per table, y
 - wellness: `metrics.athlete_id` (**this is `cyclist_id`, not the TrainingPeaks id**)
 - roster: `cyclists_teams.cyclist_id`
 - TrainingPeaks: `cyclists.tp_id` (only for the import; other tables never use it)
-- team forms (`gs_*`): **by typed name only** (`rider_name` / `rider` / `name`), 90–125 spellings for
-  about 55 riders. Never join gs_* to riders by name directly; use the name-matching map (Step 12 of
-  the version 1 plan) once it exists.
+- team forms (`gs_*`): **by typed name only** (`rider_name` / `rider` / `name`), 253 spellings for
+  about 55 riders. Never join gs_* to riders by name directly: use `velodrome.data.names.name_map()`
+  (the reviewed `rider_names.csv`, docs/rider-names.md).
+- some riders have two `cyclist_id`s: read the roster through `velodrome.data.identity.team_roster_sql()`.
 
 **"The team" / "team riders in a season"** means the **roster**: `cyclists_teams` rows for our team
 ids in that season. **Not** "riders with rides": TrainingPeaks also holds rides from before a rider

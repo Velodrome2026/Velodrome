@@ -24,6 +24,7 @@ from velodrome.data.rules import (
     is_race_title,
     power_and_hr_columns,
 )
+from velodrome.data.identity import team_roster_sql
 from velodrome.teams import ALL_TEAM_IDS, sql_id_list
 
 router = APIRouter(prefix="/api/rides", tags=["rides"])
@@ -88,7 +89,7 @@ RIDE_SQL = text(
            r.elevation_m, r.tss, r.intensity_factor, {_columns}, {_best}
     FROM rides AS r
     JOIN dbo.cyclists AS c ON c.cyclist_id = r.cyclist_id {_joins}
-    WHERE EXISTS (SELECT 1 FROM dbo.cyclists_teams AS ct WHERE ct.cyclist_id = r.cyclist_id AND ct.team_id IN ({OUR_TEAMS}))
+    WHERE EXISTS (SELECT 1 FROM ({team_roster_sql()}) AS ct WHERE ct.cyclist_id = r.cyclist_id)
     """
 )
 

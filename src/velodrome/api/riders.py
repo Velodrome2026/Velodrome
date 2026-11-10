@@ -16,6 +16,7 @@ from pydantic import BaseModel
 from sqlalchemy import Connection, text
 
 from velodrome.api.deps import get_connection
+from velodrome.data.identity import team_roster_sql
 from velodrome.data.rules import HEART_RATE_RANGE, NATION_FIXES, clean_rides_cte, stream_hr_apply
 from velodrome.teams import ALL_TEAM_IDS, DEVELOPMENT_TEAM_IDS, MAIN_TEAM_IDS, TeamRole, sql_id_list, team_role
 
@@ -92,9 +93,8 @@ SEASONS_SQL = text(
            COUNT(DISTINCT ct.cyclist_id) AS riders,
            COUNT(DISTINCT CASE WHEN ct.team_id IN ({DEVELOPMENT_TEAMS}) THEN ct.cyclist_id END) AS development_riders,
            MAX(CASE WHEN ct.team_id IN ({MAIN_TEAMS}) THEN t.team_name END) AS main_team_name
-    FROM dbo.cyclists_teams AS ct
+    FROM ({team_roster_sql()}) AS ct
     JOIN dbo.teams AS t ON t.team_id = ct.team_id
-    WHERE ct.team_id IN ({OUR_TEAMS})
     GROUP BY ct.season
     ORDER BY ct.season DESC
     """
@@ -104,8 +104,8 @@ RIDERS_SQL = text(
     f"""
     WITH roster AS (
         SELECT ct.cyclist_id, ct.team_id, ct.cyclist_status, ct.start_date, ct.stop_date
-        FROM dbo.cyclists_teams AS ct
-        WHERE ct.season = :season AND ct.team_id IN ({OUR_TEAMS})
+        FROM ({team_roster_sql()}) AS ct
+        WHERE ct.season = :season
     ),
     rides AS ({clean_rides_cte(
         "w.workout_datetime >= :start AND w.workout_datetime < :end "

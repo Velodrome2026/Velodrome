@@ -16,6 +16,7 @@ from pydantic import BaseModel
 from sqlalchemy import Connection, text
 
 from velodrome.api.deps import get_connection
+from velodrome.data.identity import canonical, team_roster_sql
 from velodrome.data.rules import NATION_FIXES, clean_rides_cte, is_race_title, power_and_hr_columns
 from velodrome.teams import ALL_TEAM_IDS, TeamRole, sql_id_list, team_role
 
@@ -104,9 +105,9 @@ RIDER_SQL = text("SELECT cyclist_id, full_name, nation, date_of_birth FROM dbo.c
 SPELLS_SQL = text(
     f"""
     SELECT ct.season, ct.team_id, t.team_name, ct.cyclist_status, ct.start_date, ct.stop_date
-    FROM dbo.cyclists_teams AS ct
+    FROM ({team_roster_sql()}) AS ct
     JOIN dbo.teams AS t ON t.team_id = ct.team_id
-    WHERE ct.cyclist_id = :id AND ct.team_id IN ({OUR_TEAMS})
+    WHERE ct.cyclist_id = :id
     """
 )
 
@@ -267,6 +268,7 @@ def _load_rider(conn: Connection, rider_id: int) -> tuple[Mapping[str, Any], lis
 
 @router.get("/{rider_id}", response_model=RiderProfile, summary="A rider and their seasons")
 def rider_profile(conn: Annotated[Connection, Depends(get_connection)], rider_id: RiderId) -> RiderProfile:
+    rider_id = canonical(rider_id)  # an extra id for the same rider answers with the main one
     rider, spells = _load_rider(conn, rider_id)
     ride_seasons = conn.execute(RIDE_SEASONS_SQL, {"id": rider_id}).mappings()
     return build_profile(rider, spells, ride_seasons)
@@ -278,6 +280,7 @@ def rider_rides(
     rider_id: RiderId,
     season: Annotated[int, Query(ge=1990, le=2100, description="Season (calendar year)")],
 ) -> RiderRides:
+    rider_id = canonical(rider_id)
     _, spells = _load_rider(conn, rider_id)
     relation = relation_for(season, {int(s["season"]) for s in spells})
     params = {"id": rider_id, "start": datetime(season, 1, 1), "end": datetime(season + 1, 1, 1)}

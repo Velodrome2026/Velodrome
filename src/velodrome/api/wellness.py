@@ -11,6 +11,7 @@ from sqlalchemy import Connection, text
 
 from velodrome.api.deps import get_connection
 from velodrome.api.rider import Relation, relation_for
+from velodrome.data.identity import canonical, team_roster_sql
 from velodrome.data.wellness import daily_values, keep_main_hrv_scale, season_median, with_averages
 from velodrome.teams import ALL_TEAM_IDS, sql_id_list
 
@@ -70,7 +71,7 @@ WELLNESS_SQL = text(
     WHERE m.athlete_id = :id AND m.date_time >= :start AND m.date_time < :end
     """
 )
-SPELLS_SQL = text(f"SELECT DISTINCT season FROM dbo.cyclists_teams WHERE cyclist_id = :id AND team_id IN ({OUR_TEAMS})")
+SPELLS_SQL = text(f"SELECT DISTINCT season FROM ({team_roster_sql()}) AS ct WHERE ct.cyclist_id = :id")
 
 
 def _r(value: float | None, digits: int) -> float | None:
@@ -122,6 +123,7 @@ def wellness(
     rider_id: RiderId,
     season: Annotated[int, Query(ge=1990, le=2100, description="Season (calendar year)")],
 ) -> Wellness:
+    rider_id = canonical(rider_id)
     team_seasons = {int(r[0]) for r in conn.execute(SPELLS_SQL, {"id": rider_id})}
     if not team_seasons:
         raise HTTPException(status_code=404, detail="No team rider with this id.")

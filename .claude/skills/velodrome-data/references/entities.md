@@ -12,6 +12,15 @@
 - **Rarely filled**: `pcs_weight` (21%), `pcs_height`, `cyclist_label`, `image_tag`; `email`, `mobile`
   (personal, never expose).
 
+## One rider, one id
+
+- Three riders are stored twice (development-team id with roster rows only, and a main id with the
+  rides): Marco Frigo, Derek Gee, Mason Hollyman. `src/velodrome/data/rider_ids.csv` maps extra id →
+  main id. **Read the roster through `velodrome.data.identity.team_roster_sql()`**, never
+  `dbo.cyclists_teams` directly, and resolve request ids with `canonical()`.
+- Team-form (gs_*) names → ids: `src/velodrome/data/rider_names.csv`, used through
+  `velodrome.data.names.name_map()` (statuses `auto` and `confirmed` only). See docs/rider-names.md.
+
 ## Team and roster
 
 - **Teams**: `dbo.teams` (`team_id`, `team_name`, `season` = first season of that name). Our teams by

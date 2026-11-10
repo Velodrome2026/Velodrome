@@ -1,5 +1,5 @@
-import { useMemo } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { useEffect, useMemo } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { getRider, getRiderRides, type Ride, type RiderProfile, type RiderRides, type RiderSeason } from '../../api'
 import { Chart } from '../../charts/Chart'
 import { useChartTokens } from '../../charts/theme'
@@ -109,6 +109,12 @@ export function RiderPage() {
   const tokens = useChartTokens()
 
   const profile = useApi(Number.isFinite(riderId) ? `rider:${riderId}` : null, (signal) => getRider(riderId, signal))
+  // A rider stored under two ids answers with the main one: move the address there.
+  const navigate = useNavigate()
+  const mainId = profile.data?.id
+  useEffect(() => {
+    if (mainId !== undefined && mainId !== riderId) navigate(`/riders/${mainId}${window.location.search}`, { replace: true })
+  }, [mainId, riderId, navigate])
   const seasons = profile.data?.seasons ?? []
   const requested = Number(params.get('season'))
   const season = seasons.find((s) => s.season === requested) ?? defaultSeason(seasons)

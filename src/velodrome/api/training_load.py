@@ -12,6 +12,7 @@ from sqlalchemy import Connection, text
 
 from velodrome.api.deps import get_connection
 from velodrome.api.rider import Relation, relation_for
+from velodrome.data.identity import canonical, team_roster_sql
 from velodrome.data.load import FORM_ZONES, WARM_UP_DAYS, RideLoad, daily_load, form_zone
 from velodrome.data.rules import clean_rides_cte
 from velodrome.teams import ALL_TEAM_IDS, sql_id_list
@@ -65,7 +66,7 @@ RIDES_SQL = text(
     SELECT CAST(workout_datetime AS date) AS day, hours, tss FROM rides
     """
 )
-SPELLS_SQL = text(f"SELECT DISTINCT season FROM dbo.cyclists_teams WHERE cyclist_id = :id AND team_id IN ({OUR_TEAMS})")
+SPELLS_SQL = text(f"SELECT DISTINCT season FROM ({team_roster_sql()}) AS ct WHERE ct.cyclist_id = :id")
 LAST_DATA_SQL = text("SELECT CAST(MAX(workout_datetime) AS date) FROM dbo.workouts")
 
 
@@ -127,6 +128,7 @@ def training_load(
     rider_id: RiderId,
     season: Annotated[int, Query(ge=1990, le=2100, description="Season (calendar year)")],
 ) -> TrainingLoad:
+    rider_id = canonical(rider_id)
     team_seasons = {int(r[0]) for r in conn.execute(SPELLS_SQL, {"id": rider_id})}
     if not team_seasons:
         raise HTTPException(status_code=404, detail="No team rider with this id.")

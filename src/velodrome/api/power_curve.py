@@ -14,6 +14,7 @@ from sqlalchemy import Connection, text
 
 from velodrome.api.deps import get_connection
 from velodrome.api.rider import Relation, relation_for
+from velodrome.data.identity import canonical, team_roster_sql
 from velodrome.data.power import DURATIONS, Weights, WeightSource, clean_curve, make_weights, percentile
 from velodrome.data.rules import BEST_POWER_COLUMNS, clean_rides_cte
 from velodrome.teams import ALL_TEAM_IDS, sql_id_list
@@ -73,7 +74,7 @@ RIDER_RIDES_SQL = text(
 
 TEAM_RIDES_SQL = text(
     f"""
-    WITH roster AS (SELECT DISTINCT cyclist_id FROM dbo.cyclists_teams WHERE season = :season AND team_id IN ({OUR_TEAMS})),
+    WITH roster AS (SELECT DISTINCT cyclist_id FROM ({team_roster_sql()}) AS ct WHERE ct.season = :season),
     rides AS ({clean_rides_cte(
         "w.workout_datetime >= :start AND w.workout_datetime < :end AND w.cyclist_id IN (SELECT cyclist_id FROM roster)"
     )})
@@ -93,7 +94,7 @@ WEIGHTS_SQL = text(
 
 PROFILE_SQL = text("SELECT cyclist_id, pcs_weight FROM dbo.cyclists WHERE cyclist_id IN ({ids})")
 
-SPELLS_SQL = text(f"SELECT DISTINCT season FROM dbo.cyclists_teams WHERE cyclist_id = :id AND team_id IN ({OUR_TEAMS})")
+SPELLS_SQL = text(f"SELECT DISTINCT season FROM ({team_roster_sql()}) AS ct WHERE ct.cyclist_id = :id")
 
 
 def _weights_for(conn: Connection, rider_ids: list[int]) -> dict[int, Weights]:
@@ -183,6 +184,7 @@ def power_curve(
     rider_id: RiderId,
     season: Annotated[int, Query(ge=1990, le=2100, description="Season (calendar year)")],
 ) -> PowerCurve:
+    rider_id = canonical(rider_id)
     team_seasons = {int(r[0]) for r in conn.execute(SPELLS_SQL, {"id": rider_id})}
     if not team_seasons:
         raise HTTPException(status_code=404, detail="No team rider with this id.")

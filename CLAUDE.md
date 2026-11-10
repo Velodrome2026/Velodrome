@@ -69,6 +69,7 @@ pytest                                # unit tests
 pytest -m integration                 # needs a configured database
 python -m velodrome.db.check          # connection check
 python -m velodrome.db.inventory      # read-only data report -> docs/data-inventory.md
+python -m velodrome.data.match_names  # suggest rider ids for team-form names (then review, docs/rider-names.md)
 python -m velodrome.api               # API on localhost:8000 (docs at /docs)
 cd frontend; npm install; npm run dev # web app on localhost:5173 (npm run check = types + lint, npm test)
 ```
@@ -82,5 +83,6 @@ cd frontend; npm install; npm run dev # web app on localhost:5173 (npm run check
 - [docs/velodrome-2.0-framework.md](docs/velodrome-2.0-framework.md): system design (components, data model, AI). Read before designing a feature.
 - [docs/data-inventory.md](docs/data-inventory.md): what data exists per table, year and column. Generated; re-run after data changes.
 - [docs/design-system.md](docs/design-system.md): UI tokens, rules and layout. Read before frontend work.
+- [docs/rider-names.md](docs/rider-names.md): how team-form names and duplicate rider ids are matched and reviewed.
 - [.claude/skills/velodrome-data/](.claude/skills/velodrome-data/SKILL.md): what the data means, who counts as a team rider, cleaning rules, T-SQL gotchas. Read before writing SQL or API endpoints.
 - [docs/legacy-review/](docs/legacy-review/): review of the old system. Background only.
