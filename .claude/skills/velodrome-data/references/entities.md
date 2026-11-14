@@ -19,7 +19,7 @@
   main id. **Read the roster through `velodrome.data.identity.team_roster_sql()`**, never
   `dbo.cyclists_teams` directly, and resolve request ids with `canonical()`.
 - Team-form (gs_*) names → ids: `src/velodrome/data/rider_names.csv`, used through
-  `velodrome.data.names.name_map()` (statuses `auto` and `confirmed` only). See docs/rider-names.md.
+  `velodrome.data.names.name_map()` (statuses `auto` and `confirmed` only). See docs/data/rider-names.md.
 
 ## Team and roster
 

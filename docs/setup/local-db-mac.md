@@ -1,6 +1,6 @@
 # Set up the local database (macOS)
 
-The Mac version of `setup-local-db.md`. It gets you from zero to a working local copy of the
+The Mac version of [local-db.md](local-db.md). It gets you from zero to a working local copy of the
 database. Plan for about 45 minutes; most of it is the one-time SQL Server download.
 
 Tested on an Apple Silicon Mac (M-series) with zsh, November 2026.

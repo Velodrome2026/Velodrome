@@ -1,12 +1,12 @@
 <!--
   WinSW service definition: Velodrome web app and API (staging).
   Installed on the VM as C:\VelodromeApp\staging\service\velodrome-api-staging.exe (a renamed WinSW.exe)
-  next to this file. See docs/deploy.md, one-time setup.
+  next to this file. See docs/operations/deploy.md, one-time setup.
 -->
 <service>
   <id>velodrome-api-staging</id>
   <name>Velodrome API (staging)</name>
-  <description>Velodrome web app and API (staging), on http://127.0.0.1:8001 only. See docs/deploy.md in the repo.</description>
+  <description>Velodrome web app and API (staging), on http://127.0.0.1:8001 only. See docs/operations/deploy.md in the repo.</description>
 
   <!-- One Python process (no venv launcher, which WinSW can't stop reliably). current is a link to
        the live release, switched by deploy.ps1; its libraries are in current\lib. -->

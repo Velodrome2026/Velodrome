@@ -4,7 +4,7 @@
 
 .DESCRIPTION
   Runs on the VM, called by the GitHub runner (.github/workflows/release.yml) or by hand through
-  deploy.bat. Works in Windows PowerShell 5.1. See docs/deploy.md.
+  deploy.bat. Works in Windows PowerShell 5.1. See docs/operations/deploy.md.
 
   1. Unpack the release zip into C:\VelodromeApp\<env>\releases\<tag>\. If that folder already exists
      (a rollback, or the same tag again), skip to step 3.
@@ -157,10 +157,10 @@ function Remove-OldReleases {
 # --- Start ------------------------------------------------------------------
 
 foreach ($path in @($EnvDir, $EnvFile)) {
-    if (-not (Test-Path $path)) { throw "$path is missing. See the one-time setup in docs/deploy.md." }
+    if (-not (Test-Path $path)) { throw "$path is missing. See the one-time setup in docs/operations/deploy.md." }
 }
 if (-not (Get-Service -Name $Service -ErrorAction SilentlyContinue)) {
-    throw "Windows service $Service is missing. See the one-time setup in docs/deploy.md."
+    throw "Windows service $Service is missing. See the one-time setup in docs/operations/deploy.md."
 }
 New-Item -ItemType Directory -Force -Path $Releases | Out-Null
 
@@ -181,7 +181,7 @@ try {
         Step "Release folder already on the VM, skipping install"
     } else {
         if (-not $Package) { throw "Release $Tag is not on the VM yet. Pass -Package <zip>." }
-        if (-not (Test-Path $Python)) { throw "Python not found at $Python. See docs/deploy.md." }
+        if (-not (Test-Path $Python)) { throw "Python not found at $Python. See docs/operations/deploy.md." }
         Step "Unpacking $Package"
         $partial = "$Release.partial"
         if (Test-Path $partial) { Remove-Item $partial -Recurse -Force }

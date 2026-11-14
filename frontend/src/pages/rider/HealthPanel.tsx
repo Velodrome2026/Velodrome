@@ -63,7 +63,7 @@ export function HealthPanel({ riderId, season }: { riderId: number; season: numb
         emptyTitle={unmatched ? "This rider's name in the forms isn't matched yet" : `No health reports for ${season}`}
         emptyText={
           unmatched
-            ? 'Team forms name riders as typed text. Confirm the suggested spellings in rider_names.csv (see docs/rider-names.md).'
+            ? 'Team forms name riders as typed text. Confirm the suggested spellings in rider_names.csv (see docs/data/rider-names.md).'
             : `The health forms in the database run from Dec 2021 to ${h?.data_ends ? formatDate(h.data_ends) : 'Oct 2024'}. No report can also mean a healthy season.`
         }
         errorText={result.error}

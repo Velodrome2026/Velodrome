@@ -43,7 +43,7 @@ git push origin v0.1.0
 
 Then watch it under **Actions** on GitHub. The run takes a few minutes; most of it is the tests.
 
-The workflow is [.github/workflows/release.yml](../.github/workflows/release.yml). The zip holds `wheels\` (our
+The workflow is [.github/workflows/release.yml](../../.github/workflows/release.yml). The zip holds `wheels\` (our
 package and every library, built for Windows and Python 3.13, so the VM installs offline), `web\` (the built web
 app), `scripts\` (deploy.ps1 and deploy.bat, copied to `C:\VelodromeApp\scripts` by each deploy) and
 `release.json` (tag, commit, build time). The packaging job runs on Windows because pip picks each library's
@@ -51,7 +51,7 @@ dependencies for the platform it runs on.
 
 ## What the deploy does
 
-[scripts/deploy.ps1](../scripts/deploy.ps1) runs on the VM, once for staging and once for prod:
+[scripts/deploy.ps1](../../scripts/deploy.ps1) runs on the VM, once for staging and once for prod:
 
 1. **Unpack** the release zip into `C:\VelodromeApp\<env>\releases\<tag>\`. If that folder already exists, as in
    a rollback, skip to step 3.
@@ -99,8 +99,8 @@ C:\VelodromeApp\
 
 | Service | Runs | Definition |
 |---|---|---|
-| `velodrome-api-staging` | `python313\python.exe -m velodrome.api --port 8001 --no-reload` with `PYTHONPATH=staging\current\lib` | [scripts/vm/velodrome-api-staging.xml](../scripts/vm/velodrome-api-staging.xml) |
-| `velodrome-api-prod` | the same with `--port 8000` | [scripts/vm/velodrome-api-prod.xml](../scripts/vm/velodrome-api-prod.xml) |
+| `velodrome-api-staging` | `python313\python.exe -m velodrome.api --port 8001 --no-reload` with `PYTHONPATH=staging\current\lib` | [scripts/vm/velodrome-api-staging.xml](../../scripts/vm/velodrome-api-staging.xml) |
+| `velodrome-api-prod` | the same with `--port 8000` | [scripts/vm/velodrome-api-prod.xml](../../scripts/vm/velodrome-api-prod.xml) |
 
 The services set `PYTHONPATH` (the live release's libraries), `VELODROME_ENV_FILE` (which settings file to
 load) and `WEB_DIST_DIR` (the built web app),

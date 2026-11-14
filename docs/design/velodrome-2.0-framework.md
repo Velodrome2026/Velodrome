@@ -7,8 +7,8 @@ team's training, wellness, health and race data into decisions on training, race
 tactics, with an AI layer on top.
 
 This draft covers planning only. It's based on the 2025 paper and on the review of the old system
-([old-system-review.md](legacy-review/old-system-review.md) and
-[old-system-map.md](legacy-review/old-system-map.md)). Where a choice is still open, the draft states a
+([old-system-review.md](../legacy-review/old-system-review.md) and
+[old-system-map.md](../legacy-review/old-system-map.md)). Where a choice is still open, the draft states a
 default and lists it under [Open decisions](#open-decisions).
 
 ## Vision
@@ -199,8 +199,8 @@ Each has a default the draft uses until Roii decides otherwise.
 | 8 | Data ownership | IPT owns the data, and BGU uses it for research | Affects hosting, privacy and what can be published |
 
 Since this draft, the team has settled some of these: the project stays on SQL Server and the
-university VM for now (see [CLAUDE.md](../CLAUDE.md)), and TrainingPeaks access works from the VM (see
-[tp-import.md](tp-import.md)).
+university VM for now (see [CLAUDE.md](../../CLAUDE.md)), and TrainingPeaks access works from the VM (see
+[tp-import.md](../data/tp-import.md)).
 
 ## Next steps
 

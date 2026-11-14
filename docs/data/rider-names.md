@@ -6,8 +6,8 @@ riders. The app links that data to riders **only** through two reviewed files. I
 
 | File | What it holds |
 |---|---|
-| [src/velodrome/data/rider_names.csv](../src/velodrome/data/rider_names.csv) | Every typed name, the rider it is, and whether that is decided |
-| [src/velodrome/data/rider_ids.csv](../src/velodrome/data/rider_ids.csv) | Riders stored twice in `dbo.cyclists` (an extra id → the main id) |
+| [src/velodrome/data/rider_names.csv](../../src/velodrome/data/rider_names.csv) | Every typed name, the rider it is, and whether that is decided |
+| [src/velodrome/data/rider_ids.csv](../../src/velodrome/data/rider_ids.csv) | Riders stored twice in `dbo.cyclists` (an extra id → the main id) |
 
 Both are made by `python -m velodrome.data.match_names` (reads the database, writes the files) and
 then checked by a person. Run it again whenever new form data arrives: decisions are kept.

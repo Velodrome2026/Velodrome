@@ -3,10 +3,10 @@
 How the Velodrome web app looks and why. Read this before adding a page or a component.
 See every component live at **http://localhost:5173/design** (sample data, not in the menu).
 
-Code: [frontend/src/design/](../frontend/src/design/) (tokens, base styles),
-[frontend/src/components/](../frontend/src/components/) (components),
-[frontend/src/charts/](../frontend/src/charts/) (chart frame and theme),
-[frontend/src/layout/](../frontend/src/layout/) (page frame).
+Code: [frontend/src/design/](../../frontend/src/design) (tokens, base styles),
+[frontend/src/components/](../../frontend/src/components) (components),
+[frontend/src/charts/](../../frontend/src/charts) (chart frame and theme),
+[frontend/src/layout/](../../frontend/src/layout) (page frame).
 
 ## Identity
 
@@ -26,12 +26,12 @@ read often and quickly. The look is quiet, with its character taken from the vel
 ## Rules
 
 1. **Use tokens, never raw values.** Every colour, size, spacing, radius and duration comes from a
-   `var(--…)` in [tokens.css](../frontend/src/design/tokens.css). Missing a value? Add a token.
+   `var(--…)` in [tokens.css](../../frontend/src/design/tokens.css). Missing a value? Add a token.
 2. **One accent** (`--color-accent`): links, selection and the one main action on a page.
 3. **Colour means something.** Status colours (green good, amber check, red problem, blue info) and
    metric colours are never decoration. Never use colour alone: pair it with a word or a shape.
 4. **Numbers**: right-aligned in tables, `num` class (even-width digits), a real minus sign (−),
-   thousands separators, a fixed number of decimals per measure. Use [format.ts](../frontend/src/lib/format.ts).
+   thousands separators, a fixed number of decimals per measure. Use [format.ts](../../frontend/src/lib/format.ts).
 5. **Units** go in the panel description or the column header ("Avg power (W)"), not on every value.
 6. **Missing is not zero.** Show "–" or "No data", say why in a footnote, never draw it as 0.
 7. **Both themes, all widths.** Check light, dark and a phone-width screen before merging.
@@ -306,7 +306,7 @@ width. Pointing at the route moves the charts' cursor to the nearest minute.
 
 | Part | What it holds |
 |---|---|
-| Sidebar | Mark, main navigation ([nav.tsx](../frontend/src/layout/nav.tsx)), connection status |
+| Sidebar | Mark, main navigation ([nav.tsx](../../frontend/src/layout/nav.tsx)), connection status |
 | Top bar | Page title (semi-condensed). A page can name itself with `usePageTitle({ title, back })`, e.g. "Riders / Chris Froome", where "Riders" links back to the list (keeping its season) |
 | Content | Max 1440px, 32px side padding (16px on narrow screens) |
 
@@ -317,7 +317,7 @@ Accessibility: "Skip to content" link, `<nav aria-label="Main">`, one `<h1>` per
 "Riders – Velodrome", connection status announced in words.
 
 **Adding a page:** an entry in `NAV_ITEMS` (or `OTHER_PAGES` if not in the menu) in
-[nav.tsx](../frontend/src/layout/nav.tsx), and a route in [App.tsx](../frontend/src/App.tsx).
+[nav.tsx](../../frontend/src/layout/nav.tsx), and a route in [App.tsx](../../frontend/src/App.tsx).
 
 ## Checking a change
 

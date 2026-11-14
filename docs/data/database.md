@@ -1,7 +1,7 @@
 # Database: NewVelodromeDatabase
 
 The only part kept from the old Velodrome. Read this before writing models, migrations or queries.
-How to get a local copy: [setup-local-db.md](setup-local-db.md).
+How to get a local copy: [setup/local-db.md](../setup/local-db.md).
 
 Server: SQL Server 2019 Express on the VM (`ISE-NODEJS-W15\SQLEXPRESS`). Locally: SQL Server 2022 Express
 in Docker. Server and database collation: `Hebrew_CI_AS`. Numbers below were checked on 2026-11-01.

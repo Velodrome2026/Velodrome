@@ -1,6 +1,6 @@
 # Release: push a version tag (v0.1.0, v0.2.0-rc.1) to test, package and deploy it.
 #   tests -> release zip (GitHub Release) -> staging on the VM -> prod on the VM (only for commits on main)
-# See docs/deploy.md.
+# See docs/operations/deploy.md.
 name: Release
 
 on:
@@ -92,7 +92,7 @@ jobs:
           else
             prerelease=""; [[ "$TAG" == *-* ]] && prerelease="--prerelease"
             gh release create "$TAG" "velodrome-$TAG.zip" --verify-tag $prerelease \
-              --title "$TAG" --notes "Commit $GITHUB_SHA. Deployed by the Release workflow (docs/deploy.md)."
+              --title "$TAG" --notes "Commit $GITHUB_SHA. Deployed by the Release workflow (docs/operations/deploy.md)."
           fi
 
   staging:
