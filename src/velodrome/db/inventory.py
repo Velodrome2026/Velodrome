@@ -2,7 +2,7 @@
 
 Read-only scan of what the database holds. For each table with data: row count, date range,
 riders, rows and riders per year, and per column how much is filled. Writes a Markdown report
-(default docs/data-inventory.md) with counts and ranges only: no names or other text values.
+(default docs/data/data-inventory.md) with counts and ranges only: no names or other text values.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from velodrome.db.check import _one_line
 from velodrome.db.config import ConfigError, DbConfig
 from velodrome.db.engine import get_engine
 
-DEFAULT_OUT = Path("docs/data-inventory.md")
+DEFAULT_OUT = Path("docs/data/data-inventory.md")
 
 # Old website tables (logins, saved screens, contact details): not part of the data to display.
 SKIP_TABLES = frozenset({"users", "coaches", "charts", "views", "pinned_cyclists", "sysdiagrams"})

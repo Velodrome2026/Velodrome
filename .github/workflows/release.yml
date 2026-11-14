@@ -1,0 +1,177 @@
+# Release: push a version tag (v0.1.0, v0.2.0-rc.1) to test, package and deploy it.
+#   tests -> release zip (GitHub Release) -> staging on the VM -> prod on the VM (only for commits on main)
+# See docs/operations/deploy.md.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: Tests
+    uses: ./.github/workflows/ci.yml
+
+  package:
+    name: Build release package
+    needs: ci
+    # Windows, like the VM: pip picks each library's dependencies for the platform it runs on.
+    runs-on: windows-latest
+    permissions:
+      contents: write # create the GitHub Release
+    outputs:
+      on_main: ${{ steps.main.outputs.on_main }}
+    env:
+      TAG: ${{ github.ref_name }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check the tag name
+        run: |
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::Tag $TAG is not a version like v0.1.0 or v0.2.0-rc.1"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # all branches, to check whether the tag is on main
+
+      - name: Is the tagged commit on main?
+        id: main
+        run: |
+          if git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then on_main=true; else on_main=false; fi
+          echo "on_main=$on_main" >> "$GITHUB_OUTPUT"
+          echo "Tagged commit is on main: $on_main (prod is deployed only when true)"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build the web app
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Build wheels for the VM (Windows, 64-bit, Python 3.13)
+        run: |
+          python -m pip wheel . --no-deps --wheel-dir pkg/wheels
+          python -m pip download pkg/wheels/velodrome-*.whl --dest pkg/wheels --only-binary=:all:
+          ls pkg/wheels
+
+      - name: Assemble velodrome-${{ github.ref_name }}.zip
+        run: |
+          cp -r frontend/dist pkg/web
+          mkdir pkg/scripts
+          cp scripts/deploy.ps1 scripts/deploy.bat pkg/scripts/
+          python scripts/make_release_zip.py pkg "velodrome-$TAG.zip" --tag "$TAG" --commit "$GITHUB_SHA"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: velodrome-${{ github.ref_name }}.zip
+          retention-days: 30
+
+      - name: Attach to a GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "velodrome-$TAG.zip" --clobber
+          else
+            prerelease=""; [[ "$TAG" == *-* ]] && prerelease="--prerelease"
+            gh release create "$TAG" "velodrome-$TAG.zip" --verify-tag $prerelease \
+              --title "$TAG" --notes "Commit $GITHUB_SHA. Deployed by the Release workflow (docs/operations/deploy.md)."
+          fi
+
+  staging:
+    name: Deploy to staging
+    needs: package
+    runs-on: [self-hosted, velodrome-vm]
+    # One queue per environment, so a staging-only tag never cancels a prod deploy that is waiting.
+    concurrency:
+      group: velodrome-staging
+      cancel-in-progress: false
+    defaults:
+      run:
+        # The runner's account may not run scripts by default (execution policy Restricted).
+        shell: powershell -NoProfile -ExecutionPolicy Bypass -Command ". '{0}'"
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: release
+
+      - name: Deploy ${{ github.ref_name }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = (Get-Item release\velodrome-*.zip).FullName
+          # Run the deploy script from this release's own zip, so the VM runs the version that was tested.
+          $scripts = Join-Path $env:RUNNER_TEMP 'velodrome-scripts'
+          Remove-Item $scripts -Recurse -Force -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory $scripts | Out-Null
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $z = [IO.Compression.ZipFile]::OpenRead($zip)
+          try {
+            foreach ($e in $z.Entries | Where-Object { $_.FullName -like 'scripts/*' -and $_.Name }) {
+              [IO.Compression.ZipFileExtensions]::ExtractToFile($e, (Join-Path $scripts $e.Name), $true)
+            }
+          } finally { $z.Dispose() }
+          & (Join-Path $scripts 'deploy.ps1') -Environment staging -Tag $env:GITHUB_REF_NAME -Package $zip
+          exit $LASTEXITCODE
+
+      - name: Clean up
+        if: always()
+        run: Remove-Item release, (Join-Path $env:RUNNER_TEMP 'velodrome-scripts') -Recurse -Force -ErrorAction SilentlyContinue
+
+  prod:
+    name: Deploy to prod
+    needs: [package, staging]
+    if: needs.package.outputs.on_main == 'true'
+    runs-on: [self-hosted, velodrome-vm]
+    concurrency:
+      group: velodrome-prod
+      cancel-in-progress: false
+    defaults:
+      run:
+        shell: powershell -NoProfile -ExecutionPolicy Bypass -Command ". '{0}'"
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: release
+
+      - name: Deploy ${{ github.ref_name }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = (Get-Item release\velodrome-*.zip).FullName
+          $scripts = Join-Path $env:RUNNER_TEMP 'velodrome-scripts'
+          Remove-Item $scripts -Recurse -Force -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory $scripts | Out-Null
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $z = [IO.Compression.ZipFile]::OpenRead($zip)
+          try {
+            foreach ($e in $z.Entries | Where-Object { $_.FullName -like 'scripts/*' -and $_.Name }) {
+              [IO.Compression.ZipFileExtensions]::ExtractToFile($e, (Join-Path $scripts $e.Name), $true)
+            }
+          } finally { $z.Dispose() }
+          & (Join-Path $scripts 'deploy.ps1') -Environment prod -Tag $env:GITHUB_REF_NAME -Package $zip
+          $code = $LASTEXITCODE
+          # deploy.bat in C:\VelodromeApp\scripts (manual rollbacks) always matches what prod last ran.
+          if ($code -eq 0) { Copy-Item (Join-Path $scripts '*') C:\VelodromeApp\scripts -Force }
+          exit $code
+
+      - name: Clean up
+        if: always()
+        run: Remove-Item release, (Join-Path $env:RUNNER_TEMP 'velodrome-scripts') -Recurse -Force -ErrorAction SilentlyContinue

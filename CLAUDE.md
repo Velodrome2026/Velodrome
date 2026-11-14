@@ -59,8 +59,10 @@ lists every variable with comments. `.env` is never committed; `.env.example` is
 - **Local development:** every team member runs SQL Server 2022 in Docker (`MSSQL_PID=Express`), restored
   from a COPY_ONLY `.bak` of the VM database kept in team storage. Fallback without Docker: a dev DB on
   the VM over VPN.
-- **Deploy:** GitHub → VM. VM folder `C:\Velodrome`, read-only deploy key, `.env.prod` / `.env.staging`
-  (staging DB `NewVelodromeDatabase_staging`), `deploy.bat <staging|prod> <tag>`. Staging first.
+- **Deploy:** a version tag (`v0.1.0`) → CI → staging → prod (prod only for tags on `main`), run by a
+  self-hosted GitHub runner on the VM. VM folder `C:\VelodromeApp`, `.env.prod` / `.env.staging`, services on
+  127.0.0.1:8000 (prod, behind Apache) and :8001 (staging, VM only). Rollback: `deploy.bat <staging|prod> <tag>`.
+  See [docs/operations/deploy.md](docs/operations/deploy.md).
 
 ## Common commands (Windows PowerShell)
 ```powershell
@@ -68,21 +70,26 @@ pip install -e ".[dev]"               # after creating and activating .venv (py 
 pytest                                # unit tests
 pytest -m integration                 # needs a configured database
 python -m velodrome.db.check          # connection check
-python -m velodrome.db.inventory      # read-only data report -> docs/data-inventory.md
-python -m velodrome.data.match_names  # suggest rider ids for team-form names (then review, docs/rider-names.md)
+python -m velodrome.db.inventory      # read-only data report -> docs/data/data-inventory.md
+python -m velodrome.data.match_names  # suggest rider ids for team-form names (then review, docs/data/rider-names.md)
 python -m velodrome.api               # API on localhost:8000 (docs at /docs)
 cd frontend; npm install; npm run dev # web app on localhost:5173 (npm run check = types + lint, npm test)
 ```
 
 ## Read when relevant
-- [docs/setup-local-db.md](docs/setup-local-db.md): set up the local database, everyday use, problems.
-- [docs/dev-backup.md](docs/dev-backup.md): refreshing the team dev backup (maintainer only).
-- [docs/database.md](docs/database.md): tables, team ids, known problems. Read before models or migrations.
-- [docs/tp-import.md](docs/tp-import.md): import goals and design, TP endpoints and token, rider selection
+- [docs/README.md](docs/README.md): index of all docs by task and folder (setup, design, data, operations, legacy-review).
+- [docs/setup/local-db.md](docs/setup/local-db.md): set up the local database, everyday use, problems.
+- [docs/operations/dev-backup.md](docs/operations/dev-backup.md): refreshing the team dev backup (maintainer only).
+- [docs/operations/deploy.md](docs/operations/deploy.md): releases, rollback, the VM layout and services.
+- [docs/operations/vm-overview.md](docs/operations/vm-overview.md): what's on the VM and why (`C:\Velodrome` work area vs `C:\VelodromeApp` deployed app), services, accounts, ports.
+- [docs/operations/public-site.md](docs/operations/public-site.md): Apache in front of prod, the admin login, the HTTPS certificate.
+- [docs/operations/vm-ssh.md](docs/operations/vm-ssh.md): connect to the VM over SSH (needs VPN; key login only, one key per person).
+- [docs/data/database.md](docs/data/database.md): tables, team ids, known problems. Read before models or migrations.
+- [docs/data/tp-import.md](docs/data/tp-import.md): import goals and design, TP endpoints and token, rider selection
   rules, roster. Read before touching the importer.
-- [docs/velodrome-2.0-framework.md](docs/velodrome-2.0-framework.md): system design (components, data model, AI). Read before designing a feature.
-- [docs/data-inventory.md](docs/data-inventory.md): what data exists per table, year and column. Generated; re-run after data changes.
-- [docs/design-system.md](docs/design-system.md): UI tokens, rules and layout. Read before frontend work.
-- [docs/rider-names.md](docs/rider-names.md): how team-form names and duplicate rider ids are matched and reviewed.
+- [docs/design/velodrome-2.0-framework.md](docs/design/velodrome-2.0-framework.md): system design (components, data model, AI). Read before designing a feature.
+- [docs/data/data-inventory.md](docs/data/data-inventory.md): what data exists per table, year and column. Generated; re-run after data changes.
+- [docs/design/design-system.md](docs/design/design-system.md): UI tokens, rules and layout. Read before frontend work.
+- [docs/data/rider-names.md](docs/data/rider-names.md): how team-form names and duplicate rider ids are matched and reviewed.
 - [.claude/skills/velodrome-data/](.claude/skills/velodrome-data/SKILL.md): what the data means, who counts as a team rider, cleaning rules, T-SQL gotchas. Read before writing SQL or API endpoints.
-- [docs/legacy-review/](docs/legacy-review/): review of the old system. Background only.
+- [docs/legacy-review/](docs/legacy-review): review of the old system. Background only.

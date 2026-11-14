@@ -1,6 +1,6 @@
 """Our organisation's teams in the database (dbo.teams), by role.
 
-Source: docs/database.md. The team has changed name over the years; each name is its own team_id.
+Source: docs/data/database.md. The team has changed name over the years; each name is its own team_id.
 NSN Cycling Team and NSN Development Team have no rows yet (the roster migration adds them):
 add their ids here when it lands.
 """

@@ -6,7 +6,7 @@ were lost ("?lvaro Garc?a") or quotes doubled ("D''Hollander"). Some entries are
 (team names in race results, staff).
 
 The confirmed matches live in `rider_names.csv` next to this file (reviewed by a person; see
-docs/rider-names.md). The app joins team-form rows to riders only through that file, never by name.
+docs/data/rider-names.md). The app joins team-form rows to riders only through that file, never by name.
 """
 
 from __future__ import annotations

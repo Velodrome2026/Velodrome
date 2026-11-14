@@ -158,7 +158,7 @@ export function DataQualityPage() {
                 ))}
               </ul>
               <Fix who="Name reviewer">
-                Confirm or correct each suggestion in src/velodrome/data/rider_names.csv (about 15 minutes, see docs/rider-names.md).
+                Confirm or correct each suggestion in src/velodrome/data/rider_names.csv (about 15 minutes, see docs/data/rider-names.md).
               </Fix>
               <h3 className={styles.subhead}>Waiting for review ({q.names_to_review.length})</h3>
               <DataTable caption="Names waiting for review" columns={nameColumns(true)} rows={q.names_to_review} getRowKey={(n) => n.name} initialSort={{ key: 'rows', direction: 'desc' }} maxHeight="420px" />

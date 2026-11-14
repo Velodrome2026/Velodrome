@@ -1,6 +1,6 @@
 /*
  * Design tokens: every colour, size and timing the app uses. Components use these variables,
- * never raw values. Documented in docs/design-system.md.
+ * never raw values. Documented in docs/design/design-system.md.
  *
  * Identity: the velodrome. Ink is the black measurement line, the accent is the blue stayers'
  * line, and the red sprinters' line marks fatigue. One typeface (Archivo) at two widths: normal

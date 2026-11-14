@@ -6,12 +6,12 @@ description: "Velodrome data context for NewVelodromeDatabase (SQL Server / T-SQ
 # Velodrome data
 
 Read-only analytics over `NewVelodromeDatabase`, a copy of the old system's SQL Server database
-(locally: Docker, see `docs/setup-local-db.md`). Data runs to 31 Dec 2024; the importer adds newer
+(locally: Docker, see `docs/setup/local-db.md`). Data runs to 31 Dec 2024; the importer adds newer
 rides later. Rules for changing anything: `CLAUDE.md` (schema only via Alembic; never write without
 asking).
 
-Full table list and row counts: `docs/database.md`. What is filled, per table, year and column:
-`docs/data-inventory.md` (regenerate with `python -m velodrome.db.inventory`).
+Full table list and row counts: `docs/data/database.md`. What is filled, per table, year and column:
+`docs/data/data-inventory.md` (regenerate with `python -m velodrome.db.inventory`).
 
 ## SQL dialect: SQL Server (T-SQL)
 
@@ -33,7 +33,7 @@ Full table list and row counts: `docs/database.md`. What is filled, per table, y
 - TrainingPeaks: `cyclists.tp_id` (only for the import; other tables never use it)
 - team forms (`gs_*`): **by typed name only** (`rider_name` / `rider` / `name`), 253 spellings for
   about 55 riders. Never join gs_* to riders by name directly: use `velodrome.data.names.name_map()`
-  (the reviewed `rider_names.csv`, docs/rider-names.md).
+  (the reviewed `rider_names.csv`, docs/data/rider-names.md).
 - some riders have two `cyclist_id`s: read the roster through `velodrome.data.identity.team_roster_sql()`.
 
 **"The team" / "team riders in a season"** means the **roster**: `cyclists_teams` rows for our team

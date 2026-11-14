@@ -1,0 +1,180 @@
+# Deploying to the VM
+
+Velodrome runs on the university VM (`ISE-NODEJS-W15`) in two copies:
+
+| | Address | Port | Who can open it |
+|---|---|---|---|
+| **prod** | https://velodrome.cs.bgu.ac.il (through Apache, behind the admin password; see [public-site.md](public-site.md)) | 8000 | Anyone with the admin password |
+| **staging** | http://127.0.0.1:8001 | 8001 | Only from a browser **on the VM** (Remote Desktop) |
+
+Both copies run the same code from the same release package. Each has its own Windows service,
+folder and settings file.
+
+Prod is updated **only** by pushing a version tag on a commit that is on `main`. Nobody copies files to the VM
+by hand. Merging a PR deploys nothing; the team decides when a version is ready by tagging it.
+
+## Releasing to prod, step by step
+
+1. **Get the change into `main`.** Branch → pull request → CI green → one review → merge (see the
+   [README](../../README.md#how-we-work)).
+2. **Pick the version number.** `v<major>.<minor>.<patch>`: raise the patch for fixes (`v0.1.1`) and the minor
+   for new features (`v0.2.0`). See the existing tags with `git tag --list "v*"`, or under Releases on GitHub.
+3. **Tag the merged commit and push the tag:**
+   ```powershell
+   git switch main
+   git pull
+   git tag v0.2.0
+   git push origin v0.2.0
+   ```
+4. **Watch it** under **Actions ▸ Release** on GitHub (about 5 minutes). The run has four jobs:
+   ```
+   Tests ─► Build release package ─► Deploy to staging ─► Deploy to prod
+   ```
+   - **Tests:** the same CI as every PR. If anything fails, nothing is deployed.
+   - **Build release package:** `velodrome-v0.2.0.zip`, attached to a GitHub Release.
+   - **Deploy to staging:** installed on the VM and checked. If the checks fail, staging rolls back and the run
+     stops, so **prod isn't touched**.
+   - **Deploy to prod:** the **same zip**, installed and checked the same way. If the checks fail, prod rolls back
+     to the version it was running.
+5. **Check the site:** open https://velodrome.cs.bgu.ac.il (admin login) and look at a page or two. The app
+   version is in the run's title. On the VM, `Get-Content C:\VelodromeApp\prod\deployed.log -Tail 3` shows
+   what was deployed and when.
+
+If something is wrong after a release, [roll back](#rolling-back) (seconds), then fix it with a new version.
+Never move or re-push an existing tag: use the next number.
+
+**Trying a version on staging first:** tag a commit that is **not** on `main`, with a suffix, e.g.
+`v0.2.0-rc.1` on your branch. The run stops after staging. Open http://127.0.0.1:8001 in a browser on the VM
+(Remote Desktop) to look at it.
+
+### What's in the release package
+
+The workflow is [.github/workflows/release.yml](../../.github/workflows/release.yml). The zip holds `wheels\` (our
+package and every library, built for Windows and Python 3.13, so the VM installs offline), `web\` (the built web
+app), `scripts\` (deploy.ps1 and deploy.bat) and `release.json` (tag, commit, build time). The packaging job runs
+on Windows because pip picks each library's dependencies for the platform it runs on.
+
+Each deploy runs the `deploy.ps1` from **its own** zip. A prod deploy also copies its scripts to
+`C:\VelodromeApp\scripts`, which is what `deploy.bat` uses for manual rollbacks. A staging-only tag never
+changes that folder.
+
+## What the deploy does
+
+[scripts/deploy.ps1](../../scripts/deploy.ps1) runs on the VM, once for staging and once for prod:
+
+1. **Unpack** the release zip into `C:\VelodromeApp\<env>\releases\<tag>\`. If that folder already exists, as in
+   a rollback, skip to step 3.
+2. **Install:** `pip install` from the wheels inside the zip into the release's own `lib\` folder. No
+   internet is needed, and staging and prod get exactly the same files.
+3. **Database check** (`python -m velodrome.db.check`) with that environment's settings file. If it fails,
+   stop. The running version keeps running.
+4. **Switch:** stop the service, point `current` at the new release, start the service.
+5. **Smoke checks** for up to 60 seconds: `/api/health` says ok, `/api/seasons` answers, and `/` returns the
+   web app. If one fails, switch `current` back to the previous release and restart.
+6. **Record** one line in `C:\VelodromeApp\<env>\deployed.log`, and keep the newest 5 releases.
+
+Only one deploy per environment runs at a time (`deploy.lock`).
+
+## Rolling back
+
+On the VM (Remote Desktop or [SSH](vm-ssh.md)):
+
+```powershell
+C:\VelodromeApp\scripts\deploy.bat prod v0.0.9
+```
+
+This switches prod back to `v0.0.9` in seconds. It works for any of the last 5 releases still in
+`C:\VelodromeApp\prod\releases\`. For an older one, re-run its tag's workflow on GitHub.
+
+To see which version is live: `(Get-Item C:\VelodromeApp\prod\current).Target`, or the end of `deployed.log`.
+
+## Layout on the VM
+
+`C:\VelodromeApp` holds only deployed releases. Don't confuse it with `C:\Velodrome`, which is a developer's
+git checkout, or `C:\Velodrome Project`, which is the old system. Deploys never touch either of those.
+
+```
+C:\VelodromeApp\
+  python313\                   Python 3.13 used by all releases
+  .env.staging, .env.prod      settings (DB_* lines, see .env.example). Not in git.
+  scripts\                     deploy.ps1 + deploy.bat, copied there by every deploy
+  staging\  and  prod\
+    current                    link to the live release (a junction)
+    releases\<tag>\            one folder per release: lib\, web\, wheels\, scripts\, release.json
+    service\                   velodrome-api-<env>.exe (WinSW) + velodrome-api-<env>.xml
+    logs\                      service output, rotated at 10 MB, 8 files kept
+    deployed.log               one line per deploy: time, tag, result, commit
+```
+
+| Service | Runs | Definition |
+|---|---|---|
+| `velodrome-api-staging` | `python313\python.exe -m velodrome.api --port 8001 --no-reload` with `PYTHONPATH=staging\current\lib` | [scripts/vm/velodrome-api-staging.xml](../../scripts/vm/velodrome-api-staging.xml) |
+| `velodrome-api-prod` | the same with `--port 8000` | [scripts/vm/velodrome-api-prod.xml](../../scripts/vm/velodrome-api-prod.xml) |
+
+The services set `PYTHONPATH` (the live release's libraries), `VELODROME_ENV_FILE` (which settings file to
+load) and `WEB_DIST_DIR` (the built web app),
+start with Windows, and restart by themselves after a crash. Python runs as **one process**, with no virtual
+environment: a venv on Windows starts a launcher plus a second Python, and WinSW sometimes fails to stop that
+pair (found in the first rollback test, 2026-11-14). WinSW is also set to look for child processes *before* stopping Python
+(`stopparentprocessfirst=false`); with the default order WinSW 2.12 sometimes reported a failed stop. `deploy.ps1`
+waits for the service to stop and its port to be free either way. The API listens on `127.0.0.1` only. Apache is
+what serves prod to the internet.
+
+## Checking on it
+
+```powershell
+Get-Service velodrome-api-*                                   # running?
+Get-Content C:\VelodromeApp\prod\deployed.log -Tail 5            # last deploys
+Get-Content C:\VelodromeApp\prod\logs\velodrome-api-prod.out.log -Tail 50
+Invoke-RestMethod http://127.0.0.1:8000/api/health            # what the smoke check sees
+```
+
+## Problems
+
+| You see | Cause | Fix |
+|---|---|---|
+| `failed: database check` in deployed.log | Wrong or expired DB login in `.env.<env>`, or SQL Server down | Fix the settings file, then run the deploy again (re-run the workflow, or `deploy.bat`). |
+| `failed: rolled back` | The new version started but a smoke check failed | Read `logs\velodrome-api-<env>.err.log`. The previous version is running again. |
+| `Another deploy ... is running` | A deploy was killed halfway | If no deploy is running, delete `C:\VelodromeApp\<env>\deploy.lock`. |
+| `Windows service ... is missing` | One-time setup not done | See below. |
+
+## One-time VM setup
+
+Done once by an administrator, step by step, in this order.
+
+1. **Python 3.13 for the services** (done 2026-11-14): the official NuGet package of Python 3.13.17,
+   unpacked into `C:\VelodromeApp\python313`. It's used only by the deploy, with no registry, PATH or `py`
+   launcher changes, so the old system's Python is untouched. Signature checked (Python Software Foundation).
+   To update: unpack a newer `python.<version>.nupkg` (its `tools\` folder) into a new folder, point
+   `VELODROME_PYTHON` or the default in deploy.ps1 at it, and redeploy.
+2. **Folders and permissions** (done 2026-11-14): `C:\VelodromeApp\{staging,prod}\{releases,service,logs}` and
+   `scripts`. Not inheriting from `C:\` (where every user may change files): Administrators and SYSTEM full,
+   LOCAL SERVICE (the services' account) read and run, plus change rights on the `logs` and `service` folders.
+3. **Database login and settings files** (done 2026-11-14): SQL login `velodrome_app` with a random
+   32-character password generated on the VM (never shown). It never expires, is `db_datareader` on
+   `NewVelodromeDatabase` only, and isn't sysadmin. `C:\VelodromeApp\.env.staging` and `.env.prod` hold it
+   (readable by Administrators, SYSTEM and LOCAL SERVICE only). Staging and prod use the same login
+   because version 1 only reads. To change the password: `ALTER LOGIN velodrome_app WITH PASSWORD = ...`,
+   then update both files and restart both services.
+4. **The two services** (done 2026-11-14): WinSW 2.12.0, 64-bit build (`WinSW-x64.exe`). It isn't signed, so its
+   SHA-256 `05B82D46…B3A0DA` was checked against Scoop's manifest for that version. Copied as
+   `<env>\service\velodrome-api-<env>.exe` next to its XML, then `velodrome-api-<env>.exe install` and
+   `sc.exe config velodrome-api-<env> obj= "NT AUTHORITY\LocalService"` (WinSW installs as SYSTEM by default).
+   **After changing an XML file:** copy it to the `service` folder and restart that service. **After a WinSW
+   reinstall:** run the `sc.exe config` line again, plus the service permissions from step 5.
+5. **GitHub runner** (done 2026-11-14): runner 2.338.2 (SHA-256 checked against the release notes) in
+   `C:\actions-runner`, registered as `velodrome-vm` (labels `self-hosted, Windows, X64, velodrome-vm`). It runs
+   as the Windows service `actions.runner.Velodrome2026-Velodrome.velodrome-vm` under the local account
+   `velodrome-deploy`:
+   - Not an administrator, in no groups, and can't use Remote Desktop. Its password was generated on the VM
+     and only given to the service settings. To change it: reset it, then
+     `sc.exe config <runner service> password= <new>`.
+   - May read and run `C:\VelodromeApp` (including `python313` and the `.env` files), change
+     `C:\VelodromeApp\{staging,prod,scripts}` and `C:\actions-runner`, and start, stop and query the two
+     Velodrome services (an extra entry in each service's security descriptor, `sc.exe sdset`). Nothing else.
+   - It updates itself when GitHub releases a new runner version.
+   - **Remove or re-register:** on GitHub get a code from Settings ▸ Actions ▸ Runners, then in
+     `C:\actions-runner` as Administrator run `config.cmd remove --token <code>`, then register again with
+     `config.cmd --unattended --url https://github.com/Velodrome2026/Velodrome --token <code> --name velodrome-vm
+     --labels velodrome-vm --work _work --runasservice --windowslogonaccount <VM>\velodrome-deploy
+     --windowslogonpassword <password>`.

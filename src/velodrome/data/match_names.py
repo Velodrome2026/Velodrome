@@ -2,7 +2,7 @@
 
 Reads the database (read-only) and writes src/velodrome/data/rider_names.csv. Run it again after new
 form data arrives: rows a person already decided (status "confirmed" or "not_a_rider") are kept as
-they are; everything else is suggested again. How to review: docs/rider-names.md.
+they are; everything else is suggested again. How to review: docs/data/rider-names.md.
 """
 
 from __future__ import annotations

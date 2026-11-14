@@ -12,6 +12,8 @@ from sqlalchemy import URL
 
 DEFAULT_DRIVER = "ODBC Driver 18 for SQL Server"
 AUTH_MODES = ("sql", "windows")
+# Names the settings file to load instead of .env (the VM uses C:\VelodromeApp\.env.staging / .env.prod).
+ENV_FILE_VAR = "VELODROME_ENV_FILE"
 
 _TRUE = {"1", "true", "yes", "y", "on"}
 _FALSE = {"0", "false", "no", "n", "off"}
@@ -39,12 +41,12 @@ class DbConfig:
     ) -> DbConfig:
         """Build the config from DB_* variables.
 
-        With ``env=None`` the variables come from ``os.environ`` after loading ``.env``
-        (existing environment variables win). Tests pass a dict instead.
+        With ``env=None`` the variables come from ``os.environ`` after loading the settings
+        file (see ``load_env_file``; existing environment variables win). Tests pass a dict instead.
         """
         if env is None:
             if load_dotenv_file:
-                load_dotenv()
+                load_env_file()
             env = os.environ
 
         def get(key: str) -> str | None:
@@ -106,6 +108,20 @@ class DbConfig:
         server = f"{self.host},{self.port}" if self.port else self.host
         who = f"sql login {self.user}" if self.auth == "sql" else "windows auth"
         return f"{server} / {self.name} ({who})"
+
+
+def load_env_file() -> None:
+    """Load the file named in VELODROME_ENV_FILE, or else the nearest .env as before.
+
+    Variables already set in the environment win over the file.
+    """
+    path = (os.environ.get(ENV_FILE_VAR) or "").strip()
+    if not path:
+        load_dotenv()
+        return
+    if not os.path.isfile(path):
+        raise ConfigError(f"{ENV_FILE_VAR} points to {path!r}, which is not a file.")
+    load_dotenv(path)
 
 
 def _parse_port(value: str | None) -> int | None:

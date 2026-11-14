@@ -1,6 +1,6 @@
 """Cleaning rules applied when reading rides. One place, so every page counts the same way.
 
-Found in the data (docs/data-inventory.md, profiling on 2026-11-10):
+Found in the data (docs/data/data-inventory.md, profiling on 2026-11-10):
 - 52 TrainingPeaks rides are stored more than once (55 extra rows): count each workout_tp_id once.
 - Ride time (total_time) is in hours; a few values above 12 h are impossible for one ride.
 - TSS has impossible values (up to 6,790); a stage race day is below ~600.

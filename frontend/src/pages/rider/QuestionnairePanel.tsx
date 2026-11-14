@@ -64,7 +64,7 @@ export function QuestionnairePanel({ riderId, season }: { riderId: number; seaso
         emptyTitle={unmatched ? "This rider's name in the forms isn't matched yet" : `No questionnaire answers for ${season}`}
         emptyText={
           unmatched
-            ? 'Team forms name riders as typed text. Confirm the suggested spellings in rider_names.csv (see docs/rider-names.md).'
+            ? 'Team forms name riders as typed text. Confirm the suggested spellings in rider_names.csv (see docs/data/rider-names.md).'
             : `The questionnaire in the database runs from Dec 2021 to ${ends ? formatDate(ends) : 'Aug 2024'}, coach ratings from Sep 2022 to ${q?.coach_ends ? formatDate(q.coach_ends) : 'Jan 2025'}.`
         }
         errorText={result.error}
