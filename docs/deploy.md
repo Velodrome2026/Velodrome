@@ -120,8 +120,7 @@ Invoke-RestMethod http://127.0.0.1:8000/api/health            # what the smoke c
 
 ## One-time VM setup
 
-Done once by an administrator, step by step. The exact commands will be added here when the setup is
-done (CI/CD plan, step 4):
+Done once by an administrator, step by step, in this order.
 
 1. **Python 3.13 for the services** (done 2026-11-14): the official NuGet package of Python 3.13.17,
    unpacked into `C:\VelodromeApp\python313`. It's used only by the deploy, with no registry, PATH or `py`
@@ -137,7 +136,12 @@ done (CI/CD plan, step 4):
    (readable by Administrators, SYSTEM and LOCAL SERVICE only). Staging and prod use the same login
    because version 1 only reads. To change the password: `ALTER LOGIN velodrome_app WITH PASSWORD = ...`,
    then update both files and restart both services.
-4. Install the two services with WinSW and the XML files above.
+4. **The two services** (done 2026-11-14): WinSW 2.12.0, 64-bit build (`WinSW-x64.exe`). It isn't signed, so its
+   SHA-256 `05B82D46…B3A0DA` was checked against Scoop's manifest for that version. Copied as
+   `<env>\service\velodrome-api-<env>.exe` next to its XML, then `velodrome-api-<env>.exe install` and
+   `sc.exe config velodrome-api-<env> obj= "NT AUTHORITY\LocalService"` (WinSW installs as SYSTEM by default).
+   **After changing an XML file:** copy it to the `service` folder and restart that service. **After a WinSW
+   reinstall:** run the `sc.exe config` line again, plus the service permissions from step 5.
 5. Install the GitHub Actions runner in `C:\actions-runner` (label `velodrome-vm`) as a service under a
    non-admin local account, `velodrome-deploy`, that may only write to `C:\VelodromeApp` and start/stop the
    two Velodrome services.
