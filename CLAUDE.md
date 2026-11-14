@@ -59,8 +59,10 @@ lists every variable with comments. `.env` is never committed; `.env.example` is
 - **Local development:** every team member runs SQL Server 2022 in Docker (`MSSQL_PID=Express`), restored
   from a COPY_ONLY `.bak` of the VM database kept in team storage. Fallback without Docker: a dev DB on
   the VM over VPN.
-- **Deploy:** GitHub → VM. VM folder `C:\Velodrome`, read-only deploy key, `.env.prod` / `.env.staging`
-  (staging DB `NewVelodromeDatabase_staging`), `deploy.bat <staging|prod> <tag>`. Staging first.
+- **Deploy:** a version tag (`v0.1.0`) → CI → staging → prod (prod only for tags on `main`), run by a
+  self-hosted GitHub runner on the VM. VM folder `C:\Velodrome`, `.env.prod` / `.env.staging`, services on
+  127.0.0.1:8000 (prod, behind Apache) and :8001 (staging, VM only). Rollback: `deploy.bat <staging|prod> <tag>`.
+  See [docs/deploy.md](docs/deploy.md).
 
 ## Common commands (Windows PowerShell)
 ```powershell
@@ -77,6 +79,7 @@ cd frontend; npm install; npm run dev # web app on localhost:5173 (npm run check
 ## Read when relevant
 - [docs/setup-local-db.md](docs/setup-local-db.md): set up the local database, everyday use, problems.
 - [docs/dev-backup.md](docs/dev-backup.md): refreshing the team dev backup (maintainer only).
+- [docs/deploy.md](docs/deploy.md): releases, rollback, the VM layout and services.
 - [docs/vm-ssh.md](docs/vm-ssh.md): connect to the VM over SSH (needs VPN; key login only, one key per person).
 - [docs/database.md](docs/database.md): tables, team ids, known problems. Read before models or migrations.
 - [docs/tp-import.md](docs/tp-import.md): import goals and design, TP endpoints and token, rider selection
