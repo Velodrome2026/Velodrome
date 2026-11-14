@@ -33,6 +33,8 @@ param(
 
 $ErrorActionPreference = "Stop"
 $OutputEncoding = New-Object System.Text.UTF8Encoding $false
+# Some hosts (PowerShell 5.1) also send a BOM taken from the console input encoding; sqlcmd rejects it.
+try { [Console]::InputEncoding = New-Object System.Text.UTF8Encoding $false } catch { }
 
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 $BackupDir = Join-Path $RepoRoot "backups"
