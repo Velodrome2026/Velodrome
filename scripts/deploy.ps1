@@ -30,7 +30,7 @@
 .PARAMETER Root
   Base folder. Default C:\VelodromeApp.
 .PARAMETER Python
-  Machine-wide Python 3.13. Default: VELODROME_PYTHON, else C:\VelodromeApp\python313\python.exe.
+  Python 3.13 used to create each release's .venv. Default: VELODROME_PYTHON, else C:\VelodromeApp\python313\python.exe.
 #>
 [CmdletBinding()]
 param(

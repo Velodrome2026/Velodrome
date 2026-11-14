@@ -128,9 +128,15 @@ done (CI/CD plan, step 4):
    launcher changes, so the old system's Python is untouched. Signature checked (Python Software Foundation).
    To update: unpack a newer `python.<version>.nupkg` (its `tools\` folder) into a new folder, point
    `VELODROME_PYTHON` or the default in deploy.ps1 at it, and redeploy.
-2. Create `C:\VelodromeApp\{staging,prod}\{releases,service,logs}` and `C:\VelodromeApp\scripts`.
-3. Create `.env.staging` and `.env.prod` by hand (secrets never go through git or chat). Version 1 only
-   reads data, so staging uses a read-only SQL login to `NewVelodromeDatabase`.
+2. **Folders and permissions** (done 2026-11-14): `C:\VelodromeApp\{staging,prod}\{releases,service,logs}` and
+   `scripts`. Not inheriting from `C:\` (where every user may change files): Administrators and SYSTEM full,
+   LOCAL SERVICE (the services' account) read and run, plus change rights on the `logs` and `service` folders.
+3. **Database login and settings files** (done 2026-11-14): SQL login `velodrome_app` with a random
+   32-character password generated on the VM (never shown). It never expires, is `db_datareader` on
+   `NewVelodromeDatabase` only, and isn't sysadmin. `C:\VelodromeApp\.env.staging` and `.env.prod` hold it
+   (readable by Administrators, SYSTEM and LOCAL SERVICE only). Staging and prod use the same login
+   because version 1 only reads. To change the password: `ALTER LOGIN velodrome_app WITH PASSWORD = ...`,
+   then update both files and restart both services.
 4. Install the two services with WinSW and the XML files above.
 5. Install the GitHub Actions runner in `C:\actions-runner` (label `velodrome-vm`) as a service under a
    non-admin local account, `velodrome-deploy`, that may only write to `C:\VelodromeApp` and start/stop the
