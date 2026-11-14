@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import date, datetime, time
 from typing import Any
@@ -60,7 +60,6 @@ _DETAIL_ALIASES = {
     "powerleft": "power_left", "leftpower": "power_left",
     "powerright": "power_right", "rightpower": "power_right",
 }  # fmt: skip
-_OFFSET_KEYS = ("millisecondoffset", "millisecondsoffset", "offsetms", "offset", "timeoffset")
 
 # dbo.metrics columns: name -> kind ("f" float, "i" int, "s<len>" varchar)
 METRIC_COLUMNS: dict[str, str] = {
@@ -234,24 +233,15 @@ def workout_row(w: Mapping[str, Any], cyclist_id: int) -> dict[str, Any]:
 # --- mean-maxes and zones --------------------------------------------------------------------
 
 
-def kind_of(type_value: Any) -> str | None:
-    t = norm(str(type_value or ""))
-    if t in ("power", "watts"):
-        return "power"
-    if t in ("hr", "heartrate", "heart"):
-        return "hr"
-    if t in ("cadence", "rpm"):
-        return "cadence"
-    if t in ("speed", "velocity", "pace"):
-        return "speed"
-    return None
-
+# Top-level keys of /meanmaxes and /timeinzones -> stream kind. MeanMaxSpeedsByDistance is not used.
+_MEANMAX_KEYS = {"meanmaxpowers": "power", "meanmaxheartrates": "hr", "meanmaxcadences": "cadence", "meanmaxspeeds": "speed"}
+_ZONE_KEYS = {"timeinpowerzones": "power", "timeinheartratezones": "hr", "timeinspeedzones": "speed"}
 
 _LABEL = re.compile(r"(\d+(?:\.\d+)?)\s*(seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h)$", re.I)
 
 
 def label_seconds(label: Any) -> int | None:
-    """'MM5Sec' -> 5, 'MM20Min' -> 1200, 'MM1Hour' -> 3600, '90 min' -> 5400."""
+    """'5Seconds' -> 5, '20Minutes' -> 1200, '1Hour' -> 3600, '90 min' -> 5400."""
     s = re.sub(r"^mm", "", str(label or "").strip(), flags=re.I)
     m = _LABEL.search(s)
     if not m:
@@ -261,29 +251,22 @@ def label_seconds(label: Any) -> int | None:
     return int(round(value * factor))
 
 
-def _typed_lists(obj: Any) -> Iterator[tuple[str, Mapping[str, Any], list[Mapping[str, Any]]]]:
-    """Every dict that has a Type and a list of dicts: (kind, the dict, the list)."""
-    if isinstance(obj, Mapping):
-        kind = kind_of(get(obj, "Type", "Name"))
-        if kind:
-            for value in obj.values():
-                if isinstance(value, list) and value and all(isinstance(v, Mapping) for v in value):
-                    yield kind, obj, value
-        for value in obj.values():
-            if isinstance(value, (Mapping, list)):
-                yield from _typed_lists(value)
-    elif isinstance(obj, list):
-        for item in obj:
-            yield from _typed_lists(item)
-
-
 def parse_meanmaxes(data: Any) -> dict[str, dict[int, float]]:
-    """{'power': {5: 812.0, 60: 520.0, …}, 'hr': {…}, …} from a /meanmaxes response."""
+    """{'power': {5: 812.0, 60: 520.0, …}, 'hr': {…}, …} from a /meanmaxes response.
+
+    TP shape: {"MeanMaxPowers": {"MeanMaxes": {"5Seconds": 812, …, "3Hours": 250}}, "MeanMaxHeartRates": null, …}.
+    Durations TP leaves out (a ride shorter than 3 h) or reports as 0 stay NULL.
+    """
     out: dict[str, dict[int, float]] = {}
-    for kind, _, items in _typed_lists(data):
-        for item in items:
-            seconds = label_seconds(get(item, "Label", "Name", "Duration"))
-            value = num(get(item, "Value", "MeanMax"))
+    if not isinstance(data, Mapping):
+        return out
+    for key, block in data.items():
+        kind = _MEANMAX_KEYS.get(norm(key))
+        values = get(block, "MeanMaxes") if isinstance(block, Mapping) else None
+        if not kind or not isinstance(values, Mapping):
+            continue
+        for label, raw in values.items():
+            seconds, value = label_seconds(label), num(raw)
             if seconds in DURATIONS and value is not None and value > 0:
                 out.setdefault(kind, {})[seconds] = value
     return out
@@ -298,21 +281,37 @@ class Zones:
 
 
 def parse_timeinzones(data: Any) -> dict[str, Zones]:
+    """{'power': Zones, 'hr': Zones, 'speed': Zones} from a /timeinzones response.
+
+    TP shape: {"TimeInPowerZones": {"TimeInZones": {"0": {"Seconds", "Minimum", "Maximum", "Label"}, …},
+    "Maximum", "Threshold", "Resting"}, …}. Zones keep TP's order ("0", "1", …). A rider may have more
+    zones than the table has columns (10 power zones vs 6 columns): like the old importer, the first
+    ones fill the columns and the rest are not stored (they stay in the raw store).
+    """
     out: dict[str, Zones] = {}
-    for kind, parent, items in _typed_lists(data):
-        if not any(get(i, "Minimum", "Min", "Maximum", "Max") is not None for i in items):
-            continue  # zones have bounds; a mean-max list (Label/Value) doesn't
-        z = Zones(
-            maximum=num(get(parent, "Maximum")),
-            resting=num(get(parent, "Resting")),
-            threshold=num(get(parent, "Threshold")),
-        )
-        for item in items:
-            z.zones.append(
-                (num(get(item, "Minimum", "Min")), num(get(item, "Maximum", "Max")), num(get(item, "Seconds", "Value", "Time")))
-            )
+    if not isinstance(data, Mapping):
+        return out
+    for key, block in data.items():
+        kind = _ZONE_KEYS.get(norm(key))
+        if not kind or not isinstance(block, Mapping):
+            continue
+        items = get(block, "TimeInZones")
+        if isinstance(items, Mapping):
+            ordered = [v for _, v in sorted(items.items(), key=lambda kv: _zone_index(kv[0]))]
+        elif isinstance(items, list):
+            ordered = list(items)
+        else:
+            continue
+        z = Zones(maximum=num(get(block, "Maximum")), resting=num(get(block, "Resting")), threshold=num(get(block, "Threshold")))
+        for item in ordered:
+            if isinstance(item, Mapping):
+                z.zones.append((num(get(item, "Minimum")), num(get(item, "Maximum")), num(get(item, "Seconds"))))
         out[kind] = z
     return out
+
+
+def _zone_index(key: Any) -> tuple[int, str]:
+    return (int(key), "") if str(key).isdigit() else (10**6, str(key))
 
 
 def summary_rows(
@@ -381,54 +380,30 @@ def _i(value: float | None) -> int | None:
 def parse_samples(data: Any) -> list[dict[str, Any]]:
     """/details -> [{'offset_ms': 0, 'power': 210.0, 'heart_rate': 131.0, …}, …] sorted by offset.
 
-    Accepts a list of sample objects (anywhere in the response) or a column layout
-    ({'MillisecondOffset': [...], 'Power': [...]}).
+    TP shape: {"WorkoutChannels": {"Channels": ["HeartRate", "Power", …],
+    "Data": [{"MillisecondOffset": 0, "Values": [131.0, 210.0, …], "Event": …}, …]}}.
+    Values follow the order of Channels; null means the sensor gave nothing for that second.
     """
-    rows = _sample_list(data)
-    if rows is None:
+    channels_block = get(data, "WorkoutChannels") if isinstance(data, Mapping) else None
+    if not isinstance(channels_block, Mapping):
         return []
+    names = get(channels_block, "Channels") or []
+    columns = [_DETAIL_ALIASES.get(norm(str(n))) for n in names]
     out = []
-    for raw in rows:
-        offset = None
-        sample: dict[str, Any] = {}
-        for key, value in raw.items():
-            k = norm(key)
-            if k in _OFFSET_KEYS:
-                offset = num(value)
-            elif k in _DETAIL_ALIASES:
-                sample[_DETAIL_ALIASES[k]] = num(value)
-        if offset is None:
+    for raw in get(channels_block, "Data") or []:
+        if not isinstance(raw, Mapping):
             continue
-        sample["offset_ms"] = int(offset)
+        offset = num(get(raw, "MillisecondOffset"))
+        values = get(raw, "Values")
+        if offset is None or not isinstance(values, list):
+            continue
+        sample: dict[str, Any] = {"offset_ms": int(offset)}
+        for column, value in zip(columns, values, strict=False):
+            if column:
+                sample[column] = num(value)
         out.append(sample)
     out.sort(key=lambda s: s["offset_ms"])
     return out
-
-
-def _sample_list(data: Any) -> list[Mapping[str, Any]] | None:
-    if isinstance(data, list) and data and isinstance(data[0], Mapping) and _has_offset(data[0]):
-        return data
-    if isinstance(data, Mapping):
-        if _has_offset(data):
-            columns = {k: v for k, v in data.items() if isinstance(v, list)}
-            if columns and any(norm(k) in _OFFSET_KEYS for k in columns):
-                length = max(len(v) for v in columns.values())
-                return [{k: (v[i] if i < len(v) else None) for k, v in columns.items()} for i in range(length)]
-        for value in data.values():
-            found = _sample_list(value)
-            if found:
-                return found
-    if isinstance(data, list):
-        for item in data:
-            if isinstance(item, (Mapping, list)):
-                found = _sample_list(item)
-                if found:
-                    return found
-    return None
-
-
-def _has_offset(d: Mapping[str, Any]) -> bool:
-    return any(norm(k) in _OFFSET_KEYS for k in d)
 
 
 def minute_rows(samples: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -523,7 +498,7 @@ def parse_metrics(data: Any) -> list[MetricRow]:
                 pairs.append((str(get(detail, "Type", "Name", "Label") or ""), get(detail, "Value")))
         for key, value in pairs:
             k = norm(key)
-            if k in ("id", "athleteid", "datetime", "timestamp", "date", ""):
+            if k in ("id", "metricid", "clientid", "clientmetricid", "athleteid", "datetime", "timestamp", "date", ""):
                 continue
             column = _METRIC_BY_NORM.get(k)
             if column is None:

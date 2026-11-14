@@ -49,7 +49,8 @@ def test_text_is_cut_to_the_column_length():
 
 @pytest.mark.parametrize(
     "label, seconds",
-    [("MM5Sec", 5), ("MM1Min", 60), ("MM20Min", 1200), ("MM1Hour", 3600), ("MM90Min", 5400), ("MM3Hour", 10800),
+    [("5Seconds", 5), ("1Minute", 60), ("20Minutes", 1200), ("1Hour", 3600), ("3Hours", 10800),
+     ("MM5Sec", 5), ("MM1Min", 60), ("MM20Min", 1200), ("MM1Hour", 3600), ("MM90Min", 5400), ("MM3Hour", 10800),
      ("90 min", 5400), ("12s", 12), ("nonsense", None)],
 )  # fmt: skip
 def test_label_seconds(label, seconds):
@@ -59,17 +60,29 @@ def test_label_seconds(label, seconds):
 def test_meanmaxes_keep_known_durations_only(tp_fixture):
     mm = m.parse_meanmaxes(tp_fixture("meanmaxes.json"))
     assert mm["power"][5] == 812.0 and mm["power"][10800] == 214.0
-    assert 6000 not in mm["power"]  # MM100Min has no column
+    assert 6000 not in mm["power"]  # 100 minutes has no column
     assert mm["cadence"][1200] == 96.4
-    assert "hr" not in mm
+    assert "hr" not in mm  # MeanMaxHeartRates: null (no HR strap)
+
+
+def test_meanmaxes_ignore_zero_and_unknown_blocks():
+    data = {"MeanMaxPowers": {"MeanMaxes": {"5Seconds": 0, "1Minute": 400}}, "MeanMaxSpeedsByDistance": {"MeanMaxes": {"5Seconds": 9}}}
+    assert m.parse_meanmaxes(data) == {"power": {60: 400.0}}
+    assert m.parse_meanmaxes(None) == {}
 
 
 def test_time_in_zones(tp_fixture):
     zones = m.parse_timeinzones(tp_fixture("timeinzones.json"))
-    assert len(zones["power"].zones) == 6
+    assert len(zones["power"].zones) == 10  # this rider has 10 power zones; 6 columns get the first 6
     assert zones["power"].zones[1] == (174, 236, 4200)
     assert zones["power"].threshold == 315.0
     assert zones["hr"].resting == 44
+    assert "speed" not in zones  # TimeInSpeedZones: null
+
+
+def test_zones_follow_tp_order_not_text_order():
+    data = {"TimeInPowerZones": {"TimeInZones": {str(i): {"Seconds": i, "Minimum": i, "Maximum": i} for i in (10, 2, 1, 0)}}}
+    assert [z[2] for z in m.parse_timeinzones(data)["power"].zones] == [0, 1, 2, 10]
 
 
 def test_summary_rows_fill_every_table(tp_fixture, workouts):
@@ -106,11 +119,16 @@ def test_samples_and_minute_rows(tp_fixture):
     assert rows[1]["cadence"] == pytest.approx(90 * 50 / 60)
 
 
-def test_column_layout_streams_are_accepted():
-    data = {"MillisecondOffset": [0, 1000, 61000], "Power": [100, 300, 50], "HeartRate": [0, 140, 150]}
+def test_values_follow_the_channel_order():
+    data = {"WorkoutChannels": {"Channels": ["Power", "Unknown", "HeartRate"], "Data": [
+        {"MillisecondOffset": 0, "Values": [100, 7, 0]},
+        {"MillisecondOffset": 1000, "Values": [300, 7, 140]},
+        {"MillisecondOffset": 61000, "Values": [None, 7, 150]},
+    ]}}  # fmt: skip
     rows = m.minute_rows(m.parse_samples(data))
     assert rows[0]["power"] == 200 and rows[0]["heart_rate"] == 140
-    assert rows[1]["mil_s_offset"] == 60_000
+    assert rows[1]["mil_s_offset"] == 60_000 and rows[1]["power"] is None
+    assert m.parse_samples({"WorkoutChannels": None}) == []
 
 
 def test_hr_meanmaxes_come_from_the_stream_when_tp_has_none(tp_fixture, workouts):
