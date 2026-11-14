@@ -170,8 +170,12 @@ def _read(conn: Connection):
 
 
 def set_refresh_token(engine: Engine, refresh_token: str, *, now: Callable[[], datetime] = utcnow) -> None:
-    """Store a refresh token from a new authorisation (replaces the old one, forgets the access token)."""
-    refresh_token = refresh_token.strip()
+    """Store a refresh token from a new authorisation (replaces the old one, forgets the access token).
+
+    Also accepts a whole OAuth token answer as JSON ({"access_token": ..., "refresh_token": ...}), the
+    form the old Velodrome kept in its .env, and takes the refresh_token from it.
+    """
+    refresh_token = _refresh_from(refresh_token)
     if not refresh_token:
         raise TokenError("empty refresh token")
     with engine.begin() as conn:
@@ -193,3 +197,17 @@ def _oauth_reason(response: httpx.Response) -> str:
         return ""
     code = body.get("error") if isinstance(body, dict) else None
     return f" ({str(code)[:60]})" if code else ""
+
+
+def _refresh_from(value: str) -> str:
+    value = value.strip()
+    if value.startswith("{"):
+        try:
+            body = json.loads(value)
+        except ValueError:
+            raise TokenError("the token looks like JSON but cannot be read") from None
+        inner = body.get("refresh_token") if isinstance(body, dict) else None
+        if not inner:
+            raise TokenError("the JSON has no refresh_token")
+        return str(inner).strip()
+    return value

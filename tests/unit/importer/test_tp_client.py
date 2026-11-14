@@ -140,3 +140,14 @@ def test_token_error_names_the_oauth_reason_only():
     req = httpx.Request("POST", "https://oauth.example/token")
     assert _oauth_reason(httpx.Response(400, json={"error": "invalid_grant", "x": "secret"}, request=req)) == " (invalid_grant)"
     assert _oauth_reason(httpx.Response(400, text="<html>", request=req)) == ""
+
+
+def test_refresh_token_taken_from_an_oauth_json_answer():
+    import pytest
+
+    from velodrome.importer.token import TokenError, _refresh_from
+
+    assert _refresh_from('  {"access_token": "a", "refresh_token": "r1", "expires_in": 3600} ') == "r1"
+    assert _refresh_from(" r2 ") == "r2"
+    with pytest.raises(TokenError):
+        _refresh_from('{"access_token": "a"}')
