@@ -30,7 +30,7 @@
 .PARAMETER Root
   Base folder. Default C:\VelodromeApp.
 .PARAMETER Python
-  Machine-wide Python 3.13. Default: VELODROME_PYTHON, else C:\Program Files\Python313\python.exe.
+  Machine-wide Python 3.13. Default: VELODROME_PYTHON, else C:\VelodromeApp\python313\python.exe.
 #>
 [CmdletBinding()]
 param(
@@ -38,7 +38,7 @@ param(
     [Parameter(Mandatory)][ValidatePattern('^v\d+\.\d+\.\d+([-.][0-9A-Za-z.]+)?$')][string]$Tag,
     [string]$Package,
     [string]$Root = 'C:\VelodromeApp',
-    [string]$Python = $(if ($env:VELODROME_PYTHON) { $env:VELODROME_PYTHON } else { 'C:\Program Files\Python313\python.exe' })
+    [string]$Python = $(if ($env:VELODROME_PYTHON) { $env:VELODROME_PYTHON } else { 'C:\VelodromeApp\python313\python.exe' })
 )
 
 Set-StrictMode -Version Latest

@@ -49,7 +49,7 @@ Then watch it under **Actions** on GitHub. The run takes a few minutes; most of 
 
 1. **Unpack** the release zip into `C:\VelodromeApp\<env>\releases\<tag>\`. If that folder already exists, as in
    a rollback, skip to step 3.
-2. **Install:** a fresh `.venv` with the machine-wide Python 3.13, then `pip install` from the wheels inside
+2. **Install:** a fresh `.venv` with Python 3.13 from `C:\VelodromeApp\python313`, then `pip install` from the wheels inside
    the zip. No internet is needed, and staging and prod get exactly the same files.
 3. **Database check** (`python -m velodrome.db.check`) with that environment's settings file. If it fails,
    stop. The running version keeps running.
@@ -80,6 +80,7 @@ git checkout, or `C:\Velodrome Project`, which is the old system. Deploys never 
 
 ```
 C:\VelodromeApp\
+  python313\                   Python 3.13 used by all releases
   .env.staging, .env.prod      settings (DB_* lines, see .env.example). Not in git.
   scripts\                     deploy.ps1 + deploy.bat, copied there by every deploy
   staging\  and  prod\
@@ -122,8 +123,11 @@ Invoke-RestMethod http://127.0.0.1:8000/api/health            # what the smoke c
 Done once by an administrator, step by step. The exact commands will be added here when the setup is
 done (CI/CD plan, step 4):
 
-1. Install Python 3.13 **for all users** (`C:\Program Files\Python313`). The existing 3.13 is installed for
-   one Windows user only, so a service can't rely on it.
+1. **Python 3.13 for the services** (done 2026-11-14): the official NuGet package of Python 3.13.17,
+   unpacked into `C:\VelodromeApp\python313`. It's used only by the deploy, with no registry, PATH or `py`
+   launcher changes, so the old system's Python is untouched. Signature checked (Python Software Foundation).
+   To update: unpack a newer `python.<version>.nupkg` (its `tools\` folder) into a new folder, point
+   `VELODROME_PYTHON` or the default in deploy.ps1 at it, and redeploy.
 2. Create `C:\VelodromeApp\{staging,prod}\{releases,service,logs}` and `C:\VelodromeApp\scripts`.
 3. Create `.env.staging` and `.env.prod` by hand (secrets never go through git or chat). Version 1 only
    reads data, so staging uses a read-only SQL login to `NewVelodromeDatabase`.
