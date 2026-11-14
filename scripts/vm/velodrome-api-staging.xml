@@ -8,12 +8,15 @@
   <name>Velodrome API (staging)</name>
   <description>Velodrome web app and API (staging), on http://127.0.0.1:8001 only. See docs/deploy.md in the repo.</description>
 
-  <!-- current is a link to the live release; deploy.ps1 switches it. -->
-  <executable>C:\VelodromeApp\staging\current\.venv\Scripts\python.exe</executable>
+  <!-- One Python process (no venv launcher, which WinSW can't stop reliably). current is a link to
+       the live release, switched by deploy.ps1; its libraries are in current\lib. -->
+  <executable>C:\VelodromeApp\python313\python.exe</executable>
   <arguments>-m velodrome.api --port 8001 --no-reload</arguments>
   <workingdirectory>C:\VelodromeApp\staging</workingdirectory>
   <env name="VELODROME_ENV_FILE" value="C:\VelodromeApp\.env.staging"/>
   <env name="WEB_DIST_DIR" value="C:\VelodromeApp\staging\current\web"/>
+  <env name="PYTHONPATH" value="C:\VelodromeApp\staging\current\lib"/>
+  <env name="PYTHONNOUSERSITE" value="1"/>
   <env name="PYTHONUNBUFFERED" value="1"/>
 
   <startmode>Automatic</startmode>

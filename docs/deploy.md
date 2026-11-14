@@ -54,8 +54,8 @@ dependencies for the platform it runs on.
 
 1. **Unpack** the release zip into `C:\VelodromeApp\<env>\releases\<tag>\`. If that folder already exists, as in
    a rollback, skip to step 3.
-2. **Install:** a fresh `.venv` with Python 3.13 from `C:\VelodromeApp\python313`, then `pip install` from the wheels inside
-   the zip. No internet is needed, and staging and prod get exactly the same files.
+2. **Install:** `pip install` from the wheels inside the zip into the release's own `lib\` folder. No
+   internet is needed, and staging and prod get exactly the same files.
 3. **Database check** (`python -m velodrome.db.check`) with that environment's settings file. If it fails,
    stop. The running version keeps running.
 4. **Switch:** stop the service, point `current` at the new release, start the service.
@@ -90,7 +90,7 @@ C:\VelodromeApp\
   scripts\                     deploy.ps1 + deploy.bat, copied there by every deploy
   staging\  and  prod\
     current                    link to the live release (a junction)
-    releases\<tag>\            one folder per release: .venv\, web\, wheels\, release.json
+    releases\<tag>\            one folder per release: lib\, web\, wheels\, scripts\, release.json
     service\                   velodrome-api-<env>.exe (WinSW) + velodrome-api-<env>.xml
     logs\                      service output, rotated at 10 MB, 8 files kept
     deployed.log               one line per deploy: time, tag, result, commit
@@ -98,11 +98,14 @@ C:\VelodromeApp\
 
 | Service | Runs | Definition |
 |---|---|---|
-| `velodrome-api-staging` | `current\.venv\Scripts\python.exe -m velodrome.api --port 8001 --no-reload` | [scripts/vm/velodrome-api-staging.xml](../scripts/vm/velodrome-api-staging.xml) |
+| `velodrome-api-staging` | `python313\python.exe -m velodrome.api --port 8001 --no-reload` with `PYTHONPATH=staging\current\lib` | [scripts/vm/velodrome-api-staging.xml](../scripts/vm/velodrome-api-staging.xml) |
 | `velodrome-api-prod` | the same with `--port 8000` | [scripts/vm/velodrome-api-prod.xml](../scripts/vm/velodrome-api-prod.xml) |
 
-The services set `VELODROME_ENV_FILE` (which settings file to load) and `WEB_DIST_DIR` (the built web app),
-start with Windows, and restart by themselves after a crash. The API listens on `127.0.0.1` only. Apache is
+The services set `PYTHONPATH` (the live release's libraries), `VELODROME_ENV_FILE` (which settings file to
+load) and `WEB_DIST_DIR` (the built web app),
+start with Windows, and restart by themselves after a crash. Python runs as **one process**, with no virtual
+environment: a venv on Windows starts a launcher plus a second Python, and WinSW sometimes fails to stop that
+pair (found in the first rollback test, 2026-11-14). The API listens on `127.0.0.1` only. Apache is
 what serves prod to the internet.
 
 ## Checking on it

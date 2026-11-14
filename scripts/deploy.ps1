@@ -8,8 +8,9 @@
 
   1. Unpack the release zip into C:\VelodromeApp\<env>\releases\<tag>\. If that folder already exists
      (a rollback, or the same tag again), skip to step 3.
-  2. Create .venv there with the machine-wide Python 3.13 and install the package from the wheels
-     in the zip (no internet needed, and staging and prod get exactly the same files).
+  2. Install the package and its libraries from the wheels in the zip into <release>\lib (no
+     internet needed, and staging and prod get exactly the same files). The service runs Python
+     from C:\VelodromeApp\python313 with PYTHONPATH=current\lib: one process, no venv launcher.
   3. Check the database connection with that environment's settings file. On failure stop here;
      the running version is not touched.
   4. Stop the service, point C:\VelodromeApp\<env>\current at the release, start the service.
@@ -30,7 +31,7 @@
 .PARAMETER Root
   Base folder. Default C:\VelodromeApp.
 .PARAMETER Python
-  Python 3.13 used to create each release's .venv. Default: VELODROME_PYTHON, else C:\VelodromeApp\python313\python.exe.
+  Python 3.13 that runs the releases. Default: VELODROME_PYTHON, else C:\VelodromeApp\python313\python.exe.
 #>
 [CmdletBinding()]
 param(
@@ -80,10 +81,23 @@ function Set-CurrentRelease([string]$Folder) {
     New-Item -ItemType Junction -Path $Current -Target $Folder | Out-Null
 }
 
+# Stop the service and wait until it has stopped and the port is free. Windows may report a
+# failed stop while the service is in fact ending, so the result is checked, not the report.
+function Stop-Api {
+    try { Stop-Service -Name $Service -ErrorAction Stop }
+    catch { Step "Stop reported a problem ($($_.Exception.Message)); waiting for the service to stop" }
+    try { (Get-Service -Name $Service).WaitForStatus('Stopped', [TimeSpan]::FromSeconds(30)) }
+    catch { throw "Service $Service did not stop within 30 s." }
+    $deadline = (Get-Date).AddSeconds(15)
+    while (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue) {
+        if ((Get-Date) -gt $deadline) { throw "Port $Port is still in use after the service stopped." }
+        Start-Sleep 1
+    }
+}
+
 # Stop the service, point current at the release, start the service.
 function Switch-Release([string]$Folder) {
-    Stop-Service -Name $Service
-    (Get-Service -Name $Service).WaitForStatus('Stopped', [TimeSpan]::FromSeconds(30))
+    Stop-Api
     Set-CurrentRelease $Folder
     Start-Service -Name $Service
 }
@@ -95,6 +109,7 @@ function Install-Release([string]$Folder) {
     } catch {
         return "switching failed: $($_.Exception.Message)"
     }
+    Step "Smoke checks ($Base)"
     return Test-Release
 }
 
@@ -171,21 +186,24 @@ try {
         $partial = "$Release.partial"
         if (Test-Path $partial) { Remove-Item $partial -Recurse -Force }
         Expand-Archive -Path $Package -DestinationPath $partial
-        Step 'Creating .venv and installing'
-        Invoke-Native 'Creating .venv' { & $Python -m venv (Join-Path $partial '.venv') }
-        $venvPython = Join-Path $partial '.venv\Scripts\python.exe'
+        Step 'Installing into lib'
         $wheels = Join-Path $partial 'wheels'
-        Invoke-Native 'pip install' { & $venvPython -m pip install --no-index --find-links $wheels --disable-pip-version-check --quiet velodrome }
+        $lib = Join-Path $partial 'lib'
+        Invoke-Native 'pip install' { & $Python -m pip install --no-index --find-links $wheels --target $lib --disable-pip-version-check --quiet velodrome }
         # Rename at the end, so a half-finished install never looks like a release.
         Rename-Item $partial $Release
     }
-    $releasePython = Join-Path $Release '.venv\Scripts\python.exe'
+    if (-not (Test-Path (Join-Path $Release 'lib\velodrome'))) {
+        throw "$Release has no lib\velodrome folder (built before 2026-11-14 with a .venv?). Deploy a newer release."
+    }
 
     # 3. Database check before touching the running version.
     Step "Checking the database connection ($EnvFile)"
     $env:VELODROME_ENV_FILE = $EnvFile
+    $env:PYTHONPATH = Join-Path $Release 'lib'
+    $env:PYTHONNOUSERSITE = '1'
     try {
-        Invoke-Native 'Database check' { & $releasePython -m velodrome.db.check }
+        Invoke-Native 'Database check' { & $Python -m velodrome.db.check }
     } catch {
         Write-DeployLog 'failed: database check' $_.Exception.Message
         $logged = $true
