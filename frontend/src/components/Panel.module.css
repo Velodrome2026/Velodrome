@@ -1,0 +1,82 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5) 0;
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.title {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.description {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.body {
+  padding: var(--space-4) var(--space-5) var(--space-5);
+}
+
+.bodyFlush {
+  padding-top: var(--space-3);
+  min-width: 0;
+}
+
+/* A flush body with no header above it needs no top gap. */
+.panel > .bodyFlush:first-child {
+  padding-top: 0;
+}
+
+.footnote {
+  padding: var(--space-2) var(--space-5) var(--space-3);
+  border-top: var(--border-width) solid var(--color-border);
+  color: var(--color-text-subtle);
+  font-size: var(--text-xs);
+}
+
+@media (max-width: 767px) {
+  .header {
+    flex-direction: column;
+    padding: var(--space-4) var(--space-4) 0;
+  }
+
+  .actions {
+    justify-content: flex-start;
+  }
+
+  .body {
+    padding: var(--space-4);
+  }
+
+  .footnote {
+    padding: var(--space-2) var(--space-4) var(--space-3);
+  }
+}

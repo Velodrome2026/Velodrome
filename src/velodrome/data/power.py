@@ -1,0 +1,102 @@
+"""Power-curve rules: which best-power values to trust, and which weight to divide by.
+
+Found in the data (2026-11-10):
+- The highest stored values are impossible (a 3-hour best of 997 W, 1-hour of 1,059 W; the team's
+  99.9th percentiles are 333 W and 374 W). Each duration has a ceiling about 25% above that.
+- 7% of rides hold a value that beats the next shorter duration by more than 2%, which a mean-max
+  curve can't do; mostly at near-identical durations (5 vs 6 min, 10 vs 12 min, 60 vs 90 min).
+  Such a value is dropped.
+- Weight: measured weights (metrics.weight_in_kilograms) exist from 2021 for most riders; every
+  team rider since 2019 has at least a profile weight (cyclists.pcs_weight).
+"""
+
+from __future__ import annotations
+
+from bisect import bisect_left
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from datetime import date
+from typing import Literal
+
+from velodrome.data.rules import BEST_POWER_COLUMNS
+
+DURATIONS: tuple[int, ...] = tuple(seconds for _, seconds in BEST_POWER_COLUMNS)
+
+# Highest believable best power per duration (W), about 25% above the team's 99.9th percentile.
+MAX_BEST_W: dict[int, float] = {
+    5: 2100, 10: 1850, 12: 1750, 20: 1500, 30: 1300, 60: 1050, 120: 800, 300: 670,
+    360: 640, 600: 600, 720: 580, 1200: 560, 1800: 540, 3600: 480, 5400: 460, 10800: 430,
+}
+MAX_RISE = 1.02  # a longer duration may not beat the next shorter one by more than 2%
+
+WEIGHT_RANGE = (45.0, 100.0)
+WEIGHT_WINDOW_DAYS = 60
+
+WeightSource = Literal["measured", "profile"]
+
+
+def clean_curve(values: Mapping[int, float | None]) -> dict[int, float]:
+    """One ride's best power per duration, keeping only believable values.
+
+    Walks from the shortest duration up; a value above its ceiling, or more than 2% above the last
+    kept shorter-duration value, is dropped.
+    """
+    kept: dict[int, float] = {}
+    previous: float | None = None
+    for seconds in DURATIONS:
+        watts = values.get(seconds)
+        if watts is None or watts <= 0 or watts > MAX_BEST_W[seconds]:
+            continue
+        if previous is not None and watts > previous * MAX_RISE:
+            continue
+        kept[seconds] = float(watts)
+        previous = float(watts)
+    return kept
+
+
+@dataclass(frozen=True)
+class Weights:
+    """A rider's measured weights by date, and their profile weight."""
+
+    dates: Sequence[date]  # sorted
+    kilos: Sequence[float]
+    profile: float | None
+
+    def at(self, day: date) -> tuple[float, WeightSource] | None:
+        """The measured weight nearest `day` within 60 days, else the profile weight, else None."""
+        if self.dates:
+            i = bisect_left(self.dates, day)
+            best: tuple[int, float] | None = None
+            for j in (i - 1, i):
+                if 0 <= j < len(self.dates):
+                    gap = abs((self.dates[j] - day).days)
+                    if gap <= WEIGHT_WINDOW_DAYS and (best is None or gap < best[0]):
+                        best = (gap, self.kilos[j])
+            if best is not None:
+                return best[1], "measured"
+        if self.profile is not None:
+            return self.profile, "profile"
+        return None
+
+
+def make_weights(measured: Sequence[tuple[date, float]], profile: float | None) -> Weights:
+    low, high = WEIGHT_RANGE
+    clean = sorted((d, float(kg)) for d, kg in measured if kg is not None and low <= kg <= high)
+    # Several readings on one day: keep their average.
+    by_day: dict[date, list[float]] = {}
+    for d, kg in clean:
+        by_day.setdefault(d, []).append(kg)
+    days = sorted(by_day)
+    good_profile = float(profile) if profile is not None and low <= profile <= high else None
+    return Weights(dates=days, kilos=[sum(by_day[d]) / len(by_day[d]) for d in days], profile=good_profile)
+
+
+def percentile(values: Sequence[float], q: float) -> float:
+    """Linear-interpolation percentile (q in 0–1), as numpy's default."""
+    ordered = sorted(values)
+    if not ordered:
+        raise ValueError("no values")
+    position = (len(ordered) - 1) * q
+    low = int(position)
+    high = min(low + 1, len(ordered) - 1)
+    return ordered[low] + (ordered[high] - ordered[low]) * (position - low)

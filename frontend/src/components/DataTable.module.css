@@ -1,0 +1,140 @@
+.scroller {
+  overflow: auto;
+  min-width: 0;
+}
+
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--text-sm);
+}
+
+.table th,
+.table td {
+  padding: 0 var(--space-3);
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.table th:first-child,
+.table td:first-child {
+  padding-left: var(--space-5);
+}
+
+.table th:last-child,
+.table td:last-child {
+  padding-right: var(--space-5);
+}
+
+.table th[data-numeric],
+.table td[data-numeric] {
+  text-align: right;
+}
+
+/* --- Header: stays visible when the table scrolls --- */
+.table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 36px;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  border-bottom-color: var(--color-border-strong);
+}
+
+.sortButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+th[data-numeric] .sortButton {
+  flex-direction: row-reverse; /* icon on the outside, numbers stay right-aligned */
+}
+
+.sortButton:hover,
+.sortButton[data-active] {
+  color: var(--color-text);
+}
+
+.sortIcon path {
+  fill: currentColor;
+  opacity: 0.25;
+}
+
+.sortIcon[data-state='asc'] .up,
+.sortIcon[data-state='desc'] .down {
+  opacity: 1;
+  fill: var(--color-accent);
+}
+
+/* --- Rows --- */
+.table td {
+  height: 40px;
+  color: var(--color-text);
+}
+
+.table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.table tbody tr:hover td {
+  background: var(--color-surface-sunken);
+}
+
+.missing {
+  color: var(--color-text-subtle);
+}
+
+.table .emptyCell {
+  height: 96px;
+  text-align: center;
+  color: var(--color-text-muted);
+  white-space: normal;
+}
+
+/* A table that fits needs no scroll box of its own, so its header can stick below the page's top
+   bar while the page scrolls (the top bar is sticky from 768px up). */
+.scroller[data-fits] {
+  overflow: visible;
+}
+
+@media (min-width: 768px) {
+  .scroller[data-fits] .table th {
+    top: var(--topbar-height);
+  }
+}
+
+/* A table wider than its container scrolls sideways; soft shadows show there is more. */
+.scroller:not([data-fits]):not([data-contained]) {
+  --scroll-shadow: color-mix(in srgb, var(--color-text) 16%, transparent);
+  background:
+    linear-gradient(to right, var(--color-surface) 40%, transparent) left center / 32px 100% no-repeat local,
+    linear-gradient(to left, var(--color-surface) 40%, transparent) right center / 32px 100% no-repeat local,
+    linear-gradient(to right, var(--scroll-shadow), transparent) left center / 14px 100% no-repeat scroll,
+    linear-gradient(to left, var(--scroll-shadow), transparent) right center / 14px 100% no-repeat scroll;
+}
+
+@media (max-width: 767px) {
+  .table th:first-child,
+  .table td:first-child {
+    padding-left: var(--space-4);
+  }
+
+  .table th:last-child,
+  .table td:last-child {
+    padding-right: var(--space-4);
+  }
+}

@@ -1,0 +1,214 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.identity {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.facts {
+  color: var(--color-text-muted);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.teamName {
+  color: var(--color-text-subtle);
+  font-size: var(--text-sm);
+}
+
+/* A season outside the rider's time with the team: says so before any number is read. */
+.relation {
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid var(--color-info);
+  border-radius: var(--radius-sm);
+  background: var(--color-info-soft);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+}
+
+.rideTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 340px;
+}
+
+.titleText {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+}
+
+.titleText:hover {
+  color: var(--color-accent-text);
+  text-decoration: underline;
+}
+
+.muted {
+  color: var(--color-text-subtle);
+}
+
+.note {
+  color: var(--color-warning);
+}
+
+/* A link that looks like a secondary button (same tokens as Button). */
+.backButton {
+  display: inline-flex;
+  align-items: center;
+  height: var(--control-height-md);
+  padding: 0 var(--space-3);
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+}
+
+.backButton:hover {
+  background: var(--color-surface-sunken);
+}
+
+/* Power curve chart beside its table of bests; stacked on narrower screens. */
+.curveColumns {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+@media (max-width: 1280px) {
+  .curveColumns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.up {
+  color: var(--color-success);
+}
+
+.down {
+  color: var(--color-danger);
+}
+
+/* Training load: numbers, chart, then days per form zone (doubles as the zone legend). */
+.loadBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.zoneList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+
+.zoneList li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+}
+
+.zoneSwatch {
+  width: 14px;
+  height: 14px;
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-xs);
+}
+
+/* Colour key for 0–10 answers (questionnaire, ratings). */
+.scaleKey {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+/* One swatch and its words: never split across lines. */
+.keyItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
+.scaleBar {
+  width: 96px;
+  height: 10px;
+  border-radius: var(--radius-xs);
+  background: linear-gradient(to right, var(--chart-scale-low), var(--chart-scale-mid), var(--chart-scale-high));
+}
+
+.noAnswer {
+  width: 10px;
+  height: 10px;
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface);
+}
+
+/* A chart that needs a minimum width (one column per day): scrolls inside the panel on phones. */
+.wideChart {
+  overflow-x: auto;
+}
+
+.wideChart > * {
+  min-width: 680px;
+}
+
+/* Content above a full-width table inside a flush panel: the panel's usual side padding. */
+.flushPad {
+  padding: var(--space-1) var(--space-5) var(--space-4);
+}
+
+@media (max-width: 767px) {
+  .flushPad {
+    padding: var(--space-1) var(--space-4) var(--space-4);
+  }
+}
+
+/* Severity key: grey mild → red worst, and the one-colour "reported, no score". */
+.severityBar {
+  width: 96px;
+  height: 10px;
+  border-radius: var(--radius-xs);
+  background: linear-gradient(to right, var(--chart-scale-mid), var(--chart-scale-low));
+}
+
+.plainSwatch {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-xs);
+  background: var(--chart-neutral);
+}
+
+/* Long free text in a table cell wraps instead of widening the table. */
+.wrapCell {
+  display: inline-block;
+  min-width: 220px;
+  white-space: normal;
+}

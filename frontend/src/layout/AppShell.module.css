@@ -1,0 +1,234 @@
+.shell {
+  display: grid;
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+/* --- Skip link: first thing a keyboard user reaches --- */
+.skipLink {
+  position: absolute;
+  left: var(--space-2);
+  top: -100px;
+  z-index: var(--z-overlay);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+}
+
+.skipLink:focus {
+  top: var(--space-2);
+}
+
+/* --- Sidebar --- */
+.sidebar {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-nav);
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  padding: var(--space-4) var(--space-3);
+  background: var(--color-surface);
+  border-right: var(--border-width) solid var(--color-border);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--space-10);
+  padding: 0 var(--space-2);
+  margin-bottom: var(--space-5);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.brandName {
+  font-size: var(--text-lg);
+  font-stretch: var(--stretch-condensed);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.01em;
+}
+
+.nav ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.navLink {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: 36px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+.navLink:hover {
+  background: var(--color-surface-sunken);
+  color: var(--color-text);
+}
+
+/* Current page (NavLink sets aria-current="page"): a track line on the left edge. */
+.navLink[aria-current='page'] {
+  color: var(--color-text);
+  font-weight: var(--weight-semibold);
+}
+
+.navLink[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: var(--space-2);
+  bottom: var(--space-2);
+  width: 3px;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+}
+
+.navLink[aria-current='page'] svg {
+  color: var(--color-accent);
+}
+
+.sidebarFooter {
+  margin-top: auto;
+  padding: var(--space-3) var(--space-2) 0;
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+/* --- Main column --- */
+.main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  height: var(--topbar-height);
+  padding: 0 var(--space-8);
+  background: color-mix(in srgb, var(--color-bg) 88%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.backLink {
+  color: var(--color-text-muted);
+  font-size: var(--text-xl);
+  font-stretch: var(--stretch-semicondensed);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+}
+
+.backLink:hover {
+  color: var(--color-accent-text);
+}
+
+.crumbDivider {
+  margin: 0 calc(-1 * var(--space-2));
+  color: var(--color-border-strong);
+  font-size: var(--text-xl);
+}
+
+.title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-xl);
+  font-stretch: var(--stretch-semicondensed);
+  font-weight: var(--weight-semibold);
+}
+
+.content {
+  width: 100%;
+  max-width: var(--content-max-width);
+  padding: var(--space-7) var(--space-8) var(--space-12);
+}
+
+.content:focus {
+  outline: none;
+}
+
+/* --- Narrow screens (below --breakpoint-narrow, 768px): navigation moves to a top bar --- */
+@media (max-width: 767px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr; /* nav bar takes only its own height */
+  }
+
+  .sidebar {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-2);
+    height: auto;
+    padding: var(--space-2) var(--space-4);
+    border-right: none;
+    border-bottom: var(--border-width) solid var(--color-border);
+  }
+
+  .brand {
+    margin-bottom: 0;
+    padding: 0;
+  }
+
+  .brandName,
+  .sidebarFooter {
+    display: none;
+  }
+
+  .nav {
+    flex: 1;
+    min-width: 0; /* lets the nav scroll sideways instead of widening the page */
+    overflow-x: auto;
+  }
+
+  .nav ul {
+    flex-direction: row;
+  }
+
+  .navLink {
+    gap: var(--space-2);
+    padding: 0 var(--space-2);
+    white-space: nowrap;
+  }
+
+  /* The track line moves to the bottom edge in the horizontal bar. */
+  .navLink[aria-current='page']::before {
+    top: auto;
+    bottom: 0;
+    left: var(--space-2);
+    right: var(--space-2);
+    width: auto;
+    height: 3px;
+  }
+
+  .topbar {
+    position: static;
+    padding: 0 var(--space-4);
+    backdrop-filter: none;
+  }
+
+  .content {
+    padding: var(--space-4) var(--space-4) var(--space-10);
+  }
+}

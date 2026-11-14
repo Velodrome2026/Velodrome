@@ -20,7 +20,8 @@ that talks to TrainingPeaks.
 
 ## Repo layout
 ```
-src/velodrome/      the Python package (today: db/)
+src/velodrome/      the Python package (today: db/, api/)
+frontend/           React + TypeScript web app (Vite); /api proxied to localhost:8000
 scripts/            PowerShell helper scripts
 tests/              unit/ and integration/
 docs/               guides and reference, see "Read when relevant"
@@ -31,7 +32,7 @@ pyproject.toml      package and pytest config
 .env.example        every setting, with comments (copy to .env)
 ```
 
-Planned, not created yet: `src/velodrome/importer/`, `src/velodrome/api/`, `frontend/`, `migrations/`
+Planned, not created yet: `src/velodrome/importer/`, `migrations/`
 (Alembic), `tests/fixtures/` (recorded TP JSON responses).
 
 ## Configuration
@@ -67,6 +68,10 @@ pip install -e ".[dev]"               # after creating and activating .venv (py 
 pytest                                # unit tests
 pytest -m integration                 # needs a configured database
 python -m velodrome.db.check          # connection check
+python -m velodrome.db.inventory      # read-only data report -> docs/data-inventory.md
+python -m velodrome.data.match_names  # suggest rider ids for team-form names (then review, docs/rider-names.md)
+python -m velodrome.api               # API on localhost:8000 (docs at /docs)
+cd frontend; npm install; npm run dev # web app on localhost:5173 (npm run check = types + lint, npm test)
 ```
 
 ## Read when relevant
@@ -75,4 +80,9 @@ python -m velodrome.db.check          # connection check
 - [docs/database.md](docs/database.md): tables, team ids, known problems. Read before models or migrations.
 - [docs/tp-import.md](docs/tp-import.md): import goals and design, TP endpoints and token, rider selection
   rules, roster. Read before touching the importer.
+- [docs/velodrome-2.0-framework.md](docs/velodrome-2.0-framework.md): system design (components, data model, AI). Read before designing a feature.
+- [docs/data-inventory.md](docs/data-inventory.md): what data exists per table, year and column. Generated; re-run after data changes.
+- [docs/design-system.md](docs/design-system.md): UI tokens, rules and layout. Read before frontend work.
+- [docs/rider-names.md](docs/rider-names.md): how team-form names and duplicate rider ids are matched and reviewed.
+- [.claude/skills/velodrome-data/](.claude/skills/velodrome-data/SKILL.md): what the data means, who counts as a team rider, cleaning rules, T-SQL gotchas. Read before writing SQL or API endpoints.
 - [docs/legacy-review/](docs/legacy-review/): review of the old system. Background only.
