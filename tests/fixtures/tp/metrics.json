@@ -1,0 +1,13 @@
+[
+  {"Id": 1, "AthleteId": 900001, "DateTime": "2026-10-05T06:30:00", "UploadClient": "WHOOP",
+   "TimeZoneId": "Europe/Berlin",
+   "Details": [
+     {"Type": "HRV", "Value": 128.0}, {"Type": "Pulse", "Value": 44},
+     {"Type": "SleepHours", "Value": 7.6}, {"Type": "TimeInDeepSleep", "Value": 1.4},
+     {"Type": "WeightInKilograms", "Value": 66.8}, {"Type": "PercentFat", "Value": 7.9},
+     {"Type": "SomethingNew", "Value": 3}
+   ]},
+  {"Id": 2, "AthleteId": 900001, "DateTime": "2026-10-06T06:40:00",
+   "Details": [{"Type": "Pulse", "Value": 46}, {"Type": "Mood", "Value": "Good"}]},
+  {"Id": 3, "AthleteId": 900001, "DateTime": "2026-10-07T06:40:00", "Details": []}
+]

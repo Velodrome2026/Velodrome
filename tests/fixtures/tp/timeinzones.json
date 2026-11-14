@@ -1,0 +1,19 @@
+{
+  "TimeInZones": [
+    {"Type": "power", "Maximum": 1200.0, "Resting": 0.0, "Threshold": 315.0, "Zones": [
+      {"Minimum": 0, "Maximum": 173, "Seconds": 3600},
+      {"Minimum": 174, "Maximum": 236, "Seconds": 4200},
+      {"Minimum": 237, "Maximum": 283, "Seconds": 2100},
+      {"Minimum": 284, "Maximum": 330, "Seconds": 1200},
+      {"Minimum": 331, "Maximum": 378, "Seconds": 400},
+      {"Minimum": 379, "Maximum": 2000, "Seconds": 200}
+    ]},
+    {"Type": "heartrate", "Maximum": 192, "Resting": 44, "Threshold": 172, "Zones": [
+      {"Minimum": 0, "Maximum": 120, "Seconds": 2500},
+      {"Minimum": 121, "Maximum": 140, "Seconds": 6000},
+      {"Minimum": 141, "Maximum": 155, "Seconds": 2400},
+      {"Minimum": 156, "Maximum": 168, "Seconds": 700},
+      {"Minimum": 169, "Maximum": 220, "Seconds": 100}
+    ]}
+  ]
+}
