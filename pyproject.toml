@@ -27,6 +27,8 @@ packages = ["src/velodrome"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Plain `pytest` runs unit tests only; `pytest -m integration` overrides this (the last -m wins).
+addopts = "-m 'not integration'"
 markers = [
     "integration: needs a configured database (skipped when none is configured)",
 ]

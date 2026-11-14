@@ -36,6 +36,8 @@ param(
 $ErrorActionPreference = "Stop"
 # PowerShell 5.1 pipes text to native programs as ASCII by default.
 $OutputEncoding = New-Object System.Text.UTF8Encoding $false
+# Some hosts (PowerShell 5.1) also send a BOM taken from the console input encoding; sqlcmd rejects it.
+try { [Console]::InputEncoding = New-Object System.Text.UTF8Encoding $false } catch { }
 
 $RequiredFreeGB = 6
 $RepoRoot = Split-Path -Parent $PSScriptRoot
@@ -176,11 +178,20 @@ if ($dataIndex -eq 0 -or -not $logLogicalName) { Fail "Could not read data/log f
 
 $db = Quote-Ident $DbName
 Write-Host "`nRestoring..."
+# If the RESTORE fails, the CATCH puts the existing database back to MULTI_USER
+# instead of leaving it locked in SINGLE_USER.
 $restoreSql = @"
 IF DB_ID($(Quote-Str $DbName)) IS NOT NULL
     ALTER DATABASE $db SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
-RESTORE DATABASE $db FROM DISK = $(Quote-Str $bakInContainer)
-WITH $($moves -join ", "), REPLACE, STATS = 10;
+BEGIN TRY
+    RESTORE DATABASE $db FROM DISK = $(Quote-Str $bakInContainer)
+    WITH $($moves -join ", "), REPLACE, STATS = 10;
+END TRY
+BEGIN CATCH
+    IF DB_ID($(Quote-Str $DbName)) IS NOT NULL AND DATABASEPROPERTYEX($(Quote-Str $DbName), 'UserAccess') = 'SINGLE_USER'
+        ALTER DATABASE $db SET MULTI_USER;
+    THROW;
+END CATCH;
 ALTER DATABASE $db SET MULTI_USER;
 "@
 Invoke-Sql $restoreSql | ForEach-Object { Write-Host "  $_" }

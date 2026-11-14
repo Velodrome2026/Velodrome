@@ -1,4 +1,5 @@
 import pytest
+from sqlalchemy import create_engine
 
 from velodrome.db.config import DEFAULT_DRIVER, ConfigError, DbConfig
 
@@ -104,7 +105,10 @@ def test_url_query_sql_auth():
 
 def test_url_query_windows_auth():
     url = DbConfig.from_env(WINDOWS_ENV).url()
-    assert url.query["Trusted_Connection"] == "yes"
+    assert url.username is None
+    # SQLAlchemy's pyodbc dialect adds Trusted_Connection itself; it must appear exactly once.
+    connect_str = create_engine(url).dialect.create_connect_args(url)[0][0]
+    assert connect_str.lower().count("trusted_connection") == 1
 
 
 def test_trust_cert_off():
