@@ -19,6 +19,10 @@
   <env name="PYTHONNOUSERSITE" value="1"/>
   <env name="PYTHONUNBUFFERED" value="1"/>
 
+  <!-- Look for child processes before stopping Python. The default (parent first) makes WinSW 2.12 ask the
+       already-ended process for its children, and it then reports a failed stop. -->
+  <stopparentprocessfirst>false</stopparentprocessfirst>
+
   <startmode>Automatic</startmode>
   <delayedAutoStart/>
   <!-- Restart after a crash: 10 s, then 30 s, then every 60 s. The count resets after an hour. -->

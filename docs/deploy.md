@@ -10,7 +10,8 @@ Velodrome runs on the university VM (`ISE-NODEJS-W15`) in two copies:
 Both copies run the same code from the same release package. Each has its own Windows service,
 folder and settings file.
 
-> **Status (2026-11-14):** VM set up and the Release workflow written; the first release to staging is next.
+> **Status (2026-11-14):** working for staging (tested: releases rc.4 and rc.5, 12 manual switches of 7 s each,
+> and a broken release rolled back by itself). Prod runs once a tag is on `main`; the public site switch (Apache) comes after.
 
 ## How a release works
 
@@ -105,7 +106,9 @@ The services set `PYTHONPATH` (the live release's libraries), `VELODROME_ENV_FIL
 load) and `WEB_DIST_DIR` (the built web app),
 start with Windows, and restart by themselves after a crash. Python runs as **one process**, with no virtual
 environment: a venv on Windows starts a launcher plus a second Python, and WinSW sometimes fails to stop that
-pair (found in the first rollback test, 2026-11-14). The API listens on `127.0.0.1` only. Apache is
+pair (found in the first rollback test, 2026-11-14). WinSW is also set to look for child processes *before* stopping Python
+(`stopparentprocessfirst=false`); with the default order WinSW 2.12 sometimes reported a failed stop. `deploy.ps1`
+waits for the service to stop and its port to be free either way. The API listens on `127.0.0.1` only. Apache is
 what serves prod to the internet.
 
 ## Checking on it
