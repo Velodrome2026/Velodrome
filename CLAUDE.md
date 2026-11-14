@@ -81,6 +81,7 @@ cd frontend; npm install; npm run dev # web app on localhost:5173 (npm run check
 - [docs/setup/local-db.md](docs/setup/local-db.md): set up the local database, everyday use, problems.
 - [docs/operations/dev-backup.md](docs/operations/dev-backup.md): refreshing the team dev backup (maintainer only).
 - [docs/operations/deploy.md](docs/operations/deploy.md): releases, rollback, the VM layout and services.
+- [docs/operations/public-site.md](docs/operations/public-site.md): Apache in front of prod, the admin login, the HTTPS certificate.
 - [docs/operations/vm-ssh.md](docs/operations/vm-ssh.md): connect to the VM over SSH (needs VPN; key login only, one key per person).
 - [docs/data/database.md](docs/data/database.md): tables, team ids, known problems. Read before models or migrations.
 - [docs/data/tp-import.md](docs/data/tp-import.md): import goals and design, TP endpoints and token, rider selection

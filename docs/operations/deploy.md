@@ -4,14 +4,15 @@ Velodrome runs on the university VM (`ISE-NODEJS-W15`) in two copies:
 
 | | Address | Port | Who can open it |
 |---|---|---|---|
-| **prod** | https://velodrome.cs.bgu.ac.il (through Apache, behind the admin password) | 8000 | Anyone with the admin password |
+| **prod** | https://velodrome.cs.bgu.ac.il (through Apache, behind the admin password; see [public-site.md](public-site.md)) | 8000 | Anyone with the admin password |
 | **staging** | http://127.0.0.1:8001 | 8001 | Only from a browser **on the VM** (Remote Desktop) |
 
 Both copies run the same code from the same release package. Each has its own Windows service,
 folder and settings file.
 
 > **Status (2026-11-14):** working for staging (tested: releases rc.4 and rc.5, 12 manual switches of 7 s each,
-> and a broken release rolled back by itself). Prod runs once a tag is on `main`; the public site switch (Apache) comes after.
+> and a broken release rolled back by itself). Apache already sends the public site to prod, behind the login
+> ([public-site.md](public-site.md)). Prod starts with the first tag on `main`; until then the site shows a maintenance page.
 
 ## How a release works
 
