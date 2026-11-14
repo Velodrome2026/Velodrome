@@ -12,7 +12,7 @@ Start with the task you have. Each guide says at the top who it's for and when t
 | Write SQL, a model, a migration or an API endpoint | [data/database.md](data/database.md), then the [velodrome-data skill](../.claude/skills/velodrome-data/SKILL.md) |
 | Know what data exists per table, year and column | [data/data-inventory.md](data/data-inventory.md) (generated) |
 | Link team-form names (`gs_*` tables) to riders | [data/rider-names.md](data/rider-names.md) |
-| Work on the TrainingPeaks import | [data/tp-import.md](data/tp-import.md) |
+| Work on the TrainingPeaks import | [data/tp-import.md](data/tp-import.md) (quick reference), then [data/tp-ingestion-spec.md](data/tp-ingestion-spec.md) (full design: roster, backfill, nightly job, rollout) |
 | Release a version to prod, roll back, or check the VM services | [operations/deploy.md](operations/deploy.md) |
 | Understand what's on the VM and why (e.g. `C:\Velodrome` vs `C:\VelodromeApp`) | [operations/vm-overview.md](operations/vm-overview.md) |
 | Manage the public site: login, HTTPS certificate, Apache | [operations/public-site.md](operations/public-site.md) |
