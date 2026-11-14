@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    name: Unit tests (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - run: pytest -m "not integration" -v
+
+  integration:
+    # Service containers only run on Linux runners.
+    name: Integration tests (SQL Server 2022)
+    runs-on: ubuntu-latest
+    services:
+      mssql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_PID: Express
+          # Throwaway container that only lives for this job.
+          MSSQL_SA_PASSWORD: CiOnly-Passw0rd!
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P $MSSQL_SA_PASSWORD -C -Q 'SELECT 1' -b"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 12
+          --health-start-period 20s
+    env:
+      DB_HOST: localhost
+      DB_PORT: "1433"
+      DB_NAME: velodrome_ci
+      DB_AUTH: sql
+      DB_USER: sa
+      DB_PASSWORD: CiOnly-Passw0rd!
+      DB_TRUST_CERT: "yes"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install ODBC Driver 18
+        run: |
+          if odbcinst -q -d -n "ODBC Driver 18 for SQL Server" >/dev/null 2>&1; then
+            echo "ODBC Driver 18 already installed"
+          else
+            curl -sSL -O "https://packages.microsoft.com/config/ubuntu/$(lsb_release -rs)/packages-microsoft-prod.deb"
+            sudo dpkg -i packages-microsoft-prod.deb
+            sudo apt-get update
+            sudo ACCEPT_EULA=Y apt-get install -y msodbcsql18 unixodbc
+          fi
+      - run: pip install -e ".[dev]"
+      - name: Create empty database
+        run: |
+          python - <<'EOF'
+          import os
+          import pyodbc
+          conn = pyodbc.connect(
+              "DRIVER={ODBC Driver 18 for SQL Server};SERVER=localhost,1433;UID=sa;"
+              f"PWD={os.environ['DB_PASSWORD']};Encrypt=yes;TrustServerCertificate=yes",
+              autocommit=True,
+          )
+          conn.execute(f"CREATE DATABASE [{os.environ['DB_NAME']}]")
+          EOF
+      - name: Integration tests
+        run: pytest -m integration -v
+      - name: Connection check
+        run: python -m velodrome.db.check

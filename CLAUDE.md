@@ -1,0 +1,78 @@
+# Velodrome – project context for Claude Code
+
+## Background
+Velodrome is an analytics web app for the NSN cycling team (formerly Israel–Premier Tech). It brings
+together training data from TrainingPeaks (TP), team forms from Google Sheets, and race/roster data.
+
+This repo is a **new project**. The old Velodrome (velodrome-master on the VM) is not in use.
+**The only thing kept from the old system is the database** `NewVelodromeDatabase`
+(SQL Server Express on the VM `ISE-NODEJS-W15\SQLEXPRESS`), with its existing tables and data.
+
+The team works on Windows laptops. One Windows VM hosts the production database and is the only place
+that talks to TrainingPeaks.
+
+## Tech stack
+- Python 3.13 everywhere (laptops and the VM). Package `velodrome` under `src/velodrome/`.
+- SQL Server: 2019 Express on the VM, 2022 Express in Docker locally.
+- DB access: SQLAlchemy 2.x + pyodbc + ODBC Driver 18 (`Encrypt=yes`, `TrustServerCertificate=yes`),
+  `pool_pre_ping=True`, `fast_executemany=True`.
+- Schema changes: Alembic. Tests: pytest. CI: GitHub Actions.
+
+## Repo layout
+```
+src/velodrome/      the Python package (today: db/)
+scripts/            PowerShell helper scripts
+tests/              unit/ and integration/
+docs/               guides and reference, see "Read when relevant"
+backups/            local .bak files (git-ignored, never commit)
+.github/workflows/  CI
+docker-compose.yml  local SQL Server 2022 Express
+pyproject.toml      package and pytest config
+.env.example        every setting, with comments (copy to .env)
+```
+
+Planned, not created yet: `src/velodrome/importer/`, `src/velodrome/api/`, `frontend/`, `migrations/`
+(Alembic), `tests/fixtures/` (recorded TP JSON responses).
+
+## Configuration
+Settings come only from environment variables, loaded from `.env` with python-dotenv. `.env.example`
+lists every variable with comments. `.env` is never committed; `.env.example` is. On the VM the files are
+`.env.prod` and `.env.staging`.
+
+## Rules (do not change without asking)
+- **No secrets and no `.bak` files in git.** Backups contain sensitive rider data and live in team storage only.
+- **Schema changes only via Alembic migrations** (baseline = today's schema). Never edit the schema by hand.
+- **Existing table and column names stay as in the DB.** Python names in models may be cleaner.
+- **Live TP calls only on the VM.** The TP refresh token rotates on every refresh; using it from a
+  laptop breaks the VM's import. On laptops, test with recorded TP JSON responses (`tests/fixtures`).
+- **Git:** one branch per task, `<name>/<task>` → PR → CI green → 1 review → merge. Never push to `main`.
+- **Python 3.13** everywhere.
+
+## Conventions
+- Commands in docs and scripts are Windows PowerShell (Mac notes where relevant).
+- Tests with pytest. Integration tests skip when no database is configured.
+- Keep this file short and general. Put feature detail in `docs/`.
+- Communicate with Hillel in Hebrew unless he writes in English.
+
+## Environments
+- **Local development:** every team member runs SQL Server 2022 in Docker (`MSSQL_PID=Express`), restored
+  from a COPY_ONLY `.bak` of the VM database kept in team storage. Fallback without Docker: a dev DB on
+  the VM over VPN.
+- **Deploy:** GitHub → VM. VM folder `C:\Velodrome`, read-only deploy key, `.env.prod` / `.env.staging`
+  (staging DB `NewVelodromeDatabase_staging`), `deploy.bat <staging|prod> <tag>`. Staging first.
+
+## Common commands (Windows PowerShell)
+```powershell
+pip install -e ".[dev]"               # after creating and activating .venv (py -3.13 -m venv .venv)
+pytest                                # unit tests
+pytest -m integration                 # needs a configured database
+python -m velodrome.db.check          # connection check
+```
+
+## Read when relevant
+- [docs/setup-local-db.md](docs/setup-local-db.md): set up the local database, everyday use, problems.
+- [docs/dev-backup.md](docs/dev-backup.md): refreshing the team dev backup (maintainer only).
+- [docs/database.md](docs/database.md): tables, team ids, known problems. Read before models or migrations.
+- [docs/tp-import.md](docs/tp-import.md): import goals and design, TP endpoints and token, rider selection
+  rules, roster. Read before touching the importer.
+- [docs/legacy-review/](docs/legacy-review/): review of the old system. Background only.

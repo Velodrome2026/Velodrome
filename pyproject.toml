@@ -1,0 +1,31 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "velodrome"
+version = "0.1.0"
+description = "Analytics for the NSN cycling team: TrainingPeaks import and team data."
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "sqlalchemy>=2.0,<3",
+    "pyodbc>=5",
+    "python-dotenv>=1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/velodrome"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Plain `pytest` runs unit tests only; `pytest -m integration` overrides this (the last -m wins).
+addopts = "-m 'not integration'"
+markers = [
+    "integration: needs a configured database (skipped when none is configured)",
+]
