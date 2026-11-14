@@ -69,13 +69,17 @@ The mapping for seasons Hillel's notes don't cover (dev 2024) comes from `roster
 coach account's athletes matched to the public rosters below and to `cyclists`, reviewed by hand
 ([../operations/importer.md](../operations/importer.md#roster-check-input-for-the-roster-migration)).
 
-The roster migration (to do, needs the mapping):
-1. Adds missing riders to `cyclists` with their `tp_id`.
-2. Adds `cyclists_teams` rows: dev 2024, both teams 2025 and 2026, with **real start and stop dates**
-   for mid-season moves (not whole years). It replaces the 51 test rows on the VM (team 2523,
-   2025–2026).
-3. A rider on both teams in one season (promoted mid-season, or a stagiaire) gets one row per team.
-   The importer works per rider, so the rider's data is fetched once.
+**Done so far: migration `0004_roster_dev_2024_2026`**, only the rows that are certain: riders on a public
+roster *and* on the TP coach account (roster check of 2026-11-14). Dev 2024 and 2025 on 8003, dev 2026 on
+8002 (Tene and Kretschy until their moves up), Williams' missing main-team 2026 row; 11 new riders
+added to `cyclists` with their `tp_id`. Whole seasons, except the documented 2026 moves. The main
+team's existing 2025–2026 rows on 2523 (every rider with a `tp_id`) are kept: they are real, not test
+data.
+
+Still open, each a later migration once the team confirms: which "Peretz" athlete(s), Gilmore on the
+dev team in 2024, the rest of the dev 2026 squad, real dates for other mid-season moves, and whether the
+2026 main-team rows should move from 2523 to 8001. A rider on both teams in one season gets one row per
+team; the importer works per rider, so their data is fetched once.
 
 ### Public rosters (cross-check, names only)
 
