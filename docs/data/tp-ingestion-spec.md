@@ -4,7 +4,8 @@ For whoever builds the importer (`src/velodrome/importer/`), the roster migratio
 Read [tp-import.md](tp-import.md) (quick reference) and [database.md](database.md) first. This page is
 the full design: what gets loaded, in what order, how it's kept safe, and how it's rolled out.
 
-Status: draft for review (issue #12). Nothing here runs yet.
+Status (issue #12): built in `src/velodrome/importer/`, tested on synthetic responses. Not running yet:
+waiting for the roster migration and the pilot on the VM (section 10).
 
 ## 1. Goal
 
@@ -136,11 +137,13 @@ TP API ─► raw store ─► loader ─► DB tables
 ```
 
 **Raw store first.** Every response is saved before it's loaded:
-- `tp_raw`: endpoint, athlete `tp_id`, workout `tp_id`, date range, fetched at, HTTP status, SHA-256,
-  and the JSON for small responses (lists, mean-maxes, zones, metrics).
-- `/details` responses are large: saved as gzip files under
-  `<TP_RAW_DIR>\<tp_id>\<yyyy-mm>\<workout_tp_id>.json.gz` (`TP_RAW_DIR` in `.env.importer`, e.g.
-  `C:\VelodromeApp\data\tp_raw`). Never in git; covered by the VM backup.
+- **Bodies on disk**, all of them, as gzip files under `TP_RAW_DIR` (VM:
+  `C:\VelodromeApp\importer\raw`): `<tp_id>\<yyyy-mm>\workouts_<from>_<to>.json.gz`,
+  `metrics_<from>_<to>.json.gz` and `<workout_tp_id>.<details|meanmaxes|timeinzones>.json.gz`.
+  Not in the database: SQL Server Express caps a database at 10 GB, and the 1-second streams alone
+  would take a large share (estimate 10–20 GB on disk; measure it in the pilot). Never in git.
+- **`tp_raw`** is the log: one row per response with endpoint, athlete `tp_id`, workout `tp_id`, date
+  range, fetched at, HTTP status, size, SHA-256 and the file path.
 - If the loader has a bug, we fix it and **re-load from the raw store** without calling TP again
   (`python -m velodrome.importer reload ...`).
 
@@ -169,7 +172,7 @@ rules that are already fixed:
 | `workouts.workout_datetime` | Start time as TP gives it (rider's local time); the rule is written in the code |
 | `workouts.tss_actual`, `[IF]`, `elevation_gain` (m), `energy` (kJ), `workout_title`, `tss_calculation_method` | From TP, unchanged |
 | Best efforts `_5S` … `_3H` | From `/meanmaxes` |
-| `_KG` columns (W/kg) | Weight from that day's `metrics`, else the latest earlier weight, else NULL. Never the PCS weight |
+| W/kg | Not stored: `workouts_powers` has no W/kg columns (the `_KG` columns are in `normalized_workouts_powers`, which isn't maintained). The app computes W/kg from `metrics` weight when it needs it |
 | Time in zones | From `/timeinzones`: 6 power, 5 heart-rate, 7 speed zones |
 | `workout_details` | 1-minute buckets of **elapsed** time (`mil_s_offset` in steps of 60,000 ms), averaged from the 1-second stream over **present samples only**. HR 0 = missing; GPS missing is NULL, never 0,0. (The old importer counted missing as 0, which pulled routes to 0,0 and averages down) |
 | `workouts_hrs` | If `/meanmaxes` has no heart rate but the stream does, compute it from the stream (2023–2024 rides have no HR summaries today) |
@@ -189,7 +192,8 @@ Missing is NULL, never 0.
 ## 8. The backfill job (loading the missing seasons)
 
 ```powershell
-python -m velodrome.importer backfill --from 2024-01-01 [--rider <cyclist_id>] [--month 2025-03] [--dry-run]
+python -m velodrome.importer backfill [--from 2024-01-01] [--rider <cyclist_id>] [--month 2025-03]
+    [--until 06:30] [--refetch] [--retry-blocked] [--dry-run]
 ```
 
 **Step 1: plan the work.** From the roster, work out each rider's window (section 5) and cut it into
@@ -216,8 +220,11 @@ before it: **2026 → 2025 → 2024**. The most recent data, the most useful to 
 - **Resumable:** the next run picks up `pending` and `failed` chunks. A crash, a reboot or stopping in
   the morning loses nothing.
 - **Idempotent:** a rerun updates rows, never duplicates them.
-- `--dry-run` plans the chunks and does the gap check (list calls only, no downloads, no writes to the
-  ride tables).
+- `--dry-run` shows the plan (riders, chunks per year, riders without a `tp_id`, chunks already done):
+  no TP calls and no writes, so it also works on a laptop.
+- `--until 06:30` stops taking new chunks at that time (the night window); `--refetch` loads rides
+  again even if they're in the DB; `--retry-blocked` tries riders TP refused before.
+- Only one importer run at a time (DB lock `velodrome_importer_job`); a second one exits with code 3.
 
 **Step 4: how long it takes.** About 25 rides per rider-month and 3 calls per ride: roughly 100–150k
 calls, **30–40 hours** at 1 call per second. It runs in night windows (e.g. 22:00–06:00), so about
@@ -231,8 +238,8 @@ python -m velodrome.importer daily
 
 - Every rider on the roster today: the **last 3 days** of workouts and metrics (catches late uploads
   and edits). Same chunk flow as the backfill.
-- Runs from Windows Task Scheduler on the VM at night, before the backfill window, so the two don't
-  overlap (and the token lock guards them if they do).
+- Runs from Windows Task Scheduler on the VM at 01:30, before the backfill (02:00–06:30). If the two
+  ever overlap, the second exits (one run at a time) and runs the next night.
 - Writes an `import_runs` row and exits non-zero on failure.
 
 ## 10. Rollout: when the jobs start
@@ -242,12 +249,13 @@ the scheduled tasks start **disabled** until we switch them on.
 
 | Step | What | Starts any job? |
 |---|---|---|
-| PR A | This spec | No |
-| PR B | Alembic set-up, baseline, roster migration, importer tables | No |
-| PR C | Importer code, tests on recorded responses | No |
+| PR (#12) | This spec, Alembic set-up, importer tables, team rows, importer code and tests, VM scripts | No |
+| Roster PR | Roster migration from the team's rider mapping | No |
 | Pilot | `-rc` tag → staging. Run by hand: 1 rider × 1 month, against a **VM dev copy** of the DB (`NewVelodromeDatabase_dev`, restored from the COPY_ONLY backup). Check against the TP web site. Record the responses as test fixtures | Pilot only |
 | Release | Version tag on `main` → prod. Migrations run with an admin login | No |
-| Switch on | Enable the backfill and nightly scheduled tasks | **Yes** |
+| Switch on | `scripts\vm\register-importer-tasks.ps1 -Enable` (the tasks are created disabled) | **Yes** |
+
+Step by step, with commands: [operations/importer.md](../operations/importer.md).
 
 Why a dev copy for the pilot: staging and prod use the same database today, so a staging run would
 write to the real data.
@@ -269,10 +277,14 @@ settings live in `C:\VelodromeApp\.env.importer` (not in git), readable by the j
 
 ## 12. Operations
 
-- **Logs:** `C:\VelodromeApp\importer\logs\` plus `import_runs` / `import_errors`.
-- **Rerun one chunk:** `backfill --rider <id> --month <yyyy-mm>`.
+The runbook is [operations/importer.md](../operations/importer.md). In short:
+
+- **Logs:** `C:\VelodromeApp\importer\logs\` plus `import_runs` / `import_errors`;
+  `python -m velodrome.importer status` shows both.
+- **Rerun one chunk:** `backfill --rider <id> --month <yyyy-mm> --refetch`.
+- **Reload after a loader fix:** `reload --rider <id> --month <yyyy-mm>` (from the raw store, no TP).
 - **Refresh token lost:** stop the scheduled tasks, re-authorise on the VM, store the new token with
-  `python -m velodrome.importer set-token`, start the tasks again. Never do this from a laptop.
+  `python -m velodrome.importer set-token` (hidden prompt), start the tasks again. Never from a laptop.
 - **New signing:** a roster migration row with the rider's `tp_id` and start date. The next nightly run
   picks them up; a backfill run fills their earlier weeks on the team.
 - **Rider leaves:** set `stop_date` in a migration. Their data after the window plus 7 days is not

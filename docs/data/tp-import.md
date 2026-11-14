@@ -14,7 +14,7 @@ The TP refresh token rotates on every refresh; using it from a laptop breaks the
 On laptops, test with recorded TP JSON responses (`tests/fixtures`).
 
 ## Import design
-- download → raw store (`tp_raw` + compressed `/details` files) → loader
+- download → raw store (every response as a gzip file under `TP_RAW_DIR`, logged in `tp_raw`) → loader
   (insert-or-update on `workout_tp_id`, one transaction per ride) → run log
   (`import_runs`, `import_chunks`, `import_errors`).
 - Token keeper saves the rotated refresh token in `tp_auth`, with a lock so daily job and backfill
