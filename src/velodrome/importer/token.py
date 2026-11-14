@@ -122,8 +122,8 @@ class TokenKeeper:
             )
         if response.status_code != 200:
             raise TokenError(
-                f"Token refresh failed: HTTP {response.status_code}. The refresh token may be used up or "
-                "revoked; re-authorise and run set-token (docs/data/tp-ingestion-spec.md, section 12)."
+                f"Token refresh failed: HTTP {response.status_code}{_oauth_reason(response)}. The refresh token "
+                "may be used up or revoked; re-authorise and run set-token (docs/data/tp-ingestion-spec.md, section 12)."
             )
         try:
             body = response.json()
@@ -183,3 +183,13 @@ def set_refresh_token(engine: Engine, refresh_token: str, *, now: Callable[[], d
             ),
             {"rt": refresh_token, "now": now()},
         )
+
+
+def _oauth_reason(response: httpx.Response) -> str:
+    """The OAuth error code TP returned (e.g. invalid_grant), never the request or any token."""
+    try:
+        body = response.json()
+    except ValueError:
+        return ""
+    code = body.get("error") if isinstance(body, dict) else None
+    return f" ({str(code)[:60]})" if code else ""

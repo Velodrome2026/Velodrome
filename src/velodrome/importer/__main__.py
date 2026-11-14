@@ -29,8 +29,8 @@ from velodrome.db import ConfigError, get_engine
 from velodrome.importer import jobs, runlog
 from velodrome.importer.config import ImporterConfig
 from velodrome.importer.raw_store import RawStore
-from velodrome.importer.token import TokenKeeper, set_refresh_token
-from velodrome.importer.tp_client import TpClient
+from velodrome.importer.token import TokenError, TokenKeeper, set_refresh_token
+from velodrome.importer.tp_client import TpClient, TpError
 
 log = logging.getLogger("velodrome.importer")
 
@@ -111,7 +111,11 @@ def _run(args, config: ImporterConfig, engine, arg_text: str) -> int:
                          token_url=config.token_url, rescue_dir=raw_dir)  # fmt: skip
     with TpClient(config.api_base, keeper, request_interval=config.request_interval, max_retries=config.max_retries) as client:
         if args.cmd == "roster-check":
-            return _roster_check(engine, client, args.csv)
+            try:
+                return _roster_check(engine, client, args.csv)
+            except (TokenError, TpError) as exc:
+                print(f"Cannot run: {exc}", file=sys.stderr)
+                return jobs.CANNOT_RUN
         store = RawStore(raw_dir, engine)
         source = jobs.LiveSource(client, store)
         job = jobs.backfill if args.cmd == "backfill" else jobs.daily

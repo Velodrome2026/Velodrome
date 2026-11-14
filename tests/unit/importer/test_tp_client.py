@@ -132,3 +132,11 @@ def test_keeps_the_raw_body_bytes():
     response = client.athletes()
     assert response.body == b'{"a": 1}'
     assert response.data == {"a": 1}
+
+
+def test_token_error_names_the_oauth_reason_only():
+    from velodrome.importer.token import _oauth_reason
+
+    req = httpx.Request("POST", "https://oauth.example/token")
+    assert _oauth_reason(httpx.Response(400, json={"error": "invalid_grant", "x": "secret"}, request=req)) == " (invalid_grant)"
+    assert _oauth_reason(httpx.Response(400, text="<html>", request=req)) == ""
