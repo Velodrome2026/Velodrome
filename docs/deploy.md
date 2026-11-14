@@ -142,6 +142,19 @@ Done once by an administrator, step by step, in this order.
    `sc.exe config velodrome-api-<env> obj= "NT AUTHORITY\LocalService"` (WinSW installs as SYSTEM by default).
    **After changing an XML file:** copy it to the `service` folder and restart that service. **After a WinSW
    reinstall:** run the `sc.exe config` line again, plus the service permissions from step 5.
-5. Install the GitHub Actions runner in `C:\actions-runner` (label `velodrome-vm`) as a service under a
-   non-admin local account, `velodrome-deploy`, that may only write to `C:\VelodromeApp` and start/stop the
-   two Velodrome services.
+5. **GitHub runner** (done 2026-11-14): runner 2.338.2 (SHA-256 checked against the release notes) in
+   `C:\actions-runner`, registered as `velodrome-vm` (labels `self-hosted, Windows, X64, velodrome-vm`). It runs
+   as the Windows service `actions.runner.Velodrome2026-Velodrome.velodrome-vm` under the local account
+   `velodrome-deploy`:
+   - Not an administrator, in no groups, and can't use Remote Desktop. Its password was generated on the VM
+     and only given to the service settings. To change it: reset it, then
+     `sc.exe config <runner service> password= <new>`.
+   - May read and run `C:\VelodromeApp` (including `python313` and the `.env` files), change
+     `C:\VelodromeApp\{staging,prod,scripts}` and `C:\actions-runner`, and start, stop and query the two
+     Velodrome services (an extra entry in each service's security descriptor, `sc.exe sdset`). Nothing else.
+   - It updates itself when GitHub releases a new runner version.
+   - **Remove or re-register:** on GitHub get a code from Settings ▸ Actions ▸ Runners, then in
+     `C:\actions-runner` as Administrator run `config.cmd remove --token <code>`, then register again with
+     `config.cmd --unattended --url https://github.com/Velodrome2026/Velodrome --token <code> --name velodrome-vm
+     --labels velodrome-vm --work _work --runasservice --windowslogonaccount <VM>\velodrome-deploy
+     --windowslogonpassword <password>`.
