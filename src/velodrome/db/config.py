@@ -12,7 +12,7 @@ from sqlalchemy import URL
 
 DEFAULT_DRIVER = "ODBC Driver 18 for SQL Server"
 AUTH_MODES = ("sql", "windows")
-# Names the settings file to load instead of .env (the VM uses C:\Velodrome\.env.staging / .env.prod).
+# Names the settings file to load instead of .env (the VM uses C:\VelodromeApp\.env.staging / .env.prod).
 ENV_FILE_VAR = "VELODROME_ENV_FILE"
 
 _TRUE = {"1", "true", "yes", "y", "on"}

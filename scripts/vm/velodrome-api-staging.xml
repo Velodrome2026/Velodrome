@@ -1,6 +1,6 @@
 <!--
   WinSW service definition: Velodrome web app and API (staging).
-  Installed on the VM as C:\Velodrome\staging\service\velodrome-api-staging.exe (a renamed WinSW.exe)
+  Installed on the VM as C:\VelodromeApp\staging\service\velodrome-api-staging.exe (a renamed WinSW.exe)
   next to this file. See docs/deploy.md, one-time setup.
 -->
 <service>
@@ -9,11 +9,11 @@
   <description>Velodrome web app and API (staging), on http://127.0.0.1:8001 only. See docs/deploy.md in the repo.</description>
 
   <!-- current is a link to the live release; deploy.ps1 switches it. -->
-  <executable>C:\Velodrome\staging\current\.venv\Scripts\python.exe</executable>
+  <executable>C:\VelodromeApp\staging\current\.venv\Scripts\python.exe</executable>
   <arguments>-m velodrome.api --port 8001 --no-reload</arguments>
-  <workingdirectory>C:\Velodrome\staging</workingdirectory>
-  <env name="VELODROME_ENV_FILE" value="C:\Velodrome\.env.staging"/>
-  <env name="WEB_DIST_DIR" value="C:\Velodrome\staging\current\web"/>
+  <workingdirectory>C:\VelodromeApp\staging</workingdirectory>
+  <env name="VELODROME_ENV_FILE" value="C:\VelodromeApp\.env.staging"/>
+  <env name="WEB_DIST_DIR" value="C:\VelodromeApp\staging\current\web"/>
   <env name="PYTHONUNBUFFERED" value="1"/>
 
   <startmode>Automatic</startmode>
@@ -24,7 +24,7 @@
   <onfailure action="restart" delay="60 sec"/>
   <resetfailure>1 hour</resetfailure>
 
-  <logpath>C:\Velodrome\staging\logs</logpath>
+  <logpath>C:\VelodromeApp\staging\logs</logpath>
   <log mode="roll-by-size">
     <sizeThreshold>10240</sizeThreshold>
     <keepFiles>8</keepFiles>

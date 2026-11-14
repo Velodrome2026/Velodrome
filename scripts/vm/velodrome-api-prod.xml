@@ -1,6 +1,6 @@
 <!--
   WinSW service definition: Velodrome web app and API (prod).
-  Installed on the VM as C:\Velodrome\prod\service\velodrome-api-prod.exe (a renamed WinSW.exe)
+  Installed on the VM as C:\VelodromeApp\prod\service\velodrome-api-prod.exe (a renamed WinSW.exe)
   next to this file. See docs/deploy.md, one-time setup.
 -->
 <service>
@@ -9,11 +9,11 @@
   <description>Velodrome web app and API (prod), on http://127.0.0.1:8000 only. See docs/deploy.md in the repo.</description>
 
   <!-- current is a link to the live release; deploy.ps1 switches it. -->
-  <executable>C:\Velodrome\prod\current\.venv\Scripts\python.exe</executable>
+  <executable>C:\VelodromeApp\prod\current\.venv\Scripts\python.exe</executable>
   <arguments>-m velodrome.api --port 8000 --no-reload</arguments>
-  <workingdirectory>C:\Velodrome\prod</workingdirectory>
-  <env name="VELODROME_ENV_FILE" value="C:\Velodrome\.env.prod"/>
-  <env name="WEB_DIST_DIR" value="C:\Velodrome\prod\current\web"/>
+  <workingdirectory>C:\VelodromeApp\prod</workingdirectory>
+  <env name="VELODROME_ENV_FILE" value="C:\VelodromeApp\.env.prod"/>
+  <env name="WEB_DIST_DIR" value="C:\VelodromeApp\prod\current\web"/>
   <env name="PYTHONUNBUFFERED" value="1"/>
 
   <startmode>Automatic</startmode>
@@ -24,7 +24,7 @@
   <onfailure action="restart" delay="60 sec"/>
   <resetfailure>1 hour</resetfailure>
 
-  <logpath>C:\Velodrome\prod\logs</logpath>
+  <logpath>C:\VelodromeApp\prod\logs</logpath>
   <log mode="roll-by-size">
     <sizeThreshold>10240</sizeThreshold>
     <keepFiles>8</keepFiles>

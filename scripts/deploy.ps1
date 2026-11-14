@@ -6,16 +6,16 @@
   Runs on the VM, called by the GitHub runner (.github/workflows/release.yml) or by hand through
   deploy.bat. Works in Windows PowerShell 5.1. See docs/deploy.md.
 
-  1. Unpack the release zip into C:\Velodrome\<env>\releases\<tag>\. If that folder already exists
+  1. Unpack the release zip into C:\VelodromeApp\<env>\releases\<tag>\. If that folder already exists
      (a rollback, or the same tag again), skip to step 3.
   2. Create .venv there with the machine-wide Python 3.13 and install the package from the wheels
      in the zip (no internet needed, and staging and prod get exactly the same files).
   3. Check the database connection with that environment's settings file. On failure stop here;
      the running version is not touched.
-  4. Stop the service, point C:\Velodrome\<env>\current at the release, start the service.
+  4. Stop the service, point C:\VelodromeApp\<env>\current at the release, start the service.
   5. Smoke checks for up to 60 s: /api/health says ok, /api/seasons answers, / returns the web app.
      On failure switch current back to the previous release, restart, and exit with an error.
-  6. Add a line to C:\Velodrome\<env>\deployed.log and keep the newest 5 releases.
+  6. Add a line to C:\VelodromeApp\<env>\deployed.log and keep the newest 5 releases.
 
   Examples (on the VM):
     .\scripts\deploy.ps1 -Env staging -Tag v0.1.0 -Package C:\temp\velodrome-v0.1.0.zip
@@ -28,7 +28,7 @@
 .PARAMETER Package
   The release zip. Not needed when releases\<tag>\ already exists on the VM.
 .PARAMETER Root
-  Base folder. Default C:\Velodrome.
+  Base folder. Default C:\VelodromeApp.
 .PARAMETER Python
   Machine-wide Python 3.13. Default: VELODROME_PYTHON, else C:\Program Files\Python313\python.exe.
 #>
@@ -37,7 +37,7 @@ param(
     [Parameter(Mandatory)][Alias('Env')][ValidateSet('staging', 'prod')][string]$Environment,
     [Parameter(Mandatory)][ValidatePattern('^v\d+\.\d+\.\d+([-.][0-9A-Za-z.]+)?$')][string]$Tag,
     [string]$Package,
-    [string]$Root = 'C:\Velodrome',
+    [string]$Root = 'C:\VelodromeApp',
     [string]$Python = $(if ($env:VELODROME_PYTHON) { $env:VELODROME_PYTHON } else { 'C:\Program Files\Python313\python.exe' })
 )
 

@@ -47,7 +47,7 @@ Then watch it under **Actions** on GitHub. The run takes a few minutes; most of 
 
 [scripts/deploy.ps1](../scripts/deploy.ps1) runs on the VM, once for staging and once for prod:
 
-1. **Unpack** the release zip into `C:\Velodrome\<env>\releases\<tag>\`. If that folder already exists, as in
+1. **Unpack** the release zip into `C:\VelodromeApp\<env>\releases\<tag>\`. If that folder already exists, as in
    a rollback, skip to step 3.
 2. **Install:** a fresh `.venv` with the machine-wide Python 3.13, then `pip install` from the wheels inside
    the zip. No internet is needed, and staging and prod get exactly the same files.
@@ -56,7 +56,7 @@ Then watch it under **Actions** on GitHub. The run takes a few minutes; most of 
 4. **Switch:** stop the service, point `current` at the new release, start the service.
 5. **Smoke checks** for up to 60 seconds: `/api/health` says ok, `/api/seasons` answers, and `/` returns the
    web app. If one fails, switch `current` back to the previous release and restart.
-6. **Record** one line in `C:\Velodrome\<env>\deployed.log`, and keep the newest 5 releases.
+6. **Record** one line in `C:\VelodromeApp\<env>\deployed.log`, and keep the newest 5 releases.
 
 Only one deploy per environment runs at a time (`deploy.lock`).
 
@@ -65,18 +65,21 @@ Only one deploy per environment runs at a time (`deploy.lock`).
 On the VM (Remote Desktop or [SSH](vm-ssh.md)):
 
 ```powershell
-C:\Velodrome\scripts\deploy.bat prod v0.0.9
+C:\VelodromeApp\scripts\deploy.bat prod v0.0.9
 ```
 
 This switches prod back to `v0.0.9` in seconds. It works for any of the last 5 releases still in
-`C:\Velodrome\prod\releases\`. For an older one, re-run its tag's workflow on GitHub.
+`C:\VelodromeApp\prod\releases\`. For an older one, re-run its tag's workflow on GitHub.
 
-To see which version is live: `(Get-Item C:\Velodrome\prod\current).Target`, or the end of `deployed.log`.
+To see which version is live: `(Get-Item C:\VelodromeApp\prod\current).Target`, or the end of `deployed.log`.
 
 ## Layout on the VM
 
+`C:\VelodromeApp` holds only deployed releases. Don't confuse it with `C:\Velodrome`, which is a developer's
+git checkout, or `C:\Velodrome Project`, which is the old system. Deploys never touch either of those.
+
 ```
-C:\Velodrome\
+C:\VelodromeApp\
   .env.staging, .env.prod      settings (DB_* lines, see .env.example). Not in git.
   scripts\                     deploy.ps1 + deploy.bat, copied there by every deploy
   staging\  and  prod\
@@ -100,8 +103,8 @@ what serves prod to the internet.
 
 ```powershell
 Get-Service velodrome-api-*                                   # running?
-Get-Content C:\Velodrome\prod\deployed.log -Tail 5            # last deploys
-Get-Content C:\Velodrome\prod\logs\velodrome-api-prod.out.log -Tail 50
+Get-Content C:\VelodromeApp\prod\deployed.log -Tail 5            # last deploys
+Get-Content C:\VelodromeApp\prod\logs\velodrome-api-prod.out.log -Tail 50
 Invoke-RestMethod http://127.0.0.1:8000/api/health            # what the smoke check sees
 ```
 
@@ -111,7 +114,7 @@ Invoke-RestMethod http://127.0.0.1:8000/api/health            # what the smoke c
 |---|---|---|
 | `failed: database check` in deployed.log | Wrong or expired DB login in `.env.<env>`, or SQL Server down | Fix the settings file, then run the deploy again (re-run the workflow, or `deploy.bat`). |
 | `failed: rolled back` | The new version started but a smoke check failed | Read `logs\velodrome-api-<env>.err.log`. The previous version is running again. |
-| `Another deploy ... is running` | A deploy was killed halfway | If no deploy is running, delete `C:\Velodrome\<env>\deploy.lock`. |
+| `Another deploy ... is running` | A deploy was killed halfway | If no deploy is running, delete `C:\VelodromeApp\<env>\deploy.lock`. |
 | `Windows service ... is missing` | One-time setup not done | See below. |
 
 ## One-time VM setup
@@ -121,10 +124,10 @@ done (CI/CD plan, step 4):
 
 1. Install Python 3.13 **for all users** (`C:\Program Files\Python313`). The existing 3.13 is installed for
    one Windows user only, so a service can't rely on it.
-2. Create `C:\Velodrome\{staging,prod}\{releases,service,logs}` and `C:\Velodrome\scripts`.
+2. Create `C:\VelodromeApp\{staging,prod}\{releases,service,logs}` and `C:\VelodromeApp\scripts`.
 3. Create `.env.staging` and `.env.prod` by hand (secrets never go through git or chat). Version 1 only
    reads data, so staging uses a read-only SQL login to `NewVelodromeDatabase`.
 4. Install the two services with WinSW and the XML files above.
 5. Install the GitHub Actions runner in `C:\actions-runner` (label `velodrome-vm`) as a service under a
-   non-admin local account, `velodrome-deploy`, that may only write to `C:\Velodrome` and start/stop the
+   non-admin local account, `velodrome-deploy`, that may only write to `C:\VelodromeApp` and start/stop the
    two Velodrome services.

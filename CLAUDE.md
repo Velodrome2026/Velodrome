@@ -60,7 +60,7 @@ lists every variable with comments. `.env` is never committed; `.env.example` is
   from a COPY_ONLY `.bak` of the VM database kept in team storage. Fallback without Docker: a dev DB on
   the VM over VPN.
 - **Deploy:** a version tag (`v0.1.0`) → CI → staging → prod (prod only for tags on `main`), run by a
-  self-hosted GitHub runner on the VM. VM folder `C:\Velodrome`, `.env.prod` / `.env.staging`, services on
+  self-hosted GitHub runner on the VM. VM folder `C:\VelodromeApp`, `.env.prod` / `.env.staging`, services on
   127.0.0.1:8000 (prod, behind Apache) and :8001 (staging, VM only). Rollback: `deploy.bat <staging|prod> <tag>`.
   See [docs/deploy.md](docs/deploy.md).
 
