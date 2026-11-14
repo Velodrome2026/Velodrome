@@ -176,11 +176,20 @@ if ($dataIndex -eq 0 -or -not $logLogicalName) { Fail "Could not read data/log f
 
 $db = Quote-Ident $DbName
 Write-Host "`nRestoring..."
+# If the RESTORE fails, the CATCH puts the existing database back to MULTI_USER
+# instead of leaving it locked in SINGLE_USER.
 $restoreSql = @"
 IF DB_ID($(Quote-Str $DbName)) IS NOT NULL
     ALTER DATABASE $db SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
-RESTORE DATABASE $db FROM DISK = $(Quote-Str $bakInContainer)
-WITH $($moves -join ", "), REPLACE, STATS = 10;
+BEGIN TRY
+    RESTORE DATABASE $db FROM DISK = $(Quote-Str $bakInContainer)
+    WITH $($moves -join ", "), REPLACE, STATS = 10;
+END TRY
+BEGIN CATCH
+    IF DB_ID($(Quote-Str $DbName)) IS NOT NULL AND DATABASEPROPERTYEX($(Quote-Str $DbName), 'UserAccess') = 'SINGLE_USER'
+        ALTER DATABASE $db SET MULTI_USER;
+    THROW;
+END CATCH;
 ALTER DATABASE $db SET MULTI_USER;
 "@
 Invoke-Sql $restoreSql | ForEach-Object { Write-Host "  $_" }

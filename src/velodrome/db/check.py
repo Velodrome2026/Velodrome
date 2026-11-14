@@ -92,6 +92,12 @@ def main(argv: list[str] | None = None) -> int:
     except ConfigError as exc:
         print(f"Config error: {exc}", file=sys.stderr)
         return 1
+    except ImportError as exc:
+        # pyodbc missing, or its native library (unixODBC on Mac/Linux) not installed.
+        print(f"Driver error: {_one_line(exc)}", file=sys.stderr)
+        if args.verbose:
+            traceback.print_exc()
+        return 1
     except SQLAlchemyError as exc:
         print(f"Database error: {_one_line(exc)}", file=sys.stderr)
         if args.verbose:

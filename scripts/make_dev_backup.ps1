@@ -12,8 +12,11 @@
          if the column does not allow NULL. Every row.
        - dbo.tp_auth (if it exists): all rows deleted (TrainingPeaks refresh token).
      Everything else (riders, workouts, forms, metrics) is left unchanged.
+     Then drops statistics on those tables, cleans ghost records and wipes free space
+     (sp_clean_db_free_space), so the old values are not left in the pages.
   3. Verifies that no password is left.
-  4. BACKUP DATABASE ... WITH COPY_ONLY, CHECKSUM, then RESTORE VERIFYONLY.
+  4. BACKUP DATABASE ... WITH COPY_ONLY, CHECKSUM, then RESTORE VERIFYONLY, then scans the
+     backup file for password-hash strings and stops if any are found.
   5. Copies the file to ./backups/velodrome_dev_<yyyy-MM-dd>.bak and removes the copy in the container.
   6. Zips it to ./backups/velodrome_dev_<yyyy-MM-dd>.zip (the .bak is kept next to it).
 
@@ -125,6 +128,27 @@ BEGIN
     DELETE FROM dbo.tp_auth;
     SET @tp = @@ROWCOUNT;
 END;
+
+-- UPDATE and DELETE do not erase the old bytes, and BACKUP copies pages as they are.
+-- Drop auto/user statistics: their histograms keep real values (rebuilt automatically when needed).
+DECLARE @drop nvarchar(max) = N'';
+SELECT @drop += N'DROP STATISTICS ' + QUOTENAME(OBJECT_SCHEMA_NAME(s.object_id)) + N'.'
+              + QUOTENAME(OBJECT_NAME(s.object_id)) + N'.' + QUOTENAME(s.name) + N'; '
+FROM sys.stats s
+WHERE s.object_id IN (OBJECT_ID(N'dbo.users'), OBJECT_ID(N'dbo.tp_auth'))
+  AND (s.auto_created = 1 OR s.user_created = 1);
+EXEC sp_executesql @drop;
+
+-- DELETE and DROP STATISTICS leave ghost records (in tp_auth and in the system table
+-- that holds the stats). Clear them now, otherwise sp_clean_db_free_space skips them.
+DBCC FORCEGHOSTCLEANUP WITH NO_INFOMSGS;
+
+-- Wipe leftover bytes (old values, cleared ghosts) from all pages before the backup.
+DECLARE @this sysname = DB_NAME();
+CHECKPOINT;
+EXEC sp_clean_db_free_space @dbname = @this;
+CHECKPOINT;
+
 DECLARE @left int;
 SET @sql = N'SELECT @left = COUNT(*) FROM dbo.users WHERE ' + QUOTENAME(@col) + N' IS NOT NULL AND ' + QUOTENAME(@col) + N' <> N''scrubbed-no-login'';';
 EXEC sp_executesql @sql, N'@left int OUTPUT', @left = @left OUTPUT;
@@ -144,6 +168,19 @@ BACKUP DATABASE $db TO DISK = $(Quote-Str $bakInContainer) WITH COPY_ONLY, CHECK
 RESTORE VERIFYONLY FROM DISK = $(Quote-Str $bakInContainer) WITH CHECKSUM;
 "@
 Write-Host "  backup verified"
+
+# Safety net: scan the raw backup file for secrets that survived the scrub.
+# Add a prefix that identifies the TP refresh token here once tp_auth is in use.
+$secretPattern = 'pbkdf2:sha256|scrypt:'
+$hits = Invoke-Docker exec $Container grep -a -c -E $secretPattern $bakInContainer
+if ($LASTEXITCODE -gt 1 -or "$hits".Trim() -notmatch '^\d+$') {
+    Fail "Could not scan the backup for secrets (grep exit code $LASTEXITCODE). Backup NOT shared; it is still in the container at $bakInContainer"
+}
+if ([int]"$hits".Trim() -ne 0) {
+    $null = Invoke-Docker exec $Container rm -f $bakInContainer
+    Fail "Backup still contains $("$hits".Trim()) password-hash strings. Backup deleted, NOT shared."
+}
+Write-Host "  no password hashes found in the backup file"
 
 # --- Copy out -------------------------------------------------------------------
 if (-not (Test-Path $BackupDir)) { New-Item -ItemType Directory -Path $BackupDir | Out-Null }

@@ -90,8 +90,7 @@ class DbConfig:
             "Encrypt": "yes",
             "TrustServerCertificate": "yes" if self.trust_cert else "no",
         }
-        if self.auth == "windows":
-            query["Trusted_Connection"] = "yes"
+        # Windows auth: no username, so SQLAlchemy adds Trusted_Connection=Yes itself.
         return URL.create(
             "mssql+pyodbc",
             username=self.user if self.auth == "sql" else None,
