@@ -5,6 +5,7 @@
     daily      the last 3 days for every rider on the roster (the nightly job)
     reload     load again from the raw store, no TP calls (after a loader fix)
     coverage   rider x month: rides TP listed vs rides in the DB, and chunk status
+    roster-check  TP coach athletes vs the 2024-2026 rosters: who can be imported (writes a CSV)
     status     chunks per status and the last runs
     set-token  store a new TP refresh token (asks for it; never pass it on the command line)
 
@@ -60,6 +61,9 @@ def main(argv: list[str] | None = None) -> int:
     cv.add_argument("--from", dest="start", type=date.fromisoformat, default=date(2024, 1, 1))
     cv.add_argument("--csv", type=Path, help="also write the table to this CSV file")
 
+    rc = sub.add_parser("roster-check", help="TP athletes vs our rosters: who can be imported (one TP call)")
+    rc.add_argument("--csv", type=Path, required=True, help="write the review table here (keep it off git)")
+
     sub.add_parser("status", help="chunks per status and the last runs")
     sub.add_parser("set-token", help="store a new refresh token (asked for, not passed as an argument)")
 
@@ -106,6 +110,8 @@ def _run(args, config: ImporterConfig, engine, arg_text: str) -> int:
     keeper = TokenKeeper(engine, client_id=config.client_id or "", client_secret=config.client_secret or "",
                          token_url=config.token_url, rescue_dir=raw_dir)  # fmt: skip
     with TpClient(config.api_base, keeper, request_interval=config.request_interval, max_retries=config.max_retries) as client:
+        if args.cmd == "roster-check":
+            return _roster_check(engine, client, args.csv)
         store = RawStore(raw_dir, engine)
         source = jobs.LiveSource(client, store)
         job = jobs.backfill if args.cmd == "backfill" else jobs.daily
@@ -131,6 +137,20 @@ def _dry_run(engine, opts: jobs.RunOptions) -> int:
         print(f"Already done: {done} of {len(chunks)}.")
     except Exception:  # import tables not there yet (migrations not run)
         print("dbo.import_chunks not found: run python -m velodrome.db.migrate upgrade first.")
+    return jobs.OK
+
+
+def _roster_check(engine, client: TpClient, csv_path: Path) -> int:
+    from velodrome.importer import roster_check as rc
+
+    athletes = rc.parse_athletes(client.athletes().data)
+    with engine.connect() as conn:
+        linked, by_name = rc.load_db(conn)
+    result = rc.check(athletes, linked, by_name, rc.roster_names())
+    rc.write_csv(result, csv_path)
+    for line in rc.summary(result):
+        print(line)
+    print(f"Review table: {csv_path} (names and TP ids: keep it off git)")
     return jobs.OK
 
 

@@ -32,3 +32,13 @@ def test_coverage_gap():
     assert gap(None, 3) is None
     assert gap(10, 7) == 3
     assert gap(5, 9) == 0  # more in the DB (old copies under other ids) is not a gap
+
+
+def test_roster_check_is_live_only(monkeypatch, capsys, tmp_path):
+    monkeypatch.delenv("TP_LIVE_CALLS", raising=False)
+    monkeypatch.setenv("DB_HOST", "127.0.0.1")
+    monkeypatch.setenv("DB_NAME", "x")
+    monkeypatch.setenv("DB_AUTH", "windows")
+    monkeypatch.setattr(cli, "get_engine", lambda: object())
+    assert cli.main(["roster-check", "--csv", str(tmp_path / "x.csv")]) == jobs.CANNOT_RUN
+    assert not (tmp_path / "x.csv").exists()

@@ -50,6 +50,21 @@ All in PowerShell on the VM, as Administrator.
    input). If the token from the earlier test runs is still in use, take it from where those tests
    kept it and then delete it there.
 
+## Roster check (input for the roster migration)
+
+One live call (`/v1/coach/athletes`). It lists every athlete on the coach account against the public
+2024–2026 rosters and the `cyclists` table:
+
+```powershell
+C:\VelodromeApp\importer\run-importer.cmd roster-check --csv C:\VelodromeApp\importer\roster-check.csv
+```
+
+The summary shows how many athletes are ready to import, which ones need a check (several `cyclists`
+rows with that name), and which public-roster riders have **no** TP athlete (their data can't be
+imported until the coaches get access). In the CSV, `suggestion` is `import`, `check` or `skip`. Review it, add the
+real start and stop dates per team and season, and hand it over for the roster migration. The file holds
+names and TP ids: keep it on the VM or in team storage, never in git.
+
 ## Pilot (before enabling anything)
 
 The pilot runs one rider × one month against a **copy** of the database, because staging and prod share

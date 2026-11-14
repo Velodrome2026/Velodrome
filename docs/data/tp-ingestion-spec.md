@@ -65,6 +65,10 @@ Team rows (done: migration `0003_team_rows_2024_2026`, fixed ids, in `src/velodr
 | 8003 | Israel - Premier Tech Academy | development | 2024–2025 |
 | 8002 | NSN Development Team | development | 2026– |
 
+The mapping for seasons Hillel's notes don't cover (dev 2024) comes from `roster-check` on the VM: the
+coach account's athletes matched to the public rosters below and to `cyclists`, reviewed by hand
+([../operations/importer.md](../operations/importer.md#roster-check-input-for-the-roster-migration)).
+
 The roster migration (to do, needs the mapping):
 1. Adds missing riders to `cyclists` with their `tp_id`.
 2. Adds `cyclists_teams` rows: dev 2024, both teams 2025 and 2026, with **real start and stop dates**
