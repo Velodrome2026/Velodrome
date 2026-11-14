@@ -190,6 +190,9 @@ try {
         $wheels = Join-Path $partial 'wheels'
         $lib = Join-Path $partial 'lib'
         Invoke-Native 'pip install' { & $Python -m pip install --no-index --find-links $wheels --target $lib --disable-pip-version-check --quiet velodrome }
+        # pip --target builds in the account's private temp folder and moves the files here; moved files
+        # keep that folder's permissions, so the service account couldn't read them. Reset to inherited.
+        Invoke-Native 'Resetting permissions on lib' { icacls $lib /reset /T /C /Q | Out-Null }
         # Rename at the end, so a half-finished install never looks like a release.
         Rename-Item $partial $Release
     }
@@ -213,6 +216,10 @@ try {
     # 4-5. Switch and run the smoke checks.
     $previous = Get-CurrentRelease
     if ($previous -eq $Release) { $previous = $null }
+    if ($previous -and -not (Test-Path (Join-Path $previous 'lib\velodrome'))) {
+        Step "Previous release $(Split-Path $previous -Leaf) uses the old .venv layout; it can't be a rollback target"
+        $previous = $null
+    }
     Step "Switching $Environment to $Tag (previous: $(if ($previous) { Split-Path $previous -Leaf } else { 'none' }))"
 
     # 5. Smoke checks, rollback on failure.
