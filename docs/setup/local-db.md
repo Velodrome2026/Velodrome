@@ -79,7 +79,17 @@ and about **22,600 cyclists** and **123,800 workouts**.
 pytest -m integration
 ```
 
-All tests should pass. **You're done.**
+All tests should pass.
+
+Last, bring the schema up to date (the backup is at the baseline; see
+[../data/migrations.md](../data/migrations.md)):
+
+```powershell
+python -m velodrome.db.migrate stamp 0001_baseline
+python -m velodrome.db.migrate upgrade
+```
+
+**You're done.**
 
 ---
 
@@ -87,7 +97,8 @@ All tests should pass. **You're done.**
 
 - Start of the day: open Docker Desktop, then `.\.venv\Scripts\Activate.ps1` in the terminal.
 - In VS Code: `Ctrl+Shift+P` → **Python: Select Interpreter** → `.venv`.
-- New backup in the team folder? Download the ZIP, extract the `.bak` into `backups\` and run `.\scripts\restore_db.ps1 -Force`. The script refuses to replace an existing database without `-Force`; all local changes are lost.
+- New backup in the team folder? Download the ZIP, extract the `.bak` into `backups\` and run `.\scripts\restore_db.ps1 -Force`. The script refuses to replace an existing database without `-Force`; all local changes are lost. Then run the two migrate commands from step 6 again.
+- After pulling new code: `python -m velodrome.db.migrate upgrade` (does nothing when there's nothing new).
 - Tests: `pytest` (unit tests) and `pytest -m integration` (against your local database).
 - Work on a branch, open a pull request, never push to `main` directly.
 

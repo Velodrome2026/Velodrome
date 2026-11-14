@@ -14,12 +14,13 @@ dependencies = [
     "python-dotenv>=1",
     "fastapi>=0.115",
     "uvicorn>=0.30",
+    "alembic>=1.13",  # schema migrations (src/velodrome/migrations)
+    "httpx2>=2",  # TrainingPeaks client (importer); also FastAPI's TestClient
 ]
 
 [project.optional-dependencies]
 dev = [
     "pytest>=8",
-    "httpx2>=2",  # FastAPI/Starlette TestClient
 ]
 
 [tool.hatch.build.targets.wheel]

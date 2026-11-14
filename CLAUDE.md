@@ -32,8 +32,9 @@ pyproject.toml      package and pytest config
 .env.example        every setting, with comments (copy to .env)
 ```
 
-Planned, not created yet: `src/velodrome/importer/`, `migrations/`
-(Alembic), `tests/fixtures/` (recorded TP JSON responses).
+Alembic migrations live in the package, `src/velodrome/migrations/` (releases ship only the wheel),
+see [docs/data/migrations.md](docs/data/migrations.md).
+Planned, not created yet: `src/velodrome/importer/`, `tests/fixtures/` (recorded TP JSON responses).
 
 ## Configuration
 Settings come only from environment variables, loaded from `.env` with python-dotenv. `.env.example`
@@ -71,6 +72,7 @@ pytest                                # unit tests
 pytest -m integration                 # needs a configured database
 python -m velodrome.db.check          # connection check
 python -m velodrome.db.inventory      # read-only data report -> docs/data/data-inventory.md
+python -m velodrome.db.migrate upgrade # apply schema migrations (first time: stamp 0001_baseline)
 python -m velodrome.data.match_names  # suggest rider ids for team-form names (then review, docs/data/rider-names.md)
 python -m velodrome.api               # API on localhost:8000 (docs at /docs)
 cd frontend; npm install; npm run dev # web app on localhost:5173 (npm run check = types + lint, npm test)
