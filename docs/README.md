@@ -13,7 +13,8 @@ Start with the task you have. Each guide says at the top who it's for and when t
 | Know what data exists per table, year and column | [data/data-inventory.md](data/data-inventory.md) (generated) |
 | Link team-form names (`gs_*` tables) to riders | [data/rider-names.md](data/rider-names.md) |
 | Work on the TrainingPeaks import | [data/tp-import.md](data/tp-import.md) |
-| Release a version, roll back, or check the VM services | [operations/deploy.md](operations/deploy.md) |
+| Release a version to prod, roll back, or check the VM services | [operations/deploy.md](operations/deploy.md) |
+| Understand what's on the VM and why (e.g. `C:\Velodrome` vs `C:\VelodromeApp`) | [operations/vm-overview.md](operations/vm-overview.md) |
 | Manage the public site: login, HTTPS certificate, Apache | [operations/public-site.md](operations/public-site.md) |
 | Connect to the VM from my laptop | [operations/vm-ssh.md](operations/vm-ssh.md) |
 | Refresh the team's dev backup (maintainer only) | [operations/dev-backup.md](operations/dev-backup.md) |
@@ -26,7 +27,7 @@ Start with the task you have. Each guide says at the top who it's for and when t
 | [setup/](setup/) | Getting a working development environment: local SQL Server in Docker, restoring the team backup. |
 | [design/](design/) | How the system and the UI are designed: components, data model, AI plans, UI tokens and rules. |
 | [data/](data/) | The database and the data in it: tables and known problems, what exists per year, rider name matching, the TrainingPeaks import. |
-| [operations/](operations/) | Running Velodrome on the university VM: releases and rollback, the public site (Apache, login, certificate), SSH access, the dev backup. |
+| [operations/](operations/) | Running Velodrome on the university VM: what's on it, releases and rollback, the public site (Apache, login, certificate), SSH access, the dev backup. |
 | [legacy-review/](legacy-review/) | Review of the old Velodrome (2021–2025). Background only; nothing here describes the new system. |
 
 ## Writing docs

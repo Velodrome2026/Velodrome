@@ -56,6 +56,10 @@ def test_page_addresses_return_index(client, path):
     assert response.text == INDEX
 
 
+def test_index_html_is_never_cached(client):
+    assert client.get("/index.html").headers["cache-control"] == "no-cache"
+
+
 def test_assets_and_top_level_files(client):
     assert client.get("/assets/app-abc123.js").text == "console.log('app')"
     assert client.get("/favicon.svg").text == "<svg/>"

@@ -12,25 +12,16 @@ Each person has their **own** key. Never share a private key, and never commit o
 
 ## 1. Create your key (once, on your laptop)
 
-Windows 10/11 already include the SSH tools. In PowerShell:
+### Windows (PowerShell)
+
+Windows 10/11 already include the SSH tools.
 
 ```powershell
 ssh-keygen -t ed25519 -f "$HOME\.ssh\velodrome_vm" -C "<your-name> velodrome-vm"
 ```
 
-When asked, type a **passphrase**. The key gives admin access to the VM, so it should not work without one.
-This creates two files in `$HOME\.ssh\`:
-
-| File | What it is |
-|---|---|
-| `velodrome_vm` | Private key. Stays on your laptop. Never send it to anyone. |
-| `velodrome_vm.pub` | Public key. Safe to share; it goes on the VM. |
-
-> **Mac:** the same command with `-f ~/.ssh/velodrome_vm`, then
-> `ssh-add --apple-use-keychain ~/.ssh/velodrome_vm` so macOS remembers the passphrase.
-
-**Optional (Windows): enter the passphrase once per login instead of on every connection.** In PowerShell
-**as Administrator**:
+**Optional: type the passphrase once per login instead of on every connection.** In PowerShell **as
+Administrator**:
 
 ```powershell
 Get-Service ssh-agent | Set-Service -StartupType Automatic
@@ -39,11 +30,31 @@ Start-Service ssh-agent
 
 Then in a normal PowerShell: `ssh-add "$HOME\.ssh\velodrome_vm"`.
 
+### Mac (Terminal)
+
+macOS includes the SSH tools.
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/velodrome_vm -C "<your-name> velodrome-vm"
+ssh-add --apple-use-keychain ~/.ssh/velodrome_vm
+```
+
+The second line stores the passphrase in your macOS Keychain, so you don't type it on every connection.
+
+### Both
+
+When asked, type a **passphrase**. The key gives admin access to the VM, so it should not work without one.
+This creates two files in your `.ssh` folder:
+
+| File | What it is |
+|---|---|
+| `velodrome_vm` | Private key. Stays on your laptop. Never send it to anyone. |
+| `velodrome_vm.pub` | Public key. Safe to share; it goes on the VM. |
+
 ## 2. Send your public key to a team member who has access
 
-```powershell
-Get-Content "$HOME\.ssh\velodrome_vm.pub"
-```
+Windows: `Get-Content "$HOME\.ssh\velodrome_vm.pub"`. Mac: `cat ~/.ssh/velodrome_vm.pub`
+(or `pbcopy < ~/.ssh/velodrome_vm.pub` to copy it straight to the clipboard).
 
 Send the one line it prints (it starts with `ssh-ed25519`) on the team chat.
 
@@ -63,7 +74,12 @@ the SSH server ignores the file and nobody can log in. No restart is needed.
 
 ## 4. Add a shortcut on your laptop
 
-Open (or create) `$HOME\.ssh\config` in a text editor (Mac: `~/.ssh/config`) and add:
+Open (or create) your SSH config file in a text editor:
+- **Windows:** `notepad "$HOME\.ssh\config"` (save it without a `.txt` extension).
+- **Mac:** `touch ~/.ssh/config; chmod 600 ~/.ssh/config; open -e ~/.ssh/config`.
+
+Add this block. **Mac users also add the last two lines**; Windows users leave them out (Windows' SSH
+doesn't know `UseKeychain` and stops with an error):
 
 ```
 # Velodrome university VM (needs BGU VPN)
@@ -73,10 +89,13 @@ Host velodrome-vm
     IdentityFile ~/.ssh/velodrome_vm
     IdentitiesOnly yes
     ConnectTimeout 10
+    ServerAliveInterval 15
+    # Mac only:
+    UseKeychain yes
+    AddKeysToAgent yes
 ```
 
-`~` means your home folder on Windows too. On a Mac, also add these two lines under `Host velodrome-vm`:
-`UseKeychain yes` and `AddKeysToAgent yes`.
+`~` means your home folder on Windows too.
 
 ## 5. Connect
 
@@ -97,11 +116,28 @@ ssh velodrome-vm hostname
 
 It should print `ise-nodejs-w15`.
 
+On the VM you're in **Windows PowerShell 5.1**, whatever your laptop runs. Paths look like `C:\VelodromeApp`,
+and commands are PowerShell (`Get-Service`, `Get-Content`), not bash.
+
+### Copying files
+
+`scp` works the same on Windows and Mac. Windows paths on the VM are written with forward slashes and a leading
+`/`:
+
+```bash
+scp notes.txt "velodrome-vm:/C:/Users/User/Desktop/"          # laptop -> VM
+scp "velodrome-vm:/C:/VelodromeApp/prod/deployed.log" .       # VM -> laptop
+```
+
+Files copied from the VM may contain secrets or rider data: keep them out of the repo and delete them when done.
+
 ## Problems
 
 | You see | Cause | Fix |
 |---|---|---|
 | `Connection timed out` | VPN is off, or the VM is down | Connect the VPN. Check that Remote Desktop still works. |
+| `Bad configuration option: usekeychain` (Windows) | The Mac-only lines are in the config | Remove `UseKeychain` and `AddKeysToAgent` from `~/.ssh/config`. |
+| Mac asks for the passphrase every time | The key isn't in the Keychain | `ssh-add --apple-use-keychain ~/.ssh/velodrome_vm` |
 | `Permission denied (publickey)` | Your key isn't on the VM, or the key file's permissions are wrong | Ask for step 3 again. The person adding it should run the `icacls` line too. |
 | Asks for a password | Wrong key file or user name | Check `IdentityFile` and `User user` in step 4. |
 | `WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED` | The VM was reinstalled, or something is wrong | **Don't** continue. Ask the team before running `ssh-keygen -R 132.73.84.222`. |

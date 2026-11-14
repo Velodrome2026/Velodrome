@@ -10,45 +10,53 @@ Velodrome runs on the university VM (`ISE-NODEJS-W15`) in two copies:
 Both copies run the same code from the same release package. Each has its own Windows service,
 folder and settings file.
 
-> **Status (2026-11-14):** working for staging (tested: releases rc.4 and rc.5, 12 manual switches of 7 s each,
-> and a broken release rolled back by itself). Apache already sends the public site to prod, behind the login
-> ([public-site.md](public-site.md)). Prod starts with the first tag on `main`; until then the site shows a maintenance page.
+Prod is updated **only** by pushing a version tag on a commit that is on `main`. Nobody copies files to the VM
+by hand. Merging a PR deploys nothing; the team decides when a version is ready by tagging it.
 
-## How a release works
+## Releasing to prod, step by step
 
-Deploys are automatic and start from a **version tag**. Merging a PR deploys nothing; the team decides
-when a version is ready by tagging it.
+1. **Get the change into `main`.** Branch → pull request → CI green → one review → merge (see the
+   [README](../../README.md#how-we-work)).
+2. **Pick the version number.** `v<major>.<minor>.<patch>`: raise the patch for fixes (`v0.1.1`) and the minor
+   for new features (`v0.2.0`). See the existing tags with `git tag --list "v*"`, or under Releases on GitHub.
+3. **Tag the merged commit and push the tag:**
+   ```powershell
+   git switch main
+   git pull
+   git tag v0.2.0
+   git push origin v0.2.0
+   ```
+4. **Watch it** under **Actions ▸ Release** on GitHub (about 5 minutes). The run has four jobs:
+   ```
+   Tests ─► Build release package ─► Deploy to staging ─► Deploy to prod
+   ```
+   - **Tests:** the same CI as every PR. If anything fails, nothing is deployed.
+   - **Build release package:** `velodrome-v0.2.0.zip`, attached to a GitHub Release.
+   - **Deploy to staging:** installed on the VM and checked. If the checks fail, staging rolls back and the run
+     stops, so **prod isn't touched**.
+   - **Deploy to prod:** the **same zip**, installed and checked the same way. If the checks fail, prod rolls back
+     to the version it was running.
+5. **Check the site:** open https://velodrome.cs.bgu.ac.il (admin login) and look at a page or two. The app
+   version is in the run's title. On the VM, `Get-Content C:\VelodromeApp\prod\deployed.log -Tail 3` shows
+   what was deployed and when.
 
-```
-git tag v0.1.0 on a commit in main, push the tag
-  ─► GitHub: all CI tests ─► build the release package on Windows (velodrome-v0.1.0.zip, attached to a GitHub Release)
-  ─► VM runner: deploy to staging ─► smoke checks (rollback + stop if they fail)
-  ─► VM runner: deploy the SAME package to prod ─► smoke checks (rollback if they fail)
-```
+If something is wrong after a release, [roll back](#rolling-back) (seconds), then fix it with a new version.
+Never move or re-push an existing tag: use the next number.
 
-- A tag on a commit that is **not** on `main` deploys to **staging only**. Use this to try something on
-  the VM before merging, e.g. `v0.2.0-rc.1`.
-- If staging fails, prod is not touched.
-- Tag names: `v<major>.<minor>.<patch>`, optionally with a suffix: `v0.1.0`, `v0.2.0-rc.1`.
+**Trying a version on staging first:** tag a commit that is **not** on `main`, with a suffix, e.g.
+`v0.2.0-rc.1` on your branch. The run stops after staging. Open http://127.0.0.1:8001 in a browser on the VM
+(Remote Desktop) to look at it.
 
-### Making a release
-
-After the PR is merged:
-
-```powershell
-git switch main
-git pull
-git tag v0.1.0
-git push origin v0.1.0
-```
-
-Then watch it under **Actions** on GitHub. The run takes a few minutes; most of it is the tests.
+### What's in the release package
 
 The workflow is [.github/workflows/release.yml](../../.github/workflows/release.yml). The zip holds `wheels\` (our
 package and every library, built for Windows and Python 3.13, so the VM installs offline), `web\` (the built web
-app), `scripts\` (deploy.ps1 and deploy.bat, copied to `C:\VelodromeApp\scripts` by each deploy) and
-`release.json` (tag, commit, build time). The packaging job runs on Windows because pip picks each library's
-dependencies for the platform it runs on.
+app), `scripts\` (deploy.ps1 and deploy.bat) and `release.json` (tag, commit, build time). The packaging job runs
+on Windows because pip picks each library's dependencies for the platform it runs on.
+
+Each deploy runs the `deploy.ps1` from **its own** zip. A prod deploy also copies its scripts to
+`C:\VelodromeApp\scripts`, which is what `deploy.bat` uses for manual rollbacks. A staging-only tag never
+changes that folder.
 
 ## What the deploy does
 

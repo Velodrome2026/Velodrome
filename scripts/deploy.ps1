@@ -145,13 +145,35 @@ function Write-DeployLog([string]$Result, [string]$Detail) {
     Add-Content -Path $Log -Value $line.TrimEnd() -Encoding utf8
 }
 
-function Remove-OldReleases {
-    $keep = @(Get-CurrentRelease)
+# Keep the newest releases, the live one and the rollback target. Cleanup problems are only warnings:
+# the deploy itself has already succeeded at this point.
+function Remove-OldReleases([string[]]$Keep) {
     Get-ChildItem $Releases -Directory |
         Sort-Object CreationTime -Descending |
         Select-Object -Skip $KeepReleases |
-        Where-Object { $keep -notcontains $_.FullName } |
-        ForEach-Object { Step "Removing old release $($_.Name)"; Remove-Item $_.FullName -Recurse -Force }
+        Where-Object { $Keep -notcontains $_.FullName } |
+        ForEach-Object {
+            Step "Removing old release $($_.Name)"
+            try { Remove-Item $_.FullName -Recurse -Force -ErrorAction Stop }
+            catch { Write-Warning "Could not remove $($_.TargetObject): $($_.Exception.Message)" }
+        }
+}
+
+# Commit recorded in a release.json, from a release folder or from inside a release zip.
+function Get-FolderCommit([string]$Folder) {
+    $info = Join-Path $Folder 'release.json'
+    if (Test-Path $info) { return (Get-Content $info -Raw | ConvertFrom-Json).commit }
+    return $null
+}
+function Get-ZipCommit([string]$Zip) {
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $z = [IO.Compression.ZipFile]::OpenRead($Zip)
+    try {
+        $entry = $z.GetEntry('release.json')
+        if (-not $entry) { return $null }
+        $reader = New-Object IO.StreamReader($entry.Open())
+        try { return ($reader.ReadToEnd() | ConvertFrom-Json).commit } finally { $reader.Dispose() }
+    } finally { $z.Dispose() }
 }
 
 # --- Start ------------------------------------------------------------------
@@ -164,11 +186,12 @@ if (-not (Get-Service -Name $Service -ErrorAction SilentlyContinue)) {
 }
 New-Item -ItemType Directory -Force -Path $Releases | Out-Null
 
-# One deploy per environment at a time.
+# One deploy per environment at a time: the open file is the lock. Windows releases it when this process
+# ends for any reason (even if it's killed), so a crashed deploy never blocks the next one.
 try {
-    $lockStream = [System.IO.File]::Open($Lock, 'CreateNew', 'Write', 'None')
+    $lockStream = [System.IO.File]::Open($Lock, 'OpenOrCreate', 'ReadWrite', 'None')
 } catch {
-    throw "Another deploy to $Environment seems to be running ($Lock exists). If none is running, delete that file."
+    throw "Another deploy to $Environment is running right now (it holds $Lock)."
 }
 
 $exitCode = 1
@@ -176,7 +199,19 @@ $logged = $false
 try {
     Step "Deploying $Tag to $Environment (port $Port)"
 
-    # 1-2. Unpack and install.
+    # 1-2. Unpack and install. An existing folder for this tag is reused only if it was built from the same
+    # commit as the package (a moved or re-pushed tag must not deploy the old files).
+    if ((Test-Path $Release) -and $Package) {
+        $zipCommit = Get-ZipCommit $Package
+        $dirCommit = Get-FolderCommit $Release
+        if ($zipCommit -and $zipCommit -ne $dirCommit) {
+            if ((Get-CurrentRelease) -eq $Release) {
+                throw "$Tag is live but was built from commit $dirCommit; the package is $zipCommit. Don't move tags: release a new version number."
+            }
+            Step "Release folder $Tag was built from another commit ($dirCommit); reinstalling from the package"
+            Remove-Item $Release -Recurse -Force
+        }
+    }
     if (Test-Path $Release) {
         Step "Release folder already on the VM, skipping install"
     } else {
@@ -239,7 +274,7 @@ try {
 
     # 6. Record and clean up.
     Write-DeployLog 'ok' ''
-    Remove-OldReleases
+    Remove-OldReleases @($Release, $previous)
     Step "$Environment is now on $Tag ($Base)"
     $exitCode = 0
 } catch {
@@ -247,6 +282,5 @@ try {
     if (-not $logged) { Write-DeployLog 'failed' $_.Exception.Message }
 } finally {
     $lockStream.Dispose()
-    Remove-Item $Lock -ErrorAction SilentlyContinue
 }
 exit $exitCode

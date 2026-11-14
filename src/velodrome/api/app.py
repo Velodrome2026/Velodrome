@@ -80,10 +80,11 @@ def _serve_web_app(app: FastAPI, dist: Path) -> None:
         if path == "api" or path.startswith("api/"):
             raise HTTPException(status_code=404)
         file = (dist / path).resolve()
-        if path and file.is_file() and file.is_relative_to(dist):
-            return FileResponse(file)
-        # no-cache: a new release must show up on the next page load.
-        return FileResponse(index, headers={"Cache-Control": "no-cache"})
+        if not (path and file.is_file() and file.is_relative_to(dist)):
+            file = index
+        # index.html must never be cached: after a release it points to new /assets/ file names.
+        headers = {"Cache-Control": "no-cache"} if file == index else None
+        return FileResponse(file, headers=headers)
 
 
 app = create_app()

@@ -99,8 +99,9 @@ jobs:
     name: Deploy to staging
     needs: package
     runs-on: [self-hosted, velodrome-vm]
+    # One queue per environment, so a staging-only tag never cancels a prod deploy that is waiting.
     concurrency:
-      group: velodrome-vm
+      group: velodrome-staging
       cancel-in-progress: false
     defaults:
       run:
@@ -116,20 +117,23 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $zip = (Get-Item release\velodrome-*.zip).FullName
-          # The scripts travel in the zip, so the VM always runs the version that was tested.
+          # Run the deploy script from this release's own zip, so the VM runs the version that was tested.
+          $scripts = Join-Path $env:RUNNER_TEMP 'velodrome-scripts'
+          Remove-Item $scripts -Recurse -Force -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory $scripts | Out-Null
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           $z = [IO.Compression.ZipFile]::OpenRead($zip)
           try {
             foreach ($e in $z.Entries | Where-Object { $_.FullName -like 'scripts/*' -and $_.Name }) {
-              [IO.Compression.ZipFileExtensions]::ExtractToFile($e, "C:\VelodromeApp\scripts\$($e.Name)", $true)
+              [IO.Compression.ZipFileExtensions]::ExtractToFile($e, (Join-Path $scripts $e.Name), $true)
             }
           } finally { $z.Dispose() }
-          & C:\VelodromeApp\scripts\deploy.ps1 -Environment staging -Tag $env:GITHUB_REF_NAME -Package $zip
+          & (Join-Path $scripts 'deploy.ps1') -Environment staging -Tag $env:GITHUB_REF_NAME -Package $zip
           exit $LASTEXITCODE
 
       - name: Clean up
         if: always()
-        run: Remove-Item release -Recurse -Force -ErrorAction SilentlyContinue
+        run: Remove-Item release, (Join-Path $env:RUNNER_TEMP 'velodrome-scripts') -Recurse -Force -ErrorAction SilentlyContinue
 
   prod:
     name: Deploy to prod
@@ -137,7 +141,7 @@ jobs:
     if: needs.package.outputs.on_main == 'true'
     runs-on: [self-hosted, velodrome-vm]
     concurrency:
-      group: velodrome-vm
+      group: velodrome-prod
       cancel-in-progress: false
     defaults:
       run:
@@ -152,9 +156,22 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $zip = (Get-Item release\velodrome-*.zip).FullName
-          & C:\VelodromeApp\scripts\deploy.ps1 -Environment prod -Tag $env:GITHUB_REF_NAME -Package $zip
-          exit $LASTEXITCODE
+          $scripts = Join-Path $env:RUNNER_TEMP 'velodrome-scripts'
+          Remove-Item $scripts -Recurse -Force -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory $scripts | Out-Null
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $z = [IO.Compression.ZipFile]::OpenRead($zip)
+          try {
+            foreach ($e in $z.Entries | Where-Object { $_.FullName -like 'scripts/*' -and $_.Name }) {
+              [IO.Compression.ZipFileExtensions]::ExtractToFile($e, (Join-Path $scripts $e.Name), $true)
+            }
+          } finally { $z.Dispose() }
+          & (Join-Path $scripts 'deploy.ps1') -Environment prod -Tag $env:GITHUB_REF_NAME -Package $zip
+          $code = $LASTEXITCODE
+          # deploy.bat in C:\VelodromeApp\scripts (manual rollbacks) always matches what prod last ran.
+          if ($code -eq 0) { Copy-Item (Join-Path $scripts '*') C:\VelodromeApp\scripts -Force }
+          exit $code
 
       - name: Clean up
         if: always()
-        run: Remove-Item release -Recurse -Force -ErrorAction SilentlyContinue
+        run: Remove-Item release, (Join-Path $env:RUNNER_TEMP 'velodrome-scripts') -Recurse -Force -ErrorAction SilentlyContinue
