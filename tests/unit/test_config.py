@@ -142,3 +142,35 @@ def test_from_env_reads_os_environ(monkeypatch):
         monkeypatch.setenv(key, value)
     cfg = DbConfig.from_env(load_dotenv_file=False)
     assert cfg.user == "velodrome"
+
+
+def _clear_db_vars(monkeypatch):
+    # delenv on a missing variable still removes it again after the test,
+    # so values loaded from the file don't leak into other tests.
+    for key in SQL_ENV:
+        monkeypatch.delenv(key, raising=False)
+
+
+def test_env_file_variable_picks_the_settings_file(monkeypatch, tmp_path):
+    _clear_db_vars(monkeypatch)
+    env_file = tmp_path / ".env.prod"
+    env_file.write_text("\n".join(f"{k}={v}" for k, v in SQL_ENV.items()) + "\nDB_NAME=FromProdFile\n")
+    monkeypatch.setenv("VELODROME_ENV_FILE", str(env_file))
+    cfg = DbConfig.from_env()
+    assert cfg.name == "FromProdFile"
+    assert cfg.user == "velodrome"
+
+
+def test_environment_wins_over_env_file(monkeypatch, tmp_path):
+    _clear_db_vars(monkeypatch)
+    env_file = tmp_path / ".env.staging"
+    env_file.write_text("\n".join(f"{k}={v}" for k, v in SQL_ENV.items()) + "\n")
+    monkeypatch.setenv("VELODROME_ENV_FILE", str(env_file))
+    monkeypatch.setenv("DB_HOST", "set-by-service")
+    assert DbConfig.from_env().host == "set-by-service"
+
+
+def test_missing_env_file_is_a_config_error(monkeypatch, tmp_path):
+    monkeypatch.setenv("VELODROME_ENV_FILE", str(tmp_path / "nope.env"))
+    with pytest.raises(ConfigError, match="VELODROME_ENV_FILE"):
+        DbConfig.from_env()
