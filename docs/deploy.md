@@ -10,8 +10,7 @@ Velodrome runs on the university VM (`ISE-NODEJS-W15`) in two copies:
 Both copies run the same code from the same release package. Each has its own Windows service,
 folder and settings file.
 
-> **Status (2026-11-14):** scripts written; the one-time VM setup and the GitHub workflow come next.
-> Until then, parts of this page describe the planned setup.
+> **Status (2026-11-14):** VM set up and the Release workflow written; the first release to staging is next.
 
 ## How a release works
 
@@ -20,7 +19,7 @@ when a version is ready by tagging it.
 
 ```
 git tag v0.1.0 on a commit in main, push the tag
-  ─► GitHub: all CI tests ─► build the release package (velodrome-v0.1.0.zip, attached to a GitHub Release)
+  ─► GitHub: all CI tests ─► build the release package on Windows (velodrome-v0.1.0.zip, attached to a GitHub Release)
   ─► VM runner: deploy to staging ─► smoke checks (rollback + stop if they fail)
   ─► VM runner: deploy the SAME package to prod ─► smoke checks (rollback if they fail)
 ```
@@ -42,6 +41,12 @@ git push origin v0.1.0
 ```
 
 Then watch it under **Actions** on GitHub. The run takes a few minutes; most of it is the tests.
+
+The workflow is [.github/workflows/release.yml](../.github/workflows/release.yml). The zip holds `wheels\` (our
+package and every library, built for Windows and Python 3.13, so the VM installs offline), `web\` (the built web
+app), `scripts\` (deploy.ps1 and deploy.bat, copied to `C:\VelodromeApp\scripts` by each deploy) and
+`release.json` (tag, commit, build time). The packaging job runs on Windows because pip picks each library's
+dependencies for the platform it runs on.
 
 ## What the deploy does
 

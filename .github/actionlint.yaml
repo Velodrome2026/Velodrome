@@ -1,0 +1,4 @@
+# Config for actionlint (checks the workflow files).
+self-hosted-runner:
+  labels:
+    - velodrome-vm # the runner on the university VM, see docs/deploy.md
