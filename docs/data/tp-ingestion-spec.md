@@ -55,19 +55,22 @@ The importer only imports riders on the roster, so the roster comes first. It's 
 2025–2026: 33 riders with a known `tp_id` (15 not yet in `cyclists`). Development team 2025–2026: 19
 riders (none in `cyclists` yet). The public rosters below are a **cross-check only**.
 
-The migration:
-1. Adds `teams` rows for **NSN Cycling Team** (main, 2026) and **NSN Development Team** (dev, 2026).
-   2024–2025 main stays on 2523 (Israel – Premier Tech). For the 2024–2025 dev team (Israel – Premier
-   Tech Academy), the recommendation is a new row with that name rather than reusing 5034 ("Israel
-   Cycling Academy"), so each season shows its real name (open question 1).
-2. Adds missing riders to `cyclists` with their `tp_id`.
-3. Adds `cyclists_teams` rows: dev 2024, both teams 2025 and 2026, with **real start and stop dates**
+Team rows (done: migration `0003_team_rows_2024_2026`, fixed ids, in `src/velodrome/teams.py`):
+
+| team_id | Name | Role | Seasons |
+|---|---|---|---|
+| 2523 (existing) | Israel - Premier Tech | main | 2022–2025 |
+| 8001 | NSN Cycling Team | main | 2026– |
+| 8003 | Israel - Premier Tech Academy | development | 2024–2025 |
+| 8002 | NSN Development Team | development | 2026– |
+
+The roster migration (to do, needs the mapping):
+1. Adds missing riders to `cyclists` with their `tp_id`.
+2. Adds `cyclists_teams` rows: dev 2024, both teams 2025 and 2026, with **real start and stop dates**
    for mid-season moves (not whole years). It replaces the 51 test rows on the VM (team 2523,
    2025–2026).
-4. A rider on both teams in one season (promoted mid-season, or a stagiaire) gets one row per team.
+3. A rider on both teams in one season (promoted mid-season, or a stagiaire) gets one row per team.
    The importer works per rider, so the rider's data is fetched once.
-
-Then `src/velodrome/teams.py` gets the new team ids.
 
 ### Public rosters (cross-check, names only)
 
@@ -277,9 +280,8 @@ settings live in `C:\VelodromeApp\.env.importer` (not in git), readable by the j
 
 ## 13. Open questions
 
-1. Dev team ids per season: reuse 5034 ("Israel Cycling Academy") for 2024–2025, or add a row for
-   "Israel – Premier Tech Academy"? Recommendation: add rows for the real names, so each season shows
-   the right name.
+1. ~~Dev team ids per season~~: decided, a row per real name (8003 for 2024–2025, 8002 from 2026).
+   Easy to change before the roster migration is written.
 2. Exact start and stop dates for mid-season moves (Tene, Kretschy, Clarke and others).
 3. Gilmore: dev or main in 2024 and 2025? Van Tricht in 2026: PCS and Wikipedia differ.
 4. Load non-bike workouts (running, gym) later? They're kept in the raw store, so this can be decided
