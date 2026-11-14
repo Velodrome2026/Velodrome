@@ -77,6 +77,7 @@ cd frontend; npm install; npm run dev # web app on localhost:5173 (npm run check
 ## Read when relevant
 - [docs/setup-local-db.md](docs/setup-local-db.md): set up the local database, everyday use, problems.
 - [docs/dev-backup.md](docs/dev-backup.md): refreshing the team dev backup (maintainer only).
+- [docs/vm-ssh.md](docs/vm-ssh.md): connect to the VM over SSH (needs VPN; key login only, one key per person).
 - [docs/database.md](docs/database.md): tables, team ids, known problems. Read before models or migrations.
 - [docs/tp-import.md](docs/tp-import.md): import goals and design, TP endpoints and token, rider selection
   rules, roster. Read before touching the importer.
