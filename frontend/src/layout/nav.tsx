@@ -21,6 +21,12 @@ export const OTHER_PAGES: Pick<NavItem, 'to' | 'label'>[] = [{ to: '/design', la
 
 export const NAV_ITEMS: NavItem[] = [
   {
+    to: '/',
+    label: 'Analytics',
+    description: 'The season at a glance: team training, rider volume, race results and DS verdicts.',
+    icon: icon(<><path d="M3 17h14" /><path d="M5.5 14V9.5M10 14V4M14.5 14V7.5" /></>),
+  },
+  {
     to: '/riders',
     label: 'Riders',
     description: 'Team riders by season: rides, power, training load, races, wellness, questionnaire and health.',

@@ -26,12 +26,19 @@ They use the same `DB_*` settings as everything else (`.env`, or the file in `VE
 ## Once per existing database
 
 A database restored from the dev backup (or the VM database) already has the baseline schema, but
-Alembic doesn't know that yet. Mark it once, then upgrade:
+Alembic doesn't know that yet. Check first, then mark it once and upgrade:
 
 ```powershell
+python -m velodrome.db.migrate current            # no revision listed: not marked yet
 python -m velodrome.db.migrate stamp 0001_baseline
 python -m velodrome.db.migrate upgrade
 ```
+
+Stamp only a database that `current` shows with no revision. Stamping a migrated database back to
+the baseline makes the next `upgrade` try to create tables that already exist. The integration tests
+(`tests/integration/conftest.py`) stamp and upgrade an unmarked database themselves, so after
+`pytest -m integration` the database is already at the newest revision. If a database was stamped
+back by mistake, `stamp head` puts the marker right; it runs no SQL.
 
 ## Writing a migration
 

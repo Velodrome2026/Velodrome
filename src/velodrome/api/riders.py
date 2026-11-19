@@ -18,7 +18,16 @@ from sqlalchemy import Connection, text
 from velodrome.api.deps import get_connection
 from velodrome.data.identity import team_roster_sql
 from velodrome.data.rules import HEART_RATE_RANGE, NATION_FIXES, clean_rides_cte, stream_hr_apply
-from velodrome.teams import ALL_TEAM_IDS, DEVELOPMENT_TEAM_IDS, MAIN_TEAM_IDS, TeamRole, sql_id_list, team_role
+from velodrome.data.seasons import spell_order
+from velodrome.teams import (
+    ALL_TEAM_IDS,
+    DEVELOPMENT_TEAM_IDS,
+    MAIN_TEAM_IDS,
+    TeamRole,
+    sql_id_list,
+    team_name_sql,
+    team_role,
+)
 
 router = APIRouter(prefix="/api", tags=["riders"])
 
@@ -92,7 +101,7 @@ SEASONS_SQL = text(
     SELECT ct.season,
            COUNT(DISTINCT ct.cyclist_id) AS riders,
            COUNT(DISTINCT CASE WHEN ct.team_id IN ({DEVELOPMENT_TEAMS}) THEN ct.cyclist_id END) AS development_riders,
-           MAX(CASE WHEN ct.team_id IN ({MAIN_TEAMS}) THEN t.team_name END) AS main_team_name
+           MAX(CASE WHEN ct.team_id IN ({MAIN_TEAMS}) THEN {team_name_sql("t")} END) AS main_team_name
     FROM ({team_roster_sql()}) AS ct
     JOIN dbo.teams AS t ON t.team_id = ct.team_id
     GROUP BY ct.season
@@ -135,7 +144,7 @@ RIDERS_SQL = text(
         GROUP BY m.athlete_id
     )
     SELECT ro.cyclist_id, c.full_name, c.nation, c.date_of_birth,
-           ro.team_id, t.team_name, ro.cyclist_status, ro.start_date, ro.stop_date,
+           ro.team_id, {team_name_sql("t")} AS team_name, ro.cyclist_status, ro.start_date, ro.stop_date,
            ISNULL(rs.rides, 0) AS rides, rs.hours, rs.tss, rs.last_ride,
            ISNULL(rs.with_power_curve, 0) AS with_power_curve,
            ISNULL(rs.with_heart_rate, 0) AS with_heart_rate,
@@ -177,7 +186,7 @@ def build_riders(season: int, rows: Iterable[Mapping[str, Any]]) -> RidersRespon
 
     riders: list[Rider] = []
     for rider_id, spells in by_rider.items():
-        spells.sort(key=lambda r: (r["stop_date"] or date.max, r["start_date"] or date.min))
+        spells.sort(key=spell_order)
         latest = spells[-1]
         first = spells[0]
         birth = first["date_of_birth"]

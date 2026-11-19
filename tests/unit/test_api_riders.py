@@ -7,7 +7,7 @@ from velodrome.api.app import create_app
 from velodrome.api.deps import get_connection
 from velodrome.api.riders import build_riders
 from velodrome.data.rules import clean_rides_cte
-from velodrome.teams import ALL_TEAM_IDS, team_role, sql_id_list
+from velodrome.teams import ALL_TEAM_IDS, team_name_sql, team_role, sql_id_list
 
 
 def row(**overrides):
@@ -95,6 +95,14 @@ def test_team_roles():
     with pytest.raises(ValueError):
         team_role(1)
     assert sql_id_list(ALL_TEAM_IDS).split(", ")[0] == "2523"
+
+
+def test_team_names_the_team_no_longer_uses_are_replaced_in_the_sql():
+    sql = team_name_sql("t")
+    assert sql.startswith("CASE t.team_id ") and sql.endswith(" ELSE t.team_name END")
+    assert "WHEN 2523 THEN N'NSN Cycling Team'" in sql
+    assert "WHEN 8003 THEN N'NSN Development Team'" in sql
+    assert "Premier Tech" not in sql
 
 
 def test_clean_rides_rules_are_in_the_sql():

@@ -58,7 +58,7 @@ Git workflow, review and merge rules are in CLAUDE.md and the README. These rule
 | Package | Holds | May import |
 |---|---|---|
 | `velodrome/db/` | Config from the environment, engine, connection tools (`check`, `inventory`) | nothing else from `velodrome` |
-| `velodrome/data/` | Domain rules: pure functions, dataclasses, SQL fragment builders (`rules.py`, `identity.py`), reviewed CSV mappings | `teams`, other `data` modules |
+| `velodrome/data/` | Domain rules: pure functions, dataclasses, SQL fragment builders (`rules.py`, `identity.py`), season rules (`seasons.py`), reviewed CSV mappings | `teams`, other `data` modules |
 | `velodrome/api/` | One module per resource, each with its own `router` | `data`, `db`, `teams`, `api/deps.py` |
 | `velodrome/teams.py` | Team ids and roles | nothing |
 
@@ -95,6 +95,8 @@ Git workflow, review and merge rules are in CLAUDE.md and the README. These rule
 - **Shared fragments, always.**
   - Rides: `WITH rides AS ({clean_rides_cte("<where on alias w>")})`.
   - Roster: `FROM ({team_roster_sql()}) AS ct`.
+  - A rider's team in a season and the weeks of a season: `season_roles()` and `season_weeks()` from `data/seasons.py`.
+  - Team names: `team_name_sql("t")` from `teams.py`, never `t.team_name`. It shows the names the team uses now (`DISPLAY_NAMES`), not old ones kept in the database.
   - Thresholds: constants from `data/rules.py`.
   - Never re-write a cleaning rule inline.
 - **Binding.**
@@ -203,7 +205,7 @@ Git workflow, review and merge rules are in CLAUDE.md and the README. These rule
 
 - **Missing values.** Render missing values through `lib/format.ts`; its formatters return a dash for `null`, and `Stat` shows "No data". Prefer a formatter over writing the dash by hand.
 - **Empty columns.** A column that is empty for the whole selection is dropped, and the panel description names it.
-- **URL state.** Filters live in search parameters, written with `{ replace: true }`, and default values are removed from the URL.
+- **URL state.** Filters live in search parameters, written with `{ replace: true }`, and default values are removed from the URL. Use `useUrlFilters()` from `lib/useUrlFilters.ts`.
 
 ### Charts
 
@@ -211,11 +213,12 @@ Git workflow, review and merge rules are in CLAUDE.md and the README. These rule
 - **Every chart has a summary.** It needs a `summary` sentence, which becomes the `aria-label`. Memoise the option: `useMemo(() => (data ? xOption(data, tokens) : null), [data, tokens])`.
 - **Option builders** are pure functions that take their data, the user's selection (unit, measure) and `ChartTokens`. Colours come only from the tokens (`t.series[i]`, `t.metricFitness`).
 - **Several measures** go in stacked grids with a linked axis pointer, never on twin y-axes (design system).
+- **Tooltips** are built with `tooltipTitle` and `tooltipRow` from `charts/tooltip.ts`.
 - **Text from team forms** that goes into tooltip HTML passes through `escapeHtml`.
 
 ### Formatting and accessibility
 
-- **Formatting.** Format numbers, dates, durations and gaps with `lib/format.ts` (`en-GB`). Use `plural()` for counts. Add a missing formatter to `lib/format.ts` rather than formatting inline.
+- **Formatting.** Format numbers, percentages, dates, durations and gaps with `lib/format.ts` (`en-GB`). Use `plural()` for counts and `formatPercent()` for 0-1 shares. Add a missing formatter to `lib/format.ts` rather than formatting inline.
 - **Page structure.** One `<h1>` per page, from the top bar. Each Panel is a `<section>` with an `<h2>`. A chart is `role="img"` with a summary, and a table is its keyboard alternative.
 - **Controls and colour.** Every control has a label. Never use colour alone: add visually hidden words to arrows and colour cues. Decorative SVGs are `aria-hidden`.
 - **TypeScript.**
@@ -292,10 +295,10 @@ Counts are from 19 Nov 2026 and will drift. Fix these when you touch the code; d
 
 - **Not-found handling.** `useApi` keeps only the error message, so pages detect "not found" by matching backend text (`RiderPage.tsx:159`, `RidePage.tsx:105`, `RacePage.tsx:47`). Fix: expose `ApiError.status` from `useApi` and check for 404.
 - **Duplicated code:**
-  - the search-parameter `update()` helper (3 copies);
-  - tooltip HTML helpers across the chart modules;
+  - the search-parameter `update()` helper (3 copies; use `useUrlFilters()`);
+  - tooltip HTML helpers across the chart modules (use `charts/tooltip.ts`);
   - `durationLabel` (3 copies);
-  - percentage formatting (6 places);
+  - percentage formatting (6 places; use `formatPercent()`);
   - hand-written plurals;
   - `formatDate` in `ConnectionStatus`;
   - the test router harness (5 copies).

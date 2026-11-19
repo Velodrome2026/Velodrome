@@ -1,6 +1,6 @@
 """Race results from the team form:
 
-- GET /api/races?season=            the season's races (editions) with the team's best results
+- GET /api/races?season=&team=      the season's races (editions) with the team's best results
 - GET /api/races/{season}/{slug}    one race: every rider's result per day, ratings and race power
 - GET /api/riders/{id}/races?season= one rider's race days
 """
@@ -19,6 +19,8 @@ from velodrome.api.deps import get_connection
 from velodrome.data.identity import canonical, team_roster_sql
 from velodrome.data.names import name_map, read_names
 from velodrome.data.races import clean_result, ds_score, self_score
+from velodrome.data.seasons import SEASON_ROSTER_SQL, season_roles
+from velodrome.teams import TeamRole
 
 router = APIRouter(prefix="/api", tags=["races"])
 
@@ -102,6 +104,7 @@ class SeasonTotals(BaseModel):
     uci_points: int
     expectations: dict[str, int]
     unmatched_rows: int  # results under names not matched to a rider
+    without_team_rows: int  # results left out because a team is chosen and they have none; 0 for both teams
 
 
 class RaceList(BaseModel):
@@ -136,6 +139,7 @@ ENDS_SQL = text("SELECT MAX(date_) FROM dbo.gs_race_results")
 NAMES_SQL = text("SELECT cyclist_id, full_name FROM dbo.cyclists WHERE cyclist_id IN :ids").bindparams(
     bindparam("ids", expanding=True)
 )
+ROSTER_SQL = text(SEASON_ROSTER_SQL)
 SPELLS_SQL = text(f"SELECT DISTINCT season FROM ({team_roster_sql()}) AS ct WHERE ct.cyclist_id = :id")
 
 
@@ -194,7 +198,19 @@ def summarise(slug: str, results: list[Result]) -> RaceSummary:
     )
 
 
-def build_race_list(season: int, seasons: list[int], data_ends: date | None, results: list[Result]) -> RaceList:
+def of_team(results: list[Result], roles: dict[int, TeamRole], team: TeamRole) -> list[Result]:
+    """Results of the riders on `team` that season (`roles`: rider id to team, from the roster).
+
+    A result under a name not matched to a rider has no team, so it is left out, as is a result of a
+    rider who was not on the roster that season.
+    """
+    return [r for r in results if r.rider_id is not None and roles.get(r.rider_id) == team]
+
+
+def build_race_list(
+    season: int, seasons: list[int], data_ends: date | None, results: list[Result], without_team_rows: int = 0
+) -> RaceList:
+    """`without_team_rows`: how many results a team filter dropped because they have no team."""
     by_slug: dict[str, list[Result]] = {}
     for r in results:
         by_slug.setdefault(r.slug, []).append(r)
@@ -212,6 +228,7 @@ def build_race_list(season: int, seasons: list[int], data_ends: date | None, res
             uci_points=sum(x.uci_points for x in races),
             expectations=_expectations(results),
             unmatched_rows=sum(1 for r in results if r.rider_id is None),
+            without_team_rows=without_team_rows,
         ),
         races=races,
     )
@@ -222,12 +239,22 @@ def _order(r: Result) -> tuple:
 
 
 @router.get("/races", response_model=RaceList, summary="The season's races with the team's results")
-def races(conn: Annotated[Connection, Depends(get_connection)], season: Season | None = None) -> RaceList:
+def races(
+    conn: Annotated[Connection, Depends(get_connection)],
+    season: Season | None = None,
+    team: Annotated[TeamRole | None, Query(description="Only this team's riders; leave out for both teams")] = None,
+) -> RaceList:
     counts = [(int(r[0]), int(r[1])) for r in conn.execute(SEASONS_SQL)]
     seasons = [s for s, _ in counts]
     if season is None:
         season = next((s for s, n in counts if n >= MIN_ROWS_FOR_DEFAULT), seasons[0] if seasons else date.today().year)
-    return build_race_list(season, seasons, conn.execute(ENDS_SQL).scalar(), load_results(conn, season))
+    results = load_results(conn, season)
+    without_team = 0
+    if team is not None:
+        roles = season_roles(conn.execute(ROSTER_SQL, {"season": season}).mappings())
+        without_team = sum(1 for r in results if r.rider_id not in roles)
+        results = of_team(results, roles, team)
+    return build_race_list(season, seasons, conn.execute(ENDS_SQL).scalar(), results, without_team)
 
 
 @router.get("/races/{season}/{slug}", response_model=RaceDetail, summary="One race: every rider's results")

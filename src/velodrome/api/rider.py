@@ -8,7 +8,7 @@ says which it is.
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
@@ -18,7 +18,8 @@ from sqlalchemy import Connection, text
 from velodrome.api.deps import get_connection
 from velodrome.data.identity import canonical, team_roster_sql
 from velodrome.data.rules import NATION_FIXES, clean_rides_cte, is_race_title, power_and_hr_columns
-from velodrome.teams import ALL_TEAM_IDS, TeamRole, sql_id_list, team_role
+from velodrome.data.seasons import season_weeks, spell_order, week_start
+from velodrome.teams import ALL_TEAM_IDS, TeamRole, sql_id_list, team_name_sql, team_role
 
 router = APIRouter(prefix="/api/riders", tags=["riders"])
 
@@ -104,7 +105,7 @@ RIDER_SQL = text("SELECT cyclist_id, full_name, nation, date_of_birth FROM dbo.c
 
 SPELLS_SQL = text(
     f"""
-    SELECT ct.season, ct.team_id, t.team_name, ct.cyclist_status, ct.start_date, ct.stop_date
+    SELECT ct.season, ct.team_id, {team_name_sql("t")} AS team_name, ct.cyclist_status, ct.start_date, ct.stop_date
     FROM ({team_roster_sql()}) AS ct
     JOIN dbo.teams AS t ON t.team_id = ct.team_id
     WHERE ct.cyclist_id = :id
@@ -160,7 +161,7 @@ def build_profile(
     for season in sorted(team_seasons | set(rides), reverse=True):
         spell = None
         if season in by_season:
-            spell = max(by_season[season], key=lambda r: (r["stop_date"] or date.max, r["start_date"] or date.min))
+            spell = max(by_season[season], key=spell_order)
         ride = rides.get(season)
         seasons.append(
             RiderSeason(
@@ -192,17 +193,6 @@ def _f(value: Any, digits: int = 1) -> float | None:
     return None if value is None else round(float(value), digits)
 
 
-def season_weeks(season: int) -> list[date]:
-    """Mondays of every week that touches the season (Jan 1 to Dec 31)."""
-    first = date(season, 1, 1)
-    monday = first - timedelta(days=first.weekday())
-    weeks = []
-    while monday <= date(season, 12, 31):
-        weeks.append(monday)
-        monday += timedelta(days=7)
-    return weeks
-
-
 def build_rides(season: int, relation: Relation, rows: Iterable[Mapping[str, Any]]) -> RiderRides:
     rides = [
         Ride(
@@ -228,7 +218,7 @@ def build_rides(season: int, relation: Relation, rows: Iterable[Mapping[str, Any
     weeks = {monday: Week(start=monday, rides=0, hours=0, distance_km=0, tss=0) for monday in season_weeks(season)}
     for ride in rides:
         day = ride.start.date()
-        week = weeks.get(day - timedelta(days=day.weekday()))
+        week = weeks.get(week_start(day))
         if week is None:  # outside the season (shouldn't happen: the query filters by season)
             continue
         week.rides += 1

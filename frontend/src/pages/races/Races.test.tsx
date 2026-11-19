@@ -30,7 +30,7 @@ const RESULTS: RaceResult[] = [
 
 const LIST: RaceList = {
   season: 2023, seasons: [2025, 2024, 2023], data_ends: '2025-02-09',
-  totals: { races: 1, race_days: 3, rider_days: 4, wins: 0, podiums: 2, uci_points: 40, expectations: { Below: 1, Met: 2, Above: 1 }, unmatched_rows: 1 },
+  totals: { races: 1, race_days: 3, rider_days: 4, wins: 0, podiums: 2, uci_points: 40, expectations: { Below: 1, Met: 2, Above: 1 }, unmatched_rows: 1, without_team_rows: 0 },
   races: [{
     slug: 'giro-d-italia', name: "Giro d'Italia", race_class: '2.UWT', start: '2023-05-06', end: '2023-05-08', stage_race: true, days: 3, riders: 2,
     best: { rank: 2, rider_name: 'Rider Seven', rider_id: 7, stage: 'Stage 2' }, wins: 0, podiums: 2, uci_points: 40, expectations: { Below: 1, Met: 2, Above: 1 },

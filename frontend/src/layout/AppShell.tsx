@@ -39,7 +39,7 @@ export function AppShell() {
           <ul>
             {NAV_ITEMS.map((item) => (
               <li key={item.to}>
-                <NavLink to={item.to} className={styles.navLink}>
+                <NavLink to={item.to} end={item.to === '/'} className={styles.navLink}>
                   {item.icon}
                   <span>{item.label}</span>
                 </NavLink>

@@ -26,6 +26,14 @@ DEVELOPMENT_TEAM_IDS: tuple[int, ...] = (
 
 ALL_TEAM_IDS: tuple[int, ...] = MAIN_TEAM_IDS + DEVELOPMENT_TEAM_IDS
 
+# The names the app shows instead of the stored ones. The team is NSN Cycling Team: the app never shows
+# the Israel - Premier Tech names, though the database keeps them (team 2523 also holds the 2026 main
+# roster). Older names (Israel Start-Up Nation, Israel Cycling Academy, ...) are shown as stored.
+DISPLAY_NAMES: dict[int, str] = {
+    2523: "NSN Cycling Team",
+    8003: "NSN Development Team",
+}
+
 
 def team_role(team_id: int) -> TeamRole:
     if team_id in MAIN_TEAM_IDS:
@@ -38,3 +46,12 @@ def team_role(team_id: int) -> TeamRole:
 def sql_id_list(ids: tuple[int, ...]) -> str:
     """'2523, 2525, …' for an IN (...) clause. Ids are our own int constants, never user input."""
     return ", ".join(str(int(i)) for i in ids)
+
+
+def team_name_sql(alias: str) -> str:
+    """SQL for the name to show for the dbo.teams row `alias`: `DISPLAY_NAMES`, else the stored name.
+
+    Select team names only through this, so no page shows a name the team no longer uses.
+    """
+    cases = " ".join(f"WHEN {int(team_id)} THEN N'{name}'" for team_id, name in DISPLAY_NAMES.items())
+    return f"CASE {alias}.team_id {cases} ELSE {alias}.team_name END"

@@ -61,7 +61,7 @@ function columns(season: number): Column<RaceSummary>[] {
 export function RacesPage() {
   const [params, setParams] = useSearchParams()
   const requested = Number(params.get('season')) || null
-  const list = useApi(`races:${requested ?? 'default'}`, (signal) => getRaces(requested, signal), (l) => l.races.length === 0)
+  const list = useApi(`races:${requested ?? 'default'}`, (signal) => getRaces(requested, null, signal), (l) => l.races.length === 0)
   const l = list.data
   const met = l ? metShare(l.totals.expectations) : null
   const rated = l ? l.totals.expectations.Below + l.totals.expectations.Met + l.totals.expectations.Above : 0

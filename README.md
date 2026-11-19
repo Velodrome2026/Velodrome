@@ -11,6 +11,7 @@ part kept from the old Velodrome (2021–2025).
 
 | Page | What it shows |
 |---|---|
+| **Analytics** | The landing page: the season at a glance for the whole team or one team, with team training per week, each rider's training volume, race results by month and the DS's verdicts |
 | **Riders** | The roster per season (main and development team), with rides, hours, TSS, power, heart rate and wellness |
 | **Rider** | A rider's season: weekly training, power curve, training load, wellness questionnaire, coach ratings, health reports (illness, injury, crash, equipment) and races |
 | **Ride** | One workout in detail: power, heart rate, cadence and speed |
@@ -118,7 +119,8 @@ CLAUDE.md            Project context and rules for Claude Code
 
 ## How we work
 
-- One branch per task, named `<name>/<task>` (for example `hillel/db-connection`).
+- One branch per task, named `<type>/issue-<number>-<slug>`: the type is `feat` or `fix`, the number is the
+  GitHub issue (for example `feat/issue-15-analytics-page`, `fix/issue-20-...`).
 - Open a pull request; merge when CI is green and one person has reviewed it. Never push to `main` directly.
 - Schema changes only through Alembic migrations, never by hand.
 - No secrets and no `.bak` files in git. Backups contain sensitive rider data and live in team storage only.

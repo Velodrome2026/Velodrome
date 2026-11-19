@@ -1,10 +1,11 @@
 import { Suspense, lazy, type ReactNode } from 'react'
-import { Navigate, Route, Routes } from 'react-router'
+import { Route, Routes } from 'react-router'
 import { Skeleton } from './components'
 import { AppShell } from './layout/AppShell'
 import { NotFoundPage } from './pages/NotFoundPage'
 
 // Pages with charts load on demand, so the chart library isn't part of the first download.
+const AnalyticsPage = lazy(() => import('./pages/analytics/AnalyticsPage').then((m) => ({ default: m.AnalyticsPage })))
 const DesignPage = lazy(() => import('./pages/design/DesignPage').then((m) => ({ default: m.DesignPage })))
 const RidersPage = lazy(() => import('./pages/riders/RidersPage').then((m) => ({ default: m.RidersPage })))
 const RiderPage = lazy(() => import('./pages/rider/RiderPage').then((m) => ({ default: m.RiderPage })))
@@ -22,7 +23,7 @@ export default function App() {
   return (
     <Routes>
       <Route element={<AppShell />}>
-        <Route index element={<Navigate to="/riders" replace />} />
+        <Route index element={page(<AnalyticsPage />)} />
         <Route path="/riders" element={page(<RidersPage />)} />
         <Route path="/riders/:riderId" element={page(<RiderPage />)} />
         <Route path="/riders/:riderId/rides/:rideId" element={page(<RidePage />)} />

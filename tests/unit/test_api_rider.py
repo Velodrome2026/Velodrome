@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 
 from velodrome.api.app import create_app
 from velodrome.api.deps import get_connection
-from velodrome.api.rider import build_profile, build_rides, relation_for, season_weeks
+from velodrome.api.rider import build_profile, build_rides, relation_for
 from velodrome.data.rules import is_race_title
 
 
@@ -70,14 +70,6 @@ def test_build_profile_lists_team_and_ride_seasons_newest_first():
     # Team at the end of 2021: the main team (the later spell).
     assert (p.seasons[1].role, p.seasons[1].team_name) == ("main", "Israel Start-Up Nation")
     assert p.seasons[2].role is None and p.seasons[2].hours == 700.0
-
-
-def test_season_weeks_cover_the_year_from_monday():
-    weeks = season_weeks(2024)
-    assert weeks[0] == date(2024, 1, 1)  # 1 Jan 2024 is a Monday
-    assert weeks[-1] == date(2024, 12, 30)
-    assert len(weeks) == 53
-    assert season_weeks(2023)[0] == date(2022, 12, 26)  # the week holding 1 Jan 2023
 
 
 def ride(day, **over):

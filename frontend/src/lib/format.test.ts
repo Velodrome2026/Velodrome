@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDate, formatDuration, formatNumber, formatSigned } from './format'
+import { formatDate, formatDuration, formatNumber, formatPercent, formatSigned } from './format'
 
 describe('format', () => {
   it('numbers: separators, decimals, real minus, no "−0"', () => {
@@ -9,6 +9,13 @@ describe('format', () => {
     expect(formatNumber(-0.2)).toBe('0')
     expect(formatNumber(null)).toBe('–')
     expect(formatNumber(Number.NaN)).toBe('–')
+  })
+
+  it('shares as percentages', () => {
+    expect(formatPercent(0.836)).toBe('84%')
+    expect(formatPercent(0.836, 1)).toBe('83.6%')
+    expect(formatPercent(0)).toBe('0%')
+    expect(formatPercent(null)).toBe('–')
   })
 
   it('signed changes', () => {
@@ -26,6 +33,8 @@ describe('format', () => {
 
   it('dates', () => {
     expect(formatDate('2024-06-30')).toBe('30 Jun 2024')
+    // A date-only string is that calendar day in any time zone (not UTC midnight).
+    expect(formatDate('2024-01-15')).toBe(new Date(2024, 0, 15).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }))
     expect(formatDate(null)).toBe('–')
   })
 })

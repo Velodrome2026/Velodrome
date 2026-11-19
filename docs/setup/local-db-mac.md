@@ -149,11 +149,15 @@ It ends with `Done. Check the connection with: python -m velodrome.db.check`.
 
 ```zsh
 python -m velodrome.db.check
+python -m velodrome.db.migrate stamp 0001_baseline
+python -m velodrome.db.migrate upgrade
 python -m pytest -m integration
 ```
 
 You should see `SQL Server 2022`, `NewVelodromeDatabase`, `Hebrew_CI_AS`, and about
-**22,600 cyclists** and **123,800 workouts**. All tests should pass (`4 passed`). **You're done.**
+**22,600 cyclists** and **123,800 workouts**. The two `migrate` lines bring the schema up to date (see
+[../data/migrations.md](../data/migrations.md)); run them before the tests, as in the Windows guide.
+All tests should pass. **You're done.**
 
 Use `python -m pytest`, not plain `pytest`: if your Mac has another Python installed (for example
 3.14 from python.org), plain `pytest` may run with that one and fail with
@@ -167,7 +171,8 @@ Use `python -m pytest`, not plain `pytest`: if your Mac has another Python insta
   `cd ~/Velodrome && source .venv/bin/activate`
 - In VS Code: `⌘⇧P` → **Python: Select Interpreter** → `.venv`.
 - New backup in the team folder? Put the new `.bak` in `backups/` and run
-  `pwsh ./scripts/restore_db.ps1 -Force`. All local database changes are lost.
+  `pwsh ./scripts/restore_db.ps1 -Force`. All local database changes are lost. Then run the two
+  `migrate` lines from step 7 again, before any tests.
 - Tests: `python -m pytest` (unit tests) and `python -m pytest -m integration` (against your local database).
 - Work on a branch, open a pull request, never push to `main` directly.
 - Stop the database when you don't need it: `docker compose stop` (start again with `docker compose up -d`).

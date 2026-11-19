@@ -75,19 +75,25 @@ python -m velodrome.db.check
 You should see `SQL Server 2022 Express`, `NewVelodromeDatabase`, `Hebrew_CI_AS`,
 and about **22,600 cyclists** and **123,800 workouts**.
 
-```powershell
-pytest -m integration
-```
-
-All tests should pass.
-
-Last, bring the schema up to date (the backup is at the baseline; see
+Next, bring the schema up to date. The backup is at the baseline and has no migration marker (see
 [../data/migrations.md](../data/migrations.md)):
 
 ```powershell
 python -m velodrome.db.migrate stamp 0001_baseline
 python -m velodrome.db.migrate upgrade
+python -m velodrome.db.migrate current   # should end with "(head)"
 ```
+
+Do this before the tests. `pytest -m integration` also stamps and upgrades a database that has no
+marker, so running the two commands above after it moves the marker back to the baseline, and
+`upgrade` then stops with *There is already an object named 'import_runs'*. If that happens, see
+**Problems** below.
+
+```powershell
+pytest -m integration
+```
+
+All tests should pass.
 
 **You're done.**
 
@@ -97,7 +103,7 @@ python -m velodrome.db.migrate upgrade
 
 - Start of the day: open Docker Desktop, then `.\.venv\Scripts\Activate.ps1` in the terminal.
 - In VS Code: `Ctrl+Shift+P` → **Python: Select Interpreter** → `.venv`.
-- New backup in the team folder? Download the ZIP, extract the `.bak` into `backups\` and run `.\scripts\restore_db.ps1 -Force`. The script refuses to replace an existing database without `-Force`; all local changes are lost. Then run the two migrate commands from step 6 again.
+- New backup in the team folder? Download the ZIP, extract the `.bak` into `backups\` and run `.\scripts\restore_db.ps1 -Force`. The script refuses to replace an existing database without `-Force`; all local changes are lost. Then run the migrate commands from step 6 again, before any tests.
 - After pulling new code: `python -m velodrome.db.migrate upgrade` (does nothing when there's nothing new).
 - Tests: `pytest` (unit tests) and `pytest -m integration` (against your local database).
 - Work on a branch, open a pull request, never push to `main` directly.
@@ -113,6 +119,7 @@ python -m velodrome.db.migrate upgrade
 | `needs at least 6 GB of free disk space` | Free some disk space (also check the Docker Desktop disk image), then run again |
 | `Missing environment variables` | Step 3: check your `.env` |
 | `Data source name not found` / driver error | Install ODBC Driver 18 (step 1) |
+| `upgrade` says *There is already an object named ...* | The database was already migrated (often by `pytest -m integration`) and `stamp 0001_baseline` moved its marker back. Run `python -m velodrome.db.migrate stamp head`; nothing else changes |
 | Container exits right after start | `MSSQL_SA_PASSWORD` is too weak (step 3), then `docker compose down -v` and start again |
 | Apple Silicon Mac | Uncomment `platform: linux/amd64` in `docker-compose.yml` and turn on Rosetta in Docker Desktop |
 

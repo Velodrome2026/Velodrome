@@ -2,7 +2,11 @@ from datetime import date
 
 import pytest
 
-from velodrome.api.races import Result, build_race_list, summarise
+from fastapi.testclient import TestClient
+
+from velodrome.api.app import create_app
+from velodrome.api.deps import get_connection
+from velodrome.api.races import Result, build_race_list, of_team, summarise
 from velodrome.data.races import clean_result, ds_score, parse_race, slug
 
 
@@ -73,6 +77,82 @@ def test_summary_and_season_totals():
     season = build_race_list(2023, [2023], date(2025, 2, 9), rs)
     assert [r.slug for r in season.races] == ["tour-de-france", "amstel-gold-race"]
     assert season.totals.race_days == 3 and season.totals.rider_days == 3 and season.totals.wins == 1
+
+
+def test_team_filter_keeps_results_of_riders_on_that_team_only():
+    rs = [
+        result(rank=1, uci_points=100),
+        result(rider="Dev Rider", rid=2, rank=8, uci_points=5),
+        result(rider="Guest Rider", rid=3),  # matched to a rider who is not on the roster that season
+    ]
+    unmatched = result(rider="Typed Wrong")
+    unmatched.rider_id = None
+    roles = {1: "main", 2: "development"}
+    assert [r.rider_id for r in of_team([*rs, unmatched], roles, "main")] == [1]
+    assert [r.rider_id for r in of_team([*rs, unmatched], roles, "development")] == [2]
+
+
+class Rows(list):
+    def mappings(self):
+        return self
+
+    def scalar(self):
+        return self[0]
+
+
+class FakeConnection:
+    """Answers each query of GET /api/races with rows shaped like the real ones."""
+
+    def execute(self, statement, params=None):
+        sql = str(statement)
+        if "GROUP BY YEAR(date_)" in sql:
+            return Rows([(2023, 500)])
+        if "MAX(date_)" in sql:
+            return Rows([date(2025, 2, 9)])
+        if "gs_race_results" in sql:
+            return Rows(
+                [
+                    row(rider="Main Rider", rank=1, uci_points=100),
+                    row(rider="Dev Rider", rank=8, uci_points=5),
+                    row(rider="Guest Rider", rank=20, uci_points=1),  # a rider, but not on the 2023 roster
+                    row(rider="Typed Wrong", rank=30, uci_points=0),  # not matched to a rider
+                ]
+            )
+        if "cyclists_teams" in sql:
+            spell = {"start_date": date(2023, 1, 1), "stop_date": date(2023, 12, 31)}
+            return Rows([{"cyclist_id": 1, "team_id": 2523} | spell, {"cyclist_id": 2, "team_id": 5034} | spell])
+        return Rows([(1, "Main Rider"), (2, "Dev Rider"), (3, "Guest Rider")])  # NAMES_SQL
+
+
+@pytest.fixture
+def races_client(monkeypatch):
+    monkeypatch.setattr("velodrome.api.races.name_map", lambda: {"Main Rider": 1, "Dev Rider": 2, "Guest Rider": 3})
+    monkeypatch.setattr("velodrome.api.races.read_names", lambda: [])
+    monkeypatch.setattr("velodrome.api.races.canonical", lambda rider_id: rider_id)
+    app = create_app()
+    app.dependency_overrides[get_connection] = FakeConnection
+    return TestClient(app)
+
+
+def test_races_endpoint_without_a_team_counts_every_result(races_client):
+    totals = races_client.get("/api/races", params={"season": 2023}).json()["totals"]
+    assert (totals["rider_days"], totals["uci_points"], totals["wins"]) == (4, 106, 1)
+    assert (totals["unmatched_rows"], totals["without_team_rows"]) == (1, 0)
+
+
+def test_races_endpoint_for_one_team_leaves_out_and_counts_results_without_a_team(races_client):
+    main = races_client.get("/api/races", params={"season": 2023, "team": "main"}).json()["totals"]
+    assert (main["rider_days"], main["uci_points"], main["wins"]) == (1, 100, 1)
+    # The unmatched name and the rider who is not on the roster: neither has a team.
+    assert (main["unmatched_rows"], main["without_team_rows"]) == (0, 2)
+    development = races_client.get("/api/races", params={"season": 2023, "team": "development"}).json()["totals"]
+    assert (development["rider_days"], development["uci_points"], development["without_team_rows"]) == (1, 5, 2)
+
+
+def test_races_endpoint_rejects_an_unknown_team():
+    app = create_app()
+    app.dependency_overrides[get_connection] = lambda: None  # rejected before any query
+    assert TestClient(app).get("/api/races", params={"season": 2023, "team": "women"}).status_code == 422
 
 
 def test_placed_rider_with_gap_zero_finished_on_the_same_time():

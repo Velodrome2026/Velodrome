@@ -14,6 +14,12 @@ export function formatNumber(value: number | null | undefined, decimals = 0): st
   return value < 0 && !isZero ? `${MINUS}${text}` : text
 }
 
+/** A 0-1 share as "84%". */
+export function formatPercent(share: number | null | undefined, decimals = 0): string {
+  if (share === null || share === undefined || Number.isNaN(share)) return '–'
+  return `${formatNumber(share * 100, decimals)}%`
+}
+
 /** A change, always with its sign: "+4", "−11", "0". */
 export function formatSigned(value: number, decimals = 0): string {
   const text = formatNumber(value, decimals)
@@ -30,10 +36,14 @@ export function formatDuration(hours: number | null | undefined): string {
   return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
 }
 
-/** "12 Mar 2024". */
+/**
+ * "12 Mar 2024". A date-only string ("2024-03-12") is read as that calendar day: `new Date()` would
+ * read it as UTC midnight, which is the day before west of Greenwich.
+ */
 export function formatDate(value: string | Date | null | undefined): string {
   if (!value) return '–'
-  const date = typeof value === 'string' ? new Date(value) : value
+  const day = typeof value === 'string' ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(value) : null
+  const date = day ? new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3])) : typeof value === 'string' ? new Date(value) : value
   return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 

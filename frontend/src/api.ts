@@ -446,6 +446,7 @@ export type RaceList = {
     uci_points: number
     expectations: Expectations
     unmatched_rows: number
+    without_team_rows: number
   }
   races: RaceSummary[]
 }
@@ -463,14 +464,36 @@ export type RaceDetail = {
 
 export type RiderRaces = { season: number; rider_id: number; results: RaceResult[] }
 
-export const getRaces = (season: number | null, signal?: AbortSignal) =>
-  getJson<RaceList>(season ? `/api/races?season=${encodeURIComponent(season)}` : '/api/races', signal)
+/** `team`: only that team's riders. Results without a team are left out and counted in `without_team_rows`. */
+export const getRaces = (season: number | null, team: TeamRole | null, signal?: AbortSignal) => {
+  const query = [season && `season=${encodeURIComponent(season)}`, team && `team=${encodeURIComponent(team)}`].filter(Boolean)
+  return getJson<RaceList>(query.length ? `/api/races?${query.join('&')}` : '/api/races', signal)
+}
 
 export const getRace = (season: number, slug: string, signal?: AbortSignal) =>
   getJson<RaceDetail>(`/api/races/${encodeURIComponent(season)}/${encodeURIComponent(slug)}`, signal)
 
 export const getRiderRaces = (id: number, season: number, signal?: AbortSignal) =>
   getJson<RiderRaces>(`/api/riders/${id}/races?season=${encodeURIComponent(season)}`, signal)
+
+// --- Analytics --------------------------------------------------------------------------------
+
+export type TrainingWeek = { start: string; rides: number; hours: number; tss: number; riders: number }
+
+export type WeeklyTraining = {
+  season: number
+  team: TeamRole | null
+  riders: number
+  /** The last day with a ride in the database. Weeks after it are left out (no data, not zero). */
+  data_ends: string | null
+  weeks: TrainingWeek[]
+}
+
+export const getWeeklyTraining = (season: number, team: TeamRole | null, signal?: AbortSignal) =>
+  getJson<WeeklyTraining>(
+    `/api/analytics/weekly-training?season=${encodeURIComponent(season)}${team ? `&team=${encodeURIComponent(team)}` : ''}`,
+    signal,
+  )
 
 // --- Compare ----------------------------------------------------------------------------------
 

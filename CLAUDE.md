@@ -48,7 +48,8 @@ lists every variable with comments. `.env` is never committed; `.env.example` is
 - **Existing table and column names stay as in the DB.** Python names in models may be cleaner.
 - **Live TP calls only on the VM.** The TP refresh token rotates on every refresh; using it from a
   laptop breaks the VM's import. On laptops, test with recorded TP JSON responses (`tests/fixtures`).
-- **Git:** one branch per task, `<name>/<task>` → PR → CI green → 1 review → merge. Never push to `main`.
+- **Git:** one branch per task, `<type>/issue-<number>-<slug>` with type `feat` or `fix`
+  (`feat/issue-15-analytics-page`, `fix/issue-20-...`) → PR → CI green → 1 review → merge. Never push to `main`.
 - **Python 3.13** everywhere.
 
 ## Gotchas

@@ -186,6 +186,18 @@ the chart; say the main finding), `height`. Rules:
 - Tooltips: a title (date or duration) and one row per series with its colour line and value.
 - Benchmarks are shaded bands behind the riders, never extra coloured lines.
 - Pages with charts load on demand (`lazy` in `App.tsx`), so ECharts isn't in the first download.
+- Tooltip HTML comes from `tooltipTitle` and `tooltipRow` in
+  [charts/tooltip.ts](../../frontend/src/charts/tooltip.ts).
+
+**Why ECharts.** Reviewed for the Analytics page (issue #15, Nov 2026) against Recharts, visx, Nivo,
+Plotly, Chart.js and Observable Plot, from knowledge of the libraries, not a benchmark. ECharts stays:
+it covers every chart the app has (bars, stacked bars, linked stacked rows, heatmaps, radar), it is
+already themed from our tokens in light and dark, it is imported piece by piece, and every chart
+module is written against it. The others would each be a second library with its own theme: Recharts
+is weaker on linked cursors and heatmaps, visx means hand-building every axis and tooltip, Nivo has
+its own theming, Plotly is very large, Chart.js draws on canvas (our wrapper renders SVG), and
+Observable Plot is not React and has little interaction. Reopen the choice only for a chart ECharts
+cannot draw.
 
 ### Loading, empty and error
 
@@ -286,6 +298,40 @@ team rank (0–100) at 5 s, 1 min, 5 min and 20 min, over the team's middle half
 (dashed); the numbers beside it give W/kg with the rank in small text. The side-by-side table has
 measures as rows and riders as columns, grouped like the rider page. HRV is never compared across
 riders (different app scales).
+
+### Analytics (the landing page)
+
+The season at a glance, at `/`. Filters in one row above everything: season, team (All / Main team /
+Development, shown only when both teams have riders that season) and the training measure (Hours / TSS).
+All three live in the address (`/?season=2023&team=main&measure=tss`), defaults left out, and every
+panel follows them. Then the number strip (riders, rides, hours, races, wins, UCI points), then:
+
+- **Team training per week**, full width: the measure per week, and under it the riders who rode.
+- **Rider training volume**: one horizontal bar per rider, most first. A bar opens the rider; the
+  "Open riders" link in the panel header goes to the Riders page with the same season and team, which
+  is the table behind the chart and the way in for keyboard users.
+- **Race results by month**: UCI points, podiums and wins, with "Open races".
+- **DS expectations**: rider race-days per month, stacked below / met / above.
+
+Rules of the page:
+
+- **Several measures are bar rows** (`pages/analytics/barRows.ts`): one row per measure on one shared
+  axis, each with its own scale and its name above it, all in `--chart-neutral`, with one cursor and
+  one tooltip across the rows. Never two y-axes, and no colour to tell rows apart.
+- **Verdicts use `--chart-scale-low` · `-mid` · `-high`** (below, met, above), stacked in that order
+  with a surface-coloured edge between the parts and a square-swatch key. The middle colour is pale
+  against the panel in both themes, so the panel description always gives the three counts in words.
+- **A season outside the race form** shows "No data" in the race numbers and an empty state in both
+  race panels saying which seasons the form holds. It never shows 0.
+- **One team and results without a team.** A result under a name not matched to a rider, or of a rider
+  not on that season's roster, has no team, so it counts under All only. With a team chosen, both race
+  panels and the number strip say how many are left out: the roster has gaps (in the Nov 2026 dev
+  backup, 2025 has no main-team rows and 2023 one development row), which can leave out many results.
+  The Races page has no team filter yet, so with a team chosen the link reads "Open races (both teams)".
+- **Weeks stop at the last day with data.** Later weeks are missing, not zero training, so they are left
+  out and the panel says where the data ends.
+- **A stage race counts whole in the month it starts**; the footnotes say so.
+- Riders left, the two race panels right; one column below 1100px.
 
 ### Data quality
 
