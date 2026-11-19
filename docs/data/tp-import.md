@@ -1,19 +1,20 @@
 # TrainingPeaks import
 
 Read this before touching `src/velodrome/importer/`, the roster migration or anything that talks to
-TrainingPeaks (TP). Table details are in [database.md](database.md).
+TrainingPeaks (TP). Table details are in [database.md](database.md). The full design is in
+[tp-ingestion-spec.md](tp-ingestion-spec.md).
 
 ## Goals right now
 1. Nightly job: import each day's TP data (rolling last 3 days, idempotent).
-2. Backfill: import the missing data from 2025-01-01 to today, in resumable chunks
-   (one rider × one calendar month), newest month first, pilot month first.
+2. Backfill: import the missing data for both teams from 2024-01-01 to today, in resumable chunks
+   (one rider × one calendar month), from today backwards (2026 → 2025 → 2024), pilot month first.
 
 ## Hard rule: live TP calls only on the VM
 The TP refresh token rotates on every refresh; using it from a laptop breaks the VM's import.
 On laptops, test with recorded TP JSON responses (`tests/fixtures`).
 
 ## Import design
-- download → raw store (`tp_raw` + compressed `/details` files) → loader
+- download → raw store (every response as a gzip file under `TP_RAW_DIR`, logged in `tp_raw`) → loader
   (insert-or-update on `workout_tp_id`, one transaction per ride) → run log
   (`import_runs`, `import_chunks`, `import_errors`).
 - Token keeper saves the rotated refresh token in `tp_auth`, with a lock so daily job and backfill
@@ -24,6 +25,7 @@ On laptops, test with recorded TP JSON responses (`tests/fixtures`).
 From the DB roster (`cyclists_teams` with real start/stop dates for both teams: main team and
 development team) joined to `cyclists.tp_id`. Never by nationality, never "all athletes of the coach
 account" (it holds 137 athletes, many unrelated). Riders returning 403 are marked blocked, not fatal.
+Only days on the roster are imported (roster spells ± 7 days), never data from before a rider joined.
 
 ## TP endpoints and token
 - `/v1/coach/athletes` (200; `/v2/coach/athletes` is 404), `/v2/workouts/{a}/{from}/{to}`,

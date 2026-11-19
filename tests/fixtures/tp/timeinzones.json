@@ -1,0 +1,108 @@
+{
+  "WorkoutId": 3100000001,
+  "TimeInHeartRateZones": {
+    "TimeInZones": {
+      "0": {
+        "Seconds": 2500,
+        "Minimum": 0,
+        "Maximum": 120,
+        "Label": "Zone 1"
+      },
+      "1": {
+        "Seconds": 6000,
+        "Minimum": 121,
+        "Maximum": 140,
+        "Label": "Zone 2"
+      },
+      "2": {
+        "Seconds": 2400,
+        "Minimum": 141,
+        "Maximum": 155,
+        "Label": "Zone 3"
+      },
+      "3": {
+        "Seconds": 700,
+        "Minimum": 156,
+        "Maximum": 168,
+        "Label": "Zone 4"
+      },
+      "4": {
+        "Seconds": 100,
+        "Minimum": 169,
+        "Maximum": 220,
+        "Label": "Zone 5"
+      }
+    },
+    "Maximum": 192,
+    "Threshold": 172,
+    "Resting": 44
+  },
+  "TimeInPowerZones": {
+    "TimeInZones": {
+      "0": {
+        "Seconds": 3600,
+        "Minimum": 0,
+        "Maximum": 173,
+        "Label": "Zone 1"
+      },
+      "1": {
+        "Seconds": 4200,
+        "Minimum": 174,
+        "Maximum": 236,
+        "Label": "Zone 2"
+      },
+      "2": {
+        "Seconds": 2100,
+        "Minimum": 237,
+        "Maximum": 283,
+        "Label": "Zone 3"
+      },
+      "3": {
+        "Seconds": 1200,
+        "Minimum": 284,
+        "Maximum": 330,
+        "Label": "Zone 4"
+      },
+      "4": {
+        "Seconds": 400,
+        "Minimum": 331,
+        "Maximum": 378,
+        "Label": "Zone 5"
+      },
+      "5": {
+        "Seconds": 200,
+        "Minimum": 379,
+        "Maximum": 2000,
+        "Label": "Zone 6"
+      },
+      "6": {
+        "Seconds": 5,
+        "Minimum": 2001,
+        "Maximum": 2001,
+        "Label": "Zone 7"
+      },
+      "7": {
+        "Seconds": 10,
+        "Minimum": 2002,
+        "Maximum": 2002,
+        "Label": "Zone 8"
+      },
+      "8": {
+        "Seconds": 15,
+        "Minimum": 2003,
+        "Maximum": 2003,
+        "Label": "Zone 9"
+      },
+      "9": {
+        "Seconds": 20,
+        "Minimum": 2004,
+        "Maximum": 2004,
+        "Label": "Zone 10"
+      }
+    },
+    "Maximum": 1200.0,
+    "Threshold": 315.0,
+    "Resting": 0.0
+  },
+  "TimeInSpeedZones": null
+}

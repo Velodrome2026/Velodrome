@@ -16,8 +16,17 @@ def api(db_config):
     return TestClient(create_app())
 
 
+def _season_with_rides(api) -> int:
+    """The newest season whose roster has ridden: a new season's roster can exist before its rides are imported."""
+    for s in api.get("/api/seasons").json():
+        roster = api.get("/api/riders", params={"season": s["season"]}).json()["riders"]
+        if any(r["rides"] > 0 for r in roster):
+            return s["season"]
+    pytest.skip("no season with rides")
+
+
 def test_profile_and_rides_agree_with_the_riders_list(api):
-    season = api.get("/api/seasons").json()[0]["season"]
+    season = _season_with_rides(api)
     roster = api.get("/api/riders", params={"season": season}).json()["riders"]
     rider = next(r for r in roster if r["rides"] > 0)
 
@@ -38,7 +47,7 @@ def test_unknown_rider_is_404(api):
 
 
 def test_ride_detail_matches_its_row_in_the_rides_list(api):
-    season = api.get("/api/seasons").json()[0]["season"]
+    season = _season_with_rides(api)
     roster = api.get("/api/riders", params={"season": season}).json()["riders"]
     rider = next(r for r in roster if r["rides"] > 0)
     rides = api.get(f"/api/riders/{rider['id']}/rides", params={"season": season}).json()["rides"]
@@ -55,7 +64,7 @@ def test_ride_detail_matches_its_row_in_the_rides_list(api):
 
 
 def test_power_curve_is_a_falling_curve_with_weights(api):
-    season = api.get("/api/seasons").json()[0]["season"]
+    season = _season_with_rides(api)
     roster = api.get("/api/riders", params={"season": season}).json()["riders"]
     rider = max(roster, key=lambda r: r["coverage"]["power_curve"] or 0)
     body = api.get(f"/api/riders/{rider['id']}/power-curve", params={"season": season}).json()
@@ -72,7 +81,7 @@ def test_power_curve_is_a_falling_curve_with_weights(api):
 
 
 def test_training_load_covers_the_season_and_agrees_with_the_rides(api):
-    season = api.get("/api/seasons").json()[0]["season"]
+    season = _season_with_rides(api)
     roster = api.get("/api/riders", params={"season": season}).json()["riders"]
     rider = next(r for r in roster if r["rides"] > 0)
     load = api.get(f"/api/riders/{rider['id']}/training-load", params={"season": season}).json()
@@ -83,7 +92,7 @@ def test_training_load_covers_the_season_and_agrees_with_the_rides(api):
 
 
 def test_wellness_has_one_row_per_day_within_the_season(api):
-    season = api.get("/api/seasons").json()[0]["season"]
+    season = _season_with_rides(api)
     roster = api.get("/api/riders", params={"season": season}).json()["riders"]
     rider = max(roster, key=lambda r: r["coverage"]["wellness_days"])
     body = api.get(f"/api/riders/{rider['id']}/wellness", params={"season": season}).json()

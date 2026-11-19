@@ -20,7 +20,7 @@ that talks to TrainingPeaks.
 
 ## Repo layout
 ```
-src/velodrome/      the Python package (today: db/, api/)
+src/velodrome/      the Python package (db/, api/, data/, importer/, migrations/)
 frontend/           React + TypeScript web app (Vite); /api proxied to localhost:8000
 scripts/            PowerShell helper scripts
 tests/              unit/ and integration/
@@ -32,8 +32,10 @@ pyproject.toml      package and pytest config
 .env.example        every setting, with comments (copy to .env)
 ```
 
-Planned, not created yet: `src/velodrome/importer/`, `migrations/`
-(Alembic), `tests/fixtures/` (recorded TP JSON responses).
+Alembic migrations live in the package, `src/velodrome/migrations/` (releases ship only the wheel),
+see [docs/data/migrations.md](docs/data/migrations.md).
+The TrainingPeaks importer is `src/velodrome/importer/` (`python -m velodrome.importer`); its test
+responses are in `tests/fixtures/tp/` (synthetic until the pilot records real ones).
 
 ## Configuration
 Settings come only from environment variables, loaded from `.env` with python-dotenv. `.env.example`
@@ -71,6 +73,8 @@ pytest                                # unit tests
 pytest -m integration                 # needs a configured database
 python -m velodrome.db.check          # connection check
 python -m velodrome.db.inventory      # read-only data report -> docs/data/data-inventory.md
+python -m velodrome.db.migrate upgrade # apply schema migrations (first time: stamp 0001_baseline)
+python -m velodrome.importer backfill --dry-run   # TP import plan (live TP calls only on the VM)
 python -m velodrome.data.match_names  # suggest rider ids for team-form names (then review, docs/data/rider-names.md)
 python -m velodrome.api               # API on localhost:8000 (docs at /docs)
 cd frontend; npm install; npm run dev # web app on localhost:5173 (npm run check = types + lint, npm test)
@@ -81,12 +85,15 @@ cd frontend; npm install; npm run dev # web app on localhost:5173 (npm run check
 - [docs/setup/local-db.md](docs/setup/local-db.md): set up the local database, everyday use, problems.
 - [docs/operations/dev-backup.md](docs/operations/dev-backup.md): refreshing the team dev backup (maintainer only).
 - [docs/operations/deploy.md](docs/operations/deploy.md): releases, rollback, the VM layout and services.
+- [docs/operations/importer.md](docs/operations/importer.md): the TP importer on the VM: setup, pilot, switching on, everyday runbook.
 - [docs/operations/vm-overview.md](docs/operations/vm-overview.md): what's on the VM and why (`C:\Velodrome` work area vs `C:\VelodromeApp` deployed app), services, accounts, ports.
 - [docs/operations/public-site.md](docs/operations/public-site.md): Apache in front of prod, the admin login, the HTTPS certificate.
 - [docs/operations/vm-ssh.md](docs/operations/vm-ssh.md): connect to the VM over SSH (needs VPN; key login only, one key per person).
 - [docs/data/database.md](docs/data/database.md): tables, team ids, known problems. Read before models or migrations.
 - [docs/data/tp-import.md](docs/data/tp-import.md): import goals and design, TP endpoints and token, rider selection
   rules, roster. Read before touching the importer.
+- [docs/data/tp-ingestion-spec.md](docs/data/tp-ingestion-spec.md): full ingestion spec (2024–2026 both teams,
+  roster migration, backfill from today backwards, nightly job, rollout).
 - [docs/design/velodrome-2.0-framework.md](docs/design/velodrome-2.0-framework.md): system design (components, data model, AI). Read before designing a feature.
 - [docs/data/data-inventory.md](docs/data/data-inventory.md): what data exists per table, year and column. Generated; re-run after data changes.
 - [docs/design/design-system.md](docs/design/design-system.md): UI tokens, rules and layout. Read before frontend work.

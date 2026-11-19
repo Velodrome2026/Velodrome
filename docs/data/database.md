@@ -33,14 +33,18 @@ Our organisation's team rows:
 
 | team_id | Name | Role | Roster rows |
 |---|---|---|---|
-| 2523 | Israel - Premier Tech | Main team | 2022–2024 |
+| 8001 | NSN Cycling Team | Main team 2026– | none yet (roster migration) |
+| 8002 | NSN Development Team | Development team 2026– | none yet (roster migration) |
+| 8003 | Israel - Premier Tech Academy | Development team 2024–2025 | none yet (roster migration) |
+| 2523 | Israel - Premier Tech | Main team (2022–2025) | 2022–2024 |
 | 5034 | Israel Cycling Academy | Development team | 2020–2023 |
 | 2525 | Israel Start-Up Nation | Main team 2020–2021 | 2020–2021 |
 | 2528 | Israel Cycling Academy | Main team 2017–2019 | 2017–2019 |
 | 2530 | Cycling Academy Team | Original team | 2015–2016 |
 
-There are **no rows for the NSN names** (NSN Cycling Team / NSN Development Team) and **no roster rows
-for 2025–2026**. Adding them is the roster migration.
+8001–8003 are added by migration `0003_team_rows_2024_2026` with fixed ids (so every database has
+the same ids). There are still **no roster rows for the dev team in 2024 or for either team in
+2025–2026**: adding them is the roster migration (see [tp-ingestion-spec.md](tp-ingestion-spec.md)).
 
 ## Training data (TrainingPeaks)
 
