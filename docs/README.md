@@ -7,6 +7,7 @@ Start with the task you have. Each guide says at the top who it's for and when t
 | Task | Read |
 |---|---|
 | Set up my laptop (local database, app) | [setup/local-db.md](setup/local-db.md) (Windows) or [setup/local-db-mac.md](setup/local-db-mac.md) (Mac) |
+| Write or review code: principles (YAGNI, SOLID), Python and TypeScript conventions, tests | [ENGINEERING_STANDARTS.md](ENGINEERING_STANDARTS.md) |
 | Understand the overall design before building a feature | [design/velodrome-2.0-framework.md](design/velodrome-2.0-framework.md) |
 | Add or change a page or component in the web app | [design/design-system.md](design/design-system.md) |
 | Write SQL, a model, a migration or an API endpoint | [data/database.md](data/database.md), then the [velodrome-data skill](../.claude/skills/velodrome-data/SKILL.md) |
