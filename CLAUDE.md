@@ -49,6 +49,41 @@ lists every variable with comments. `.env` is never committed; `.env.example` is
 - **Git:** one branch per task, `<name>/<task>` → PR → CI green → 1 review → merge. Never push to `main`.
 - **Python 3.13** everywhere.
 
+## Gotchas
+- **The data has traps.** Examples:
+  - `distance` mixes metres and km;
+  - some rides are stored twice (count by `workout_tp_id`);
+  - `metrics.athlete_id` is the `cyclist_id`;
+  - `gs_*` tables link to riders by typed name only.
+
+  Before any SQL or endpoint, read the [velodrome-data skill](.claude/skills/velodrome-data/SKILL.md) and use
+  its helpers (`clean_rides_cte(where)`, `name_map()`, `team_roster_sql()`).
+- **The VM database is ahead of the dev backup.** Test runs added 2025-2026 rides and roster rows, so imports
+  must insert-or-update on `workout_tp_id` ([docs/data/database.md](docs/data/database.md)).
+- **`C:\VelodromeApp` (the live app) changes only through [deploy.md](docs/operations/deploy.md)**: a release
+  tag, a `deploy.bat` rollback, or its documented fixes. `C:\Velodrome` is a free work area.
+- **The old system's daily import still runs** (`updateworkouts`, `C:\Velodrome Project`); leave it. Never
+  start the stopped `ApacheHTTPServer` service, because it fights `Apache2.4` for ports 80/443.
+- **`docs/legacy-review/` is background only.** Where it conflicts with `docs/data/` or the skill, those win.
+  For example, it dates the switch of `distance` to km at Apr 2023, while the skill says mixed in 2023.
+
+## Don'ts
+- No emojis in code, comments, logs or commit messages.
+- Never commit, merge or push unless the user asks. Never use `--no-verify` or `--admin`.
+- Never change data or schema in the VM's database without the user's explicit request for that exact
+  change. Read-only queries are fine. Never run `DELETE`, `DROP` or `TRUNCATE` there yourself.
+- Never kill an unknown process on a port conflict. Find out what owns the port and report it.
+- Never change `C:\VelodromeApp`, Apache, services or scheduled tasks on the VM outside `docs/operations/`.
+- Plans go in `docs/plans/<slug>-plan.md` or `.html`, each with a Testing section, and are committed only
+  when the user names them.
+
+## Claims
+- Cite the source of each factual claim about the data, the VM or the code: a file, a doc section, or the
+  query you ran.
+- Say whether you verified it this session, read it in a doc, or assumed it. Numbers in docs are snapshots.
+- Don't call work done until its check passed. Show the command and result, or say it wasn't run.
+- When sources conflict, report both with their sources. Don't pick one silently.
+
 ## Conventions
 - Commands in docs and scripts are Windows PowerShell (Mac notes where relevant).
 - Tests with pytest. Integration tests skip when no database is configured.
@@ -78,6 +113,7 @@ cd frontend; npm install; npm run dev # web app on localhost:5173 (npm run check
 
 ## Read when relevant
 - [docs/README.md](docs/README.md): index of all docs by task and folder (setup, design, data, operations, legacy-review).
+- [docs/ENGINEERING_STANDARTS.md](docs/ENGINEERING_STANDARTS.md): Velodrome-specific conventions for the Python backend and TypeScript frontend. Read before writing or reviewing code.
 - [docs/setup/local-db.md](docs/setup/local-db.md): set up the local database, everyday use, problems.
 - [docs/operations/dev-backup.md](docs/operations/dev-backup.md): refreshing the team dev backup (maintainer only).
 - [docs/operations/deploy.md](docs/operations/deploy.md): releases, rollback, the VM layout and services.
