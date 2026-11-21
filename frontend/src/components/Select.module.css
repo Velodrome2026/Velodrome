@@ -34,6 +34,24 @@
   border-color: var(--color-text-subtle);
 }
 
+/* --- DateField: the same box as the select --- */
+.date {
+  height: var(--control-height-sm);
+  padding: 0 var(--space-2) 0 var(--space-3);
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums; /* the calendar follows the page's color-scheme (tokens.css) */
+}
+
+.date:hover {
+  border-color: var(--color-text-subtle);
+}
+
 .chevron {
   position: absolute;
   right: var(--space-2);

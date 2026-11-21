@@ -7,7 +7,10 @@ import type { ChartTokens } from '../../charts/theme'
 import { parseRiderIds, placeShort, placeText, radarOption } from './compare'
 import { ComparePage } from './ComparePage'
 
-const SEASONS: Season[] = [{ season: 2023, riders: 3, development_riders: 0, main_team_name: 'Main' }]
+const SEASONS: Season[] = [
+  { season: 2023, riders: 3, development_riders: 0, main_team_name: 'Main' },
+  { season: 2022, riders: 3, development_riders: 0, main_team_name: 'Main' },
+]
 
 const rosterRider = (id: number, name: string): Rider => ({
   id, name, nation: null, age: 25, status: 'rider', role: 'main', team_name: 'Main', teams: [],
@@ -29,12 +32,14 @@ const cmpRider = (id: number, name: string, ranks: (number | null)[]): CompareRi
       of: p === null ? null : 30, date: null, ride_id: null,
     }
   }),
-  peak_fitness: 150, peak_fitness_date: '2023-05-20', resting_hr: null, sleep_hours: 8.25, weight_kg: 70, wellness_days: 10,
+  peak_fitness: 150, peak_fitness_date: '2023-05-20', resting_hr: null, sleep_hours: 8.25, weight_kg: 70,
+  weight_date: '2023-02-20', wellness_days: 10,
   answered_days: 200, freshness: 6, mood: 7.5, coach_rating: 8, race_days: 30, best_rank: 2, ds_score: 4.4, ds_met: 0.8,
   illnesses: 2, injuries: 1, crashes: 0, days_disrupted: 5,
 })
 const COMPARE: Compare = {
   season: 2023,
+  period: { start: '2023-01-01', end: '2023-12-31' },
   team_riders: 30,
   team: [5, 60, 300, 1200].map((seconds) => ({ seconds, riders: 29, p10_wkg: 5, p50_wkg: 6, p90_wkg: 7 })),
   riders: [cmpRider(1, 'Ann One', [90, 80, 20, 10]), cmpRider(2, 'Bo Two', [10, 30, 95, null])],
@@ -46,7 +51,13 @@ beforeEach(() => {
     const u = new URL(url, 'http://x')
     if (u.pathname === '/api/seasons') return Response.json(SEASONS)
     if (u.pathname === '/api/riders') return Response.json(ROSTER)
-    if (u.pathname === '/api/compare') return Response.json(COMPARE)
+    if (u.pathname === '/api/compare') {
+      const from = u.searchParams.get('from')
+      const to = u.searchParams.get('to')
+      if (!from || !to) return Response.json(COMPARE)
+      // A window: echoed back, with too few riders for places at 5 s and 1 min.
+      return Response.json({ ...COMPARE, period: { start: from, end: to }, team: COMPARE.team.filter((t) => t.seconds >= 300) })
+    }
     return Response.json({ detail: 'not found' }, { status: 404 })
   })
   vi.stubGlobal('fetch', fetchMock)
@@ -86,16 +97,57 @@ describe('Compare page', () => {
     expect(within(side).getByRole('link', { name: 'Ann One' })).toHaveAttribute('href', '/riders/1?season=2023')
     expect(within(side).getAllByText('80%')).toHaveLength(2) // DS met expectations
     expect(within(side).getAllByText('150 (20 May 2023)')).toHaveLength(2)
+    expect(within(side).getAllByText('70.0 (20 Feb 2023)')).toHaveLength(2) // the weigh-in W/kg uses, with its day
     // Bo Two: percentiles 10, 30, 95, none -> 27th, 21st, 2nd of 30, no place.
     expect(
       screen.getByRole('img', { name: /Bo Two: 5 s 27th of 30 on the team, 1 min 21st of 30 on the team, 5 min 2nd of 30 on the team, 20 min no place/ }),
     ).toBeInTheDocument()
-    const power = screen.getByRole('table', { name: 'Season-best power in W/kg and place on the team' })
+    const power = screen.getByRole('table', { name: 'Best power in W/kg in 2023 and place on the team' })
     const bo = within(power).getByRole('row', { name: /Bo Two/ })
     expect(within(bo).getByText('#2')).toBeInTheDocument()
     expect(within(bo).getByText(', 2nd of 30 on the team')).toBeInTheDocument() // for screen readers
+    // One team size only: the description doesn't give the roster count, which would clash with "of 30".
+    expect(screen.getByText(/against the team riders with power in 2023/)).toBeInTheDocument()
+    expect(screen.queryByText(/riders on the team in 2023/)).toBeNull()
+    expect(screen.getByText(/#2, for example, is the second-best season best among/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Clear riders' }))
     expect(screen.getByTestId('where')).toHaveTextContent('/compare?season=2023')
+  })
+
+  it('compares a month: asks the API for its days, names it, and says where places are missing', async () => {
+    renderAt('/compare?season=2023&riders=1,2&period=month&month=3')
+    expect(await screen.findByRole('table', { name: 'Riders side by side in March 2023' })).toBeInTheDocument()
+    const asked = fetchMock.mock.calls.map(([url]) => String(url)).find((url) => url.startsWith('/api/compare'))
+    expect(asked).toContain('&from=2023-03-01&to=2023-03-31')
+    expect(screen.getByRole('radio', { name: 'Month' })).toBeChecked()
+    expect(screen.getByRole('combobox', { name: 'Month in 2023' })).toHaveValue('3')
+    expect(screen.getByText(/Best W\/kg at four durations in March 2023/)).toBeInTheDocument()
+    expect(screen.getByText(/No places at 5 s, 1 min: fewer than five team riders have power there in March 2023\./)).toBeInTheDocument()
+    expect(screen.getByText(/#2, for example, is the second best in March 2023 among/)).toBeInTheDocument()
+    expect(screen.getByRole('table', { name: 'Best power in W/kg in March 2023 and place on the team' })).toBeInTheDocument()
+  })
+
+  it('names the window in the empty state, against the riders with power in it', async () => {
+    renderAt('/compare?season=2023&period=month&month=3')
+    expect(await screen.findByText(/placed against the team riders with power in March 2023/)).toBeInTheDocument()
+  })
+
+  it('keeps the window in the address: dates start from the month, and a new season starts again', async () => {
+    const user = userEvent.setup()
+    renderAt('/compare?season=2023&riders=1,2&period=month&month=3')
+    await screen.findByRole('table', { name: 'Riders side by side in March 2023' })
+    await user.click(screen.getByRole('radio', { name: 'Dates' }))
+    expect(screen.getByTestId('where')).toHaveTextContent('period=dates&from=2023-03-01&to=2023-03-31')
+    expect(screen.getByLabelText('From')).toHaveValue('2023-03-01')
+    expect(screen.getByLabelText('To')).toHaveAttribute('max', '2023-12-31')
+    await user.selectOptions(screen.getByLabelText('Season'), '2022')
+    expect(screen.getByTestId('where')).toHaveTextContent(/^\/compare\?season=2022$/)
+  })
+
+  it('reads an unusable window in the address as the whole season', async () => {
+    renderAt('/compare?season=2023&riders=1,2&period=dates&from=2023-03-10&to=2023-03-01')
+    expect(await screen.findByRole('table', { name: 'Riders side by side in 2023' })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Whole season' })).toBeChecked()
   })
 })
 

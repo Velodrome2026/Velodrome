@@ -503,7 +503,8 @@ export type CompareRider = {
   peak_fitness_date: string | null
   resting_hr: number | null
   sleep_hours: number | null
-  weight_kg: number | null
+  weight_kg: number | null // latest weigh-in up to the period's end, at most 180 days before it starts
+  weight_date: string | null
   wellness_days: number
   answered_days: number
   freshness: number | null
@@ -521,13 +522,23 @@ export type CompareRider = {
 
 export type Compare = {
   season: number
+  /** The days every number covers, both included (ISO): Jan 1 – Dec 31 for the whole season. */
+  period: { start: string; end: string }
   team_riders: number
   team: { seconds: number; riders: number; p10_wkg: number; p50_wkg: number; p90_wkg: number }[]
   riders: CompareRider[]
 }
 
-export const getCompare = (season: number, riders: number[], signal?: AbortSignal) =>
-  getJson<Compare>(`/api/compare?season=${encodeURIComponent(season)}&riders=${riders.join(',')}`, signal)
+/** `span`: days inside the season (ISO, both included); null for the whole season. */
+export const getCompare = (
+  season: number,
+  riders: number[],
+  span: { from: string; to: string } | null,
+  signal?: AbortSignal,
+) => {
+  const range = span ? `&from=${encodeURIComponent(span.from)}&to=${encodeURIComponent(span.to)}` : ''
+  return getJson<Compare>(`/api/compare?season=${encodeURIComponent(season)}&riders=${riders.join(',')}${range}`, signal)
+}
 
 // --- Data quality ------------------------------------------------------------------------------
 

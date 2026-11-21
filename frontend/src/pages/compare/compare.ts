@@ -2,6 +2,7 @@ import type { Compare, ComparePower, CompareRider } from '../../api'
 import type { ChartOption } from '../../charts/Chart'
 import type { ChartTokens } from '../../charts/theme'
 import { escapeHtml, formatDate, formatNumber, formatOrdinal } from '../../lib/format'
+import { periodLabel } from './period'
 
 export const MAX_RIDERS = 6
 
@@ -25,8 +26,16 @@ export function placeText(p: ComparePower): string | null {
 /** "#2" for the power table; null exactly when placeText is (the two always show together). */
 export const placeShort = (p: ComparePower) => (placeText(p) === null ? null : `#${p.place}`)
 
-/** A duration with no places at all: fewer than five team riders have power there. */
+/** False when the duration has no places: fewer than five team riders have power there in the period. */
 const hasPlaces = (c: Compare, seconds: number) => c.team.some((t) => t.seconds === seconds)
+
+/** "5 s", "1 min": the durations with no places. */
+export function durationsWithoutPlaces(c: Compare): string[] {
+  return Object.keys(DURATION_LABELS)
+    .map(Number)
+    .filter((s) => !hasPlaces(c, s))
+    .map((s) => DURATION_LABELS[s])
+}
 
 /**
  * Power on a radar, one axis per duration: further out is better. Each rider is drawn at their
@@ -47,7 +56,7 @@ export function radarOption(c: Compare, t: ChartTokens): ChartOption {
       formatter: (p: { seriesName: string; name: string; color: string; dataIndex: number; seriesIndex: number }) => {
         const rider = c.riders.find((r) => r.name === p.name)
         if (!rider) return ''
-        let html = `<div style="margin-bottom:6px;font-weight:600">${escapeHtml(rider.name)}, ${c.season}</div>`
+        let html = `<div style="margin-bottom:6px;font-weight:600">${escapeHtml(rider.name)}, ${periodLabel(c.period.start, c.period.end)}</div>`
         for (const pt of rider.power) {
           const place = placeText(pt)
           const value = pt.wkg === null ? '–' : `${formatNumber(pt.wkg, 2)} W/kg${place ? `, ${place}` : ''}`
@@ -120,7 +129,7 @@ export const GROUPS: RowGroup[] = [
       { label: 'TSS', value: (r) => n(r.tss) },
       {
         label: 'Peak fitness',
-        hint: 'Highest fitness (CTL) in the season',
+        hint: 'Highest fitness (CTL) in the chosen period, built up from the 120 days before it',
         value: (r) => (r.peak_fitness === null ? '–' : `${n(r.peak_fitness)} (${formatDate(r.peak_fitness_date)})`),
       },
     ],
@@ -139,7 +148,12 @@ export const GROUPS: RowGroup[] = [
     rows: [
       { label: 'Resting heart rate', unit: 'bpm', value: (r) => n(r.resting_hr) },
       { label: 'Sleep (device)', unit: 'h', value: (r) => n(r.sleep_hours, 1) },
-      { label: 'Weight, latest', unit: 'kg', value: (r) => n(r.weight_kg, 1) },
+      {
+        label: 'Weight, latest',
+        unit: 'kg',
+        hint: 'Latest TrainingPeaks weigh-in up to the end of the period, at most 180 days before it starts: the weigh-ins W/kg uses',
+        value: (r) => (r.weight_kg === null ? '–' : `${n(r.weight_kg, 1)} (${formatDate(r.weight_date)})`),
+      },
       { label: 'Questionnaire days', value: (r) => n(r.answered_days) },
       { label: 'Freshness', unit: '/ 10', value: (r) => n(r.freshness, 1) },
       { label: 'Mood', unit: '/ 10', value: (r) => n(r.mood, 1) },

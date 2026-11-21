@@ -220,6 +220,15 @@ One or two words. Don't use badges as buttons.
 label (`hideLabel` hides it visually only). `SegmentedControl`: 2–4 short options side by side
 ("W/kg" / "Watts"); radio buttons underneath, so arrow keys work.
 
+`DateField`: one day, with the browser's own date input (typing and a calendar), in the same box as
+`Select`. Always has a label; set `min`/`max` to the days that make sense (e.g. the season). What is
+being typed stays a draft in the field (browsers report half-typed years such as `0002-03-01`, and
+don't apply `min`/`max` to typing): only a whole day inside `min`/`max` is sent, once typing pauses
+(`delay`, 600 ms), on Enter or on leaving the field, so arrow keys and typing load once. Leaving the
+field with an unusable draft puts the last sent day back. Two controls on one toolbar never
+share a name: when a segment already labels a control visually, hide that control's label and name it
+fully ("Month in 2023").
+
 ## Patterns
 
 ### Time-series channels (one ride)
@@ -288,6 +297,16 @@ text (`#2`; the tooltip says "2nd of 29 on the team"). A place is #1 for the bes
 results; never label the radar's 0–100 percentile a "rank". The side-by-side table has
 measures as rows and riders as columns, grouped like the rider page. HRV is never compared across
 riders (different app scales).
+
+The toolbar's **Period** (`Whole season | Month | Dates`) narrows every number to a window inside
+the season: a month (a `Select`), or from–to days (two `DateField`s limited to the season; a start
+after the end moves the end with it). The window is in the address (`?period=month&month=3`,
+`?period=dates&from=2023-02-03&to=2023-02-17`; nothing for the whole season), a new season starts
+again from the whole season, and an unusable window reads as the whole season. Texts name the window
+as "2023", "March 2023" or "3–17 Feb 2023" (`periodLabel`). In a window, places are against the team
+riders with power in it, and the power panel says which durations have no places (fewer than five
+riders). Texts that name a best follow the window too: "season best" for the season, "best in March
+2023" for a window.
 
 ### Data quality
 

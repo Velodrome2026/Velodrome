@@ -4,7 +4,7 @@ in a season (team forms, linked by the reviewed name map).
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date
 from statistics import median
 from typing import Annotated
 
@@ -16,6 +16,7 @@ from velodrome.api.deps import get_connection
 from velodrome.api.rider import Relation, relation_for
 from velodrome.data.identity import canonical, team_roster_sql
 from velodrome.data.names import USED_STATUSES, read_names
+from velodrome.data.periods import Period
 from velodrome.data.questionnaire import QUESTIONS, AnswerDay, CoachWeek, blank_count, daily_answers, typical, weekly_ratings
 
 router = APIRouter(prefix="/api/riders", tags=["riders"])
@@ -124,6 +125,7 @@ def build_questionnaire(
     answer_rows: list,
     coach_rows: list,
     ends: tuple[date | None, date | None],
+    period: Period | None = None,
 ) -> Questionnaire:
     days: list[AnswerDay] = daily_answers(answer_rows)
     weeks: list[CoachWeek] = weekly_ratings(coach_rows)
@@ -132,7 +134,7 @@ def build_questionnaire(
     return Questionnaire(
         season=season,
         relation=relation,
-        season_days=(date(season + 1, 1, 1) - date(season, 1, 1)).days,
+        season_days=(period or Period.season(season)).days,  # the window's days when there is one
         names_used=names[0],
         names_to_review=names[1],
         answered_days=len(days),
@@ -181,12 +183,22 @@ def questionnaire(
     rider_id: RiderId,
     season: Annotated[int, Query(ge=1990, le=2100, description="Season (calendar year)")],
 ) -> Questionnaire:
+    return load_questionnaire(conn, rider_id, season)
+
+
+def load_questionnaire(conn: Connection, rider_id: int, season: int, period: Period | None = None) -> Questionnaire:
+    """The endpoint's work, also used by Compare for a window inside the season.
+
+    In a window, answers and coach ratings count by the day they were given. Coaches rate once a week,
+    almost always on the Monday, so a week is in the window when its rating is; it is still listed
+    under its Monday, which can be just before the window.
+    """
     rider_id = canonical(rider_id)
     team_seasons = {int(r[0]) for r in conn.execute(SPELLS_SQL, {"id": rider_id})}
     if not team_seasons:
         raise HTTPException(status_code=404, detail="No team rider with this id.")
     names = spellings_of(rider_id)
-    params = {"names": names[0], "start": datetime(season, 1, 1), "end": datetime(season + 1, 1, 1)}
+    params = {"names": names[0], **(period or Period.season(season)).sql_params()}
     answer_rows: list = []
     coach_rows: list = []
     if names[0]:
@@ -194,5 +206,5 @@ def questionnaire(
         coach_rows = list(conn.execute(COACH_SQL, params).mappings())
     ends = conn.execute(ENDS_SQL).one()
     return build_questionnaire(
-        season, relation_for(season, team_seasons), names, answer_rows, coach_rows, (ends.answers, ends.coach)
+        season, relation_for(season, team_seasons), names, answer_rows, coach_rows, (ends.answers, ends.coach), period
     )

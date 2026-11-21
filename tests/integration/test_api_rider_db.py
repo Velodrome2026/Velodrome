@@ -162,6 +162,39 @@ def test_compare_agrees_with_the_rider_pages(api):
     assert api.get("/api/compare", params={"season": 2023, "riders": "1"}).status_code == 404
 
 
+def test_compare_over_a_window_of_the_season(api):
+    roster = api.get("/api/riders", params={"season": 2023}).json()["riders"]
+    picked = ",".join(str(r["id"]) for r in [r for r in roster if r["rides"] > 0][:3])
+
+    def ask(**window):
+        return api.get("/api/compare", params={"season": 2023, "riders": picked, **window})
+
+    season = ask().json()
+    assert season["period"] == {"start": "2023-01-01", "end": "2023-12-31"}
+    # The whole season asked for as dates is the same answer as no window.
+    assert ask(**{"from": "2023-01-01", "to": "2023-12-31"}).json() == season
+
+    march = ask(**{"from": "2023-03-01", "to": "2023-03-31"}).json()
+    assert march["period"] == {"start": "2023-03-01", "end": "2023-03-31"}
+    assert march["team_riders"] == season["team_riders"]  # the roster is the season's
+    for m, s in zip(march["riders"], season["riders"], strict=True):
+        assert m["id"] == s["id"]
+        for key in ("rides", "race_days", "answered_days"):
+            assert m[key] <= s[key]
+        for mp, sp in zip(m["power"], s["power"], strict=True):
+            if mp["wkg"] is not None:
+                assert sp["wkg"] is not None and mp["wkg"] <= sp["wkg"]  # a March best can't beat the season best
+                assert "2023-03-01" <= mp["date"] <= "2023-03-31"
+        if m["peak_fitness_date"]:
+            assert "2023-03-01" <= m["peak_fitness_date"] <= "2023-03-31"
+        if m["weight_date"]:  # the latest weigh-in up to 31 March, at most 180 days before 1 March
+            assert "2022-09-02" <= m["weight_date"] <= "2023-03-31" and m["weight_kg"] is not None
+    for t in march["team"]:
+        assert t["riders"] <= next(x["riders"] for x in season["team"] if x["seconds"] == t["seconds"])
+
+    assert ask(**{"from": "2023-03-01", "to": "2024-01-05"}).status_code == 422
+
+
 def test_data_quality_report(api):
     body = api.get("/api/data-quality").json()
     keys = {s["key"] for s in body["sources"]}

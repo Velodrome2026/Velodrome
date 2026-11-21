@@ -47,6 +47,14 @@ def test_weights_never_come_from_more_than_60_days_after_the_ride():
     assert w.at(date(2024, 1, 1)) == (71.0, "measured")  # exactly 60 days before the second
 
 
+def test_latest_weigh_in_between_two_days_never_the_profile():
+    w = make_weights([(date(2023, 2, 20), 72.4), (date(2023, 4, 2), 71.0)], 77.0)
+    assert w.latest(date(2022, 9, 2), date(2023, 3, 31)) == (date(2023, 2, 20), 72.4)  # before a March window
+    assert w.latest(date(2023, 1, 1), date(2023, 12, 31)) == (date(2023, 4, 2), 71.0)
+    assert w.latest(date(2023, 2, 20), date(2023, 2, 20)) == (date(2023, 2, 20), 72.4)  # both days included
+    assert w.latest(date(2023, 2, 21), date(2023, 4, 1)) is None  # no weigh-in: no profile weight either
+
+
 def test_percentile_matches_linear_interpolation():
     assert percentile([1, 2, 3, 4], 0.5) == 2.5
     assert percentile([10], 0.75) == 10
