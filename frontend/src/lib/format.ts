@@ -37,6 +37,28 @@ export function formatDate(value: string | Date | null | undefined): string {
   return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
+/** An ISO day ("2023-03-01") as a local date, so it never shifts a day with the time zone. */
+function localDay(iso: string): Date {
+  const [y, m, d] = iso.split('-').map(Number)
+  return new Date(y, m - 1, d)
+}
+
+/**
+ * A span of whole days, both included, from ISO days: "3 Feb 2023", "3–17 Feb 2023",
+ * "28 Feb – 3 Mar 2023", "20 Dec 2022 – 5 Jan 2023".
+ */
+export function formatDateRange(start: string, end: string): string {
+  const a = localDay(start)
+  const b = localDay(end)
+  const day = (d: Date) => String(d.getDate())
+  const month = (d: Date) => d.toLocaleDateString('en-GB', { month: 'short' })
+  const full = (d: Date) => `${day(d)} ${month(d)} ${d.getFullYear()}`
+  if (start === end) return full(a)
+  if (a.getFullYear() !== b.getFullYear()) return `${full(a)} – ${full(b)}`
+  if (a.getMonth() !== b.getMonth()) return `${day(a)} ${month(a)} – ${full(b)}`
+  return `${day(a)}–${full(b)}`
+}
+
 /** "1 week", "3 weeks" (numbers formatted as everywhere else). */
 export const plural = (n: number, one: string, many = `${one}s`) => `${formatNumber(n)} ${n === 1 ? one : many}`
 

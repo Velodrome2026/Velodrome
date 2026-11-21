@@ -111,6 +111,24 @@ describe('Select and SegmentedControl', () => {
   })
 })
 
+describe('DateField', () => {
+  it('is a labelled date input with its limits, and reports a whole day', async () => {
+    const { fireEvent } = await import('@testing-library/react')
+    const { DateField } = await import('./DateField')
+    const change = vi.fn()
+    render(<DateField label="From" value="2023-03-01" min="2023-01-01" max="2023-12-31" onChange={change} />)
+    const input = screen.getByLabelText('From')
+    expect(input).toHaveAttribute('type', 'date')
+    expect(input).toHaveValue('2023-03-01')
+    expect(input).toHaveAttribute('min', '2023-01-01')
+    expect(input).toHaveAttribute('max', '2023-12-31')
+    fireEvent.change(input, { target: { value: '2023-03-05' } })
+    expect(change).toHaveBeenCalledWith('2023-03-05')
+    fireEvent.change(input, { target: { value: '' } }) // emptied: ignored
+    expect(change).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('CoverageMeter', () => {
   it('shows the share as a number, "<1%" for tiny shares, "None" for zero and a dash without rides', async () => {
     const { CoverageMeter } = await import('./CoverageMeter')

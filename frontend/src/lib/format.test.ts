@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDate, formatDuration, formatNumber, formatOrdinal, formatSigned } from './format'
+import { formatDate, formatDateRange, formatDuration, formatNumber, formatOrdinal, formatSigned } from './format'
 
 describe('format', () => {
   it('numbers: separators, decimals, real minus, no "−0"', () => {
@@ -29,6 +29,13 @@ describe('format', () => {
       ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '23rd', '101st', '111th'],
     )
     expect(formatOrdinal(null)).toBe('–')
+  })
+
+  it('date ranges, both days included', () => {
+    expect(formatDateRange('2023-02-03', '2023-02-03')).toBe('3 Feb 2023')
+    expect(formatDateRange('2023-02-03', '2023-02-17')).toBe('3–17 Feb 2023')
+    expect(formatDateRange('2023-02-28', '2023-03-03')).toBe('28 Feb – 3 Mar 2023')
+    expect(formatDateRange('2022-12-20', '2023-01-05')).toBe('20 Dec 2022 – 5 Jan 2023')
   })
 
   it('dates', () => {
