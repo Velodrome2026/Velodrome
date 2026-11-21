@@ -69,3 +69,8 @@ A season is the calendar year.
   half. Only to draw the radar (further out = better); never show it as a rank, because it runs the
   opposite way to a place.
 - Both only when at least 5 riders have a value at that duration.
+- **A window** (`/api/compare?...&from=&to=`, both days included, inside the season,
+  `data/periods.py`): the roster stays the season's; rides, hours, TSS, bests, places, wellness,
+  questionnaire, health and race days count only inside it. Places are against the team riders with
+  power in the window. Peak fitness = the highest fitness inside the window, built up from the
+  120 days before it (`build_training_load(..., period=)`).

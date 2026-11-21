@@ -1,6 +1,10 @@
-"""GET /api/compare?season=2023&riders=1,2,3: two to six team riders side by side in one season.
+"""GET /api/compare?season=2023&riders=1,2,3[&from=2023-03-01&to=2023-03-31]: two to six team
+riders side by side in one season, or in a window of days inside it (a month, a camp, one day).
 
-Power is placed against the whole team that season: for each duration, each rider's season-best
+The roster is the season's. With a window, every number covers only those days, and power is
+placed against the team riders with power in the window.
+
+Power is placed against the whole team: for each duration, each rider's best
 W/kg, their place on the team (1 = best, as in race results) and, only to draw the radar, the share
 of the team's riders below it (percentile, 100 = best). The other numbers come from the
 same logic as the rider page panels (training load, wellness, questionnaire, health, races), so the
@@ -9,20 +13,23 @@ two pages always agree.
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy import Connection
 
-from velodrome.api import questionnaire as questionnaire_api
-from velodrome.api import rider_health, training_load, wellness
 from velodrome.api.deps import get_connection
 from velodrome.api.power_curve import MIN_RIDERS_FOR_BAND, TEAM_RIDES_SQL, _ride_curve, _weights_for
+from velodrome.api.questionnaire import load_questionnaire
 from velodrome.api.races import load_results
+from velodrome.api.rider_health import load_health
 from velodrome.api.riders import RIDERS_SQL, build_riders
+from velodrome.api.training_load import load_training_load
+from velodrome.api.wellness import load_wellness
 from velodrome.data.identity import canonical
+from velodrome.data.periods import PeriodError, parse_period
 from velodrome.data.power import Weights, percentile
 
 router = APIRouter(prefix="/api", tags=["compare"])
@@ -80,8 +87,14 @@ class CompareRider(BaseModel):
     days_disrupted: int
 
 
+class ComparePeriod(BaseModel):
+    start: date  # first day, included
+    end: date  # last day, included; Jan 1 – Dec 31 when no window was asked for
+
+
 class Compare(BaseModel):
     season: int
+    period: ComparePeriod  # every number below covers only these days
     team_riders: int  # riders on the roster this season
     team: list[TeamPower]  # the team's spread at each compared duration
     riders: list[CompareRider]  # in the order asked for
@@ -191,14 +204,23 @@ def _race_numbers(results: list[Any]) -> dict[str, Any]:
     }
 
 
-@router.get("/compare", response_model=Compare, summary="Team riders side by side in a season")
+@router.get("/compare", response_model=Compare, summary="Team riders side by side in a season, or a window of it")
 def compare(
     conn: Annotated[Connection, Depends(get_connection)],
     season: Annotated[int, Query(ge=1990, le=2100, description="Season (calendar year)")],
     riders: Annotated[str, Query(description="Rider ids separated by commas (1 to 6)")],
+    start: Annotated[
+        date | None, Query(alias="from", description="First day of a window inside the season (with `to`)")
+    ] = None,
+    end: Annotated[date | None, Query(alias="to", description="Last day of the window, included (with `from`)")] = None,
 ) -> Compare:
     ids = parse_ids(riders)
-    params = {"season": season, "start": datetime(season, 1, 1), "end": datetime(season + 1, 1, 1)}
+    try:
+        period = parse_period(season, start, end)
+    except PeriodError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    # The roster is the season's; rides, power, wellness, forms and races count only inside the window.
+    params = {"season": season, **period.sql_params()}
     roster_rows = list(conn.execute(RIDERS_SQL, params).mappings())
     if not roster_rows:
         raise HTTPException(status_code=404, detail=f"No team roster for {season}.")
@@ -210,15 +232,15 @@ def compare(
     power_rows = list(conn.execute(TEAM_RIDES_SQL, params).mappings())
     weights = _weights_for(conn, sorted({int(r["cyclist_id"]) for r in power_rows}))
     team, ranked = rank_power(team_bests(power_rows, weights))
-    races = load_results(conn, season)
+    races = load_results(conn, season, period)
 
     out = []
     for rider_id in ids:
         r = roster[rider_id]
-        load = training_load.training_load(conn, rider_id, season).summary
-        well = wellness.wellness(conn, rider_id, season)
-        q = questionnaire_api.questionnaire(conn, rider_id, season)
-        health = rider_health.health(conn, rider_id, season)
+        load = load_training_load(conn, rider_id, season, period).summary
+        well = load_wellness(conn, rider_id, season, period)
+        q = load_questionnaire(conn, rider_id, season, period)
+        health = load_health(conn, rider_id, season, period)
         empty = [empty_point(s) for s in COMPARE_SECONDS]
         out.append(
             CompareRider(
@@ -248,4 +270,10 @@ def compare(
                 days_disrupted=health.days_disrupted,
             )
         )
-    return Compare(season=season, team_riders=len(roster), team=team, riders=out)
+    return Compare(
+        season=season,
+        period=ComparePeriod(start=period.start, end=period.end),
+        team_riders=len(roster),
+        team=team,
+        riders=out,
+    )

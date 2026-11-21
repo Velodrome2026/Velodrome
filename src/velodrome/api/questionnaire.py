@@ -4,7 +4,7 @@ in a season (team forms, linked by the reviewed name map).
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date
 from statistics import median
 from typing import Annotated
 
@@ -16,6 +16,7 @@ from velodrome.api.deps import get_connection
 from velodrome.api.rider import Relation, relation_for
 from velodrome.data.identity import canonical, team_roster_sql
 from velodrome.data.names import USED_STATUSES, read_names
+from velodrome.data.periods import Period
 from velodrome.data.questionnaire import QUESTIONS, AnswerDay, CoachWeek, blank_count, daily_answers, typical, weekly_ratings
 
 router = APIRouter(prefix="/api/riders", tags=["riders"])
@@ -181,12 +182,18 @@ def questionnaire(
     rider_id: RiderId,
     season: Annotated[int, Query(ge=1990, le=2100, description="Season (calendar year)")],
 ) -> Questionnaire:
+    return load_questionnaire(conn, rider_id, season)
+
+
+def load_questionnaire(conn: Connection, rider_id: int, season: int, period: Period | None = None) -> Questionnaire:
+    """The endpoint's work, also used by Compare for a window inside the season (answers and coach
+    ratings then cover only the window; a coach week counts by its Monday)."""
     rider_id = canonical(rider_id)
     team_seasons = {int(r[0]) for r in conn.execute(SPELLS_SQL, {"id": rider_id})}
     if not team_seasons:
         raise HTTPException(status_code=404, detail="No team rider with this id.")
     names = spellings_of(rider_id)
-    params = {"names": names[0], "start": datetime(season, 1, 1), "end": datetime(season + 1, 1, 1)}
+    params = {"names": names[0], **(period or Period.season(season)).sql_params()}
     answer_rows: list = []
     coach_rows: list = []
     if names[0]:

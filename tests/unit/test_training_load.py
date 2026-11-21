@@ -4,6 +4,7 @@ import pytest
 
 from velodrome.api.training_load import build_training_load
 from velodrome.data.load import RideLoad, daily_load, form_zone, tss_per_hour
+from velodrome.data.periods import Period
 
 
 def every_day(start, n, tss=100.0, hours=2.0):
@@ -69,6 +70,24 @@ def test_season_summary_uses_the_warm_up_and_stops_at_the_last_data_day():
     assert s.rides == 70 and s.estimated_rides == 0
     assert sum(s.zone_days.values()) == len(load.days)
     assert s.peak.date == date(2024, 3, 10)
+
+
+def test_a_window_builds_fitness_from_before_it_and_counts_only_its_days():
+    # Hard training in January, an easy March: the peak in March is on 1 March, not in January.
+    data = rows(date(2023, 10, 1), 123, tss=150) + rows(date(2024, 2, 1), 60, tss=20)
+    load = build_training_load(2024, "with_team", data, data_end=date(2024, 12, 31), period=Period(date(2024, 3, 1), date(2024, 3, 31)))
+    s = load.summary
+    assert load.days[0].date == date(2024, 3, 1) and load.days[-1].date == date(2024, 3, 31)
+    assert load.days[0].fitness > 50  # built up before the window, not from zero
+    assert s.rides == 31  # only rides inside the window
+    assert s.warm_up_rides == 120  # a ride every day in the 120 days before 1 March
+    assert s.peak.date == date(2024, 3, 1)
+    assert sum(s.zone_days.values()) == 31
+
+
+def test_a_window_after_the_last_data_day_has_no_summary():
+    load = build_training_load(2024, "with_team", rows(date(2024, 1, 1), 30), data_end=date(2024, 2, 1), period=Period(date(2024, 3, 1), date(2024, 3, 31)))
+    assert load.summary is None
 
 
 def test_season_without_rides_has_no_summary():

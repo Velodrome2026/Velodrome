@@ -2,8 +2,11 @@ from datetime import date, datetime
 
 import pytest
 from fastapi import HTTPException
+from fastapi.testclient import TestClient
 
+from velodrome.api.app import create_app
 from velodrome.api.compare import COMPARE_SECONDS, parse_ids, percent_rank, rank_power, team_bests, team_place
+from velodrome.api.deps import get_connection
 from velodrome.data.power import DURATIONS, Weights
 
 
@@ -75,3 +78,27 @@ def test_no_place_when_fewer_than_five_riders_have_a_value():
     assert team == []
     p = ranked[1][0]
     assert p.wkg is not None and (p.place, p.of, p.percentile) == (None, None, None)
+
+
+class NoDatabase:
+    """A connection the test expects never to be used."""
+
+    def execute(self, *args, **kwargs):
+        raise AssertionError("the window should be refused before any query")
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "&from=2023-03-01",  # only one end
+        "&to=2023-03-31",
+        "&from=2023-03-31&to=2023-03-01",  # backwards
+        "&from=2022-12-20&to=2023-01-05",  # crosses New Year
+        "&from=2023-02-30&to=2023-03-01",  # not a date
+    ],
+)
+def test_compare_refuses_a_window_it_cant_use(query):
+    app = create_app()
+    app.dependency_overrides[get_connection] = lambda: NoDatabase()
+    response = TestClient(app).get(f"/api/compare?season=2023&riders=1,2{query}")
+    assert response.status_code == 422

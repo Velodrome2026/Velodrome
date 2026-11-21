@@ -4,7 +4,7 @@ grouped into episodes (team forms, linked by the reviewed name map).
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
@@ -16,6 +16,7 @@ from velodrome.api.rider import Relation, relation_for
 from velodrome.data.health import KINDS, NEW_FORM_FIRST_DAY, Kind, Report, display_item, episodes, read_report
 from velodrome.data.identity import canonical, team_roster_sql
 from velodrome.data.names import USED_STATUSES, read_names
+from velodrome.data.periods import Period
 
 router = APIRouter(prefix="/api/riders", tags=["riders"])
 
@@ -151,6 +152,12 @@ def health(
     rider_id: RiderId,
     season: Annotated[int, Query(ge=1990, le=2100, description="Season (calendar year)")],
 ) -> Health:
+    return load_health(conn, rider_id, season)
+
+
+def load_health(conn: Connection, rider_id: int, season: int, period: Period | None = None) -> Health:
+    """The endpoint's work, also used by Compare for a window inside the season (only the reports
+    dated inside the window count)."""
     rider_id = canonical(rider_id)
     team_seasons = {int(r[0]) for r in conn.execute(SPELLS_SQL, {"id": rider_id})}
     if not team_seasons:
@@ -158,7 +165,7 @@ def health(
     names = spellings_of(rider_id)
     reports: list[Report] = []
     if names[0]:
-        params = {"names": names[0], "start": datetime(season, 1, 1), "end": datetime(season + 1, 1, 1)}
+        params = {"names": names[0], **(period or Period.season(season)).sql_params()}
         for kind, sql in REPORTS_SQL.items():
             reports.extend(read_report(kind, row) for row in conn.execute(sql, params).mappings())
     data_ends = conn.execute(ENDS_SQL).scalar()

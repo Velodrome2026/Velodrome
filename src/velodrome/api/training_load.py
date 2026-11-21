@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
@@ -14,6 +14,7 @@ from velodrome.api.deps import get_connection
 from velodrome.api.rider import Relation, relation_for
 from velodrome.data.identity import canonical, team_roster_sql
 from velodrome.data.load import FORM_ZONES, WARM_UP_DAYS, RideLoad, daily_load, form_zone
+from velodrome.data.periods import Period
 from velodrome.data.rules import clean_rides_cte
 from velodrome.teams import ALL_TEAM_IDS, sql_id_list
 
@@ -48,7 +49,7 @@ class LoadSummary(BaseModel):
     zone_days: dict[str, int]  # days in each form zone during the season
     rides: int
     estimated_rides: int  # rides whose TSS was estimated from time
-    warm_up_rides: int  # rides in the 120 days before the season (0: fitness starts from zero)
+    warm_up_rides: int  # rides in the 120 days before the season or window (0: fitness starts from zero)
 
 
 class TrainingLoad(BaseModel):
@@ -71,12 +72,19 @@ LAST_DATA_SQL = text("SELECT CAST(MAX(workout_datetime) AS date) FROM dbo.workou
 
 
 def build_training_load(
-    season: int, relation: Relation, rows: Iterable[Mapping[str, Any]], data_end: date | None
+    season: int,
+    relation: Relation,
+    rows: Iterable[Mapping[str, Any]],
+    data_end: date | None,
+    period: Period | None = None,
 ) -> TrainingLoad:
-    first = date(season, 1, 1)
+    """`period`: the window inside the season (default: the whole season). Fitness is built up from
+    120 days before the window starts, and peak and zone days count only days inside it."""
+    window = period or Period.season(season)
+    first = window.start
     warm_start = first - timedelta(days=WARM_UP_DAYS)
-    # Don't run past the last day the database has data for (or past the season).
-    last = min(date(season, 12, 31), data_end) if data_end else date(season, 12, 31)
+    # Don't run past the last day the database has data for (or past the window).
+    last = min(window.end, data_end) if data_end else window.end
     rides = [RideLoad(day=r["day"], hours=r["hours"], tss=r["tss"]) for r in rows]
     in_season = [r for r in rides if first <= r.day <= last]
     if last < first or not in_season:
@@ -128,12 +136,18 @@ def training_load(
     rider_id: RiderId,
     season: Annotated[int, Query(ge=1990, le=2100, description="Season (calendar year)")],
 ) -> TrainingLoad:
+    return load_training_load(conn, rider_id, season)
+
+
+def load_training_load(conn: Connection, rider_id: int, season: int, period: Period | None = None) -> TrainingLoad:
+    """The endpoint's work, also used by Compare for a window inside the season."""
     rider_id = canonical(rider_id)
     team_seasons = {int(r[0]) for r in conn.execute(SPELLS_SQL, {"id": rider_id})}
     if not team_seasons:
         raise HTTPException(status_code=404, detail="No team rider with this id.")
-    start = datetime(season, 1, 1) - timedelta(days=WARM_UP_DAYS)
+    window = (period or Period.season(season)).sql_params()
+    window["start"] -= timedelta(days=WARM_UP_DAYS)
     # Read all rows before the next query: one connection can't have two result sets open.
-    rows = list(conn.execute(RIDES_SQL, {"id": rider_id, "start": start, "end": datetime(season + 1, 1, 1)}).mappings())
+    rows = list(conn.execute(RIDES_SQL, {"id": rider_id, **window}).mappings())
     data_end = conn.execute(LAST_DATA_SQL).scalar()
-    return build_training_load(season, relation_for(season, team_seasons), rows, data_end)
+    return build_training_load(season, relation_for(season, team_seasons), rows, data_end, period)

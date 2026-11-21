@@ -8,8 +8,8 @@
 from __future__ import annotations
 
 from collections import Counter
-from datetime import date, datetime
-from typing import Annotated, Any
+from datetime import date
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from pydantic import BaseModel
@@ -18,6 +18,7 @@ from sqlalchemy import Connection, bindparam, text
 from velodrome.api.deps import get_connection
 from velodrome.data.identity import canonical, team_roster_sql
 from velodrome.data.names import name_map, read_names
+from velodrome.data.periods import Period
 from velodrome.data.races import clean_result, ds_score, self_score
 
 router = APIRouter(prefix="/api", tags=["races"])
@@ -139,16 +140,14 @@ NAMES_SQL = text("SELECT cyclist_id, full_name FROM dbo.cyclists WHERE cyclist_i
 SPELLS_SQL = text(f"SELECT DISTINCT season FROM ({team_roster_sql()}) AS ct WHERE ct.cyclist_id = :id")
 
 
-def _season_params(season: int) -> dict[str, Any]:
-    return {"start": datetime(season, 1, 1), "end": datetime(season + 1, 1, 1)}
-
-
-def load_results(conn: Connection, season: int) -> list[Result]:
-    """Every result in the season, riders resolved through the name map."""
+def load_results(conn: Connection, season: int, period: Period | None = None) -> list[Result]:
+    """Every result in the season (or in `period`, a window inside it), riders resolved through the
+    name map."""
     names = name_map()
     # Other teams typed into the rider field (e.g. a TTT result): not our riders' results.
     not_riders = {r.name.strip() for r in read_names() if r.status == "not_a_rider"}
-    rows = [clean_result(r) for r in conn.execute(RESULTS_SQL, _season_params(season)).mappings()]
+    params = (period or Period.season(season)).sql_params()
+    rows = [clean_result(r) for r in conn.execute(RESULTS_SQL, params).mappings()]
     rows = [r for r in rows if r["name"] not in not_riders]
     ids = sorted({canonical(names[r["name"]]) for r in rows if r["name"] in names})
     full = (
