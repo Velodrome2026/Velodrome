@@ -109,8 +109,8 @@ export function PowerCurvePanel({ riderId, season, unit, onUnit }: Props) {
   if (unit === 'wkg' && profileWeights > 0)
     notes.push(
       profileWeights === s!.points.length
-        ? 'No measured weight near these rides: W/kg uses the profile weight.'
-        : `${profileWeights} of ${s!.points.length} bests use the profile weight (no measured weight within 60 days).`,
+        ? 'No weigh-in near these rides or in the 180 days before them: W/kg uses the profile weight.'
+        : `${profileWeights} of ${s!.points.length} bests use the profile weight (no weigh-in near the ride or in the 180 days before it).`,
     )
 
   // A season without a curve: one message, not an empty chart beside an empty table.
@@ -151,7 +151,7 @@ export function PowerCurvePanel({ riderId, season, unit, onUnit }: Props) {
         actions={<SegmentedControl label="Power unit" options={UNITS} value={unit} onChange={onUnit} />}
         footnote={
           unit === 'wkg'
-            ? 'W/kg uses the weight measured nearest each ride (within 60 days), else the profile weight. Shaded: the middle half of the team roster this season (25th to 75th percentile of each rider\'s season best).'
+            ? 'W/kg uses the TrainingPeaks weigh-in nearest each ride (within 60 days), else the latest one in the 180 days before the ride, else the ProCyclingStats profile weight. Shaded: the middle half of the team roster this season (25th to 75th percentile of each rider\'s season best).'
             : 'The team range is shown in W/kg only: riders weigh different amounts.'
         }
       >

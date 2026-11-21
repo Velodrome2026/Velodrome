@@ -189,19 +189,20 @@ def power_curve(
     if not team_seasons:
         raise HTTPException(status_code=404, detail="No team rider with this id.")
 
-    rider_weights = _weights_for(conn, [rider_id])[rider_id]
+    team_params = {"season": season, "start": datetime(season, 1, 1), "end": datetime(season + 1, 1, 1)}
+    team_rows = list(conn.execute(TEAM_RIDES_SQL, team_params).mappings())
+    # One weight lookup for the rider and the team (the rider is usually on the team anyway).
+    weights = _weights_for(conn, sorted({int(r["cyclist_id"]) for r in team_rows} | {rider_id}))
+
+    rider_weights = weights[rider_id]
     this = build_season_curve(season, relation_for(season, team_seasons), _season_rows(conn, rider_id, season), rider_weights)
     before = build_season_curve(
         season - 1, relation_for(season - 1, team_seasons), _season_rows(conn, rider_id, season - 1), rider_weights
     )
 
-    team_params = {"season": season, "start": datetime(season, 1, 1), "end": datetime(season + 1, 1, 1)}
-    team_rows = list(conn.execute(TEAM_RIDES_SQL, team_params).mappings())
-    team_weights = _weights_for(conn, sorted({int(r["cyclist_id"]) for r in team_rows}))
-
     return PowerCurve(
         rider_id=rider_id,
         season=this,
         previous=before if before.points else None,
-        team=build_team_band(team_rows, team_weights),
+        team=build_team_band(team_rows, weights),
     )

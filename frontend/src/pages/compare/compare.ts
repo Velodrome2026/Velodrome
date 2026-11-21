@@ -1,7 +1,7 @@
-import type { Compare, CompareRider } from '../../api'
+import type { Compare, ComparePower, CompareRider } from '../../api'
 import type { ChartOption } from '../../charts/Chart'
 import type { ChartTokens } from '../../charts/theme'
-import { escapeHtml, formatDate, formatNumber } from '../../lib/format'
+import { escapeHtml, formatDate, formatNumber, formatOrdinal } from '../../lib/format'
 
 export const MAX_RIDERS = 6
 
@@ -17,10 +17,25 @@ export function parseRiderIds(value: string | null): number[] {
   return [...new Set(ids)].slice(0, MAX_RIDERS)
 }
 
+/** "2nd of 29 on the team"; null when the duration has no place (too few riders or no value). */
+export function placeText(p: ComparePower): string | null {
+  return p.place === null || p.of === null ? null : `${formatOrdinal(p.place)} of ${formatNumber(p.of)} on the team`
+}
+
+/** "#2" for the power table; null exactly when placeText is (the two always show together). */
+export const placeShort = (p: ComparePower) => (placeText(p) === null ? null : `#${p.place}`)
+
+/** A duration with no places at all: fewer than five team riders have power there. */
+const hasPlaces = (c: Compare, seconds: number) => c.team.some((t) => t.seconds === seconds)
+
 /**
- * Power ranks on a radar, 0 (lowest on the team) to 100 (highest), one axis per duration. The
- * team's middle half (25th–75th percentile ranks) is a shaded ring and the median a dashed line,
- * so "above the team" reads as "outside the dashed line".
+ * Power on a radar, one axis per duration: further out is better. Each rider is drawn at their
+ * percentile on the team (0 the team's lowest, 100 its best), so the team's middle half is a
+ * shaded ring and its median a dashed line, and "above the team" reads as "outside the dashed
+ * line". People read the place (#1 = best) in the tooltip and the table, not the percentile.
+ *
+ * A rider with no place at a duration is drawn at the centre too: ECharts radars can't leave a gap
+ * (a missing value is placed at the centre), so an axis with no places says so in its name.
  */
 export function radarOption(c: Compare, t: ChartTokens): ChartOption {
   const seconds = Object.keys(DURATION_LABELS).map(Number)
@@ -34,7 +49,8 @@ export function radarOption(c: Compare, t: ChartTokens): ChartOption {
         if (!rider) return ''
         let html = `<div style="margin-bottom:6px;font-weight:600">${escapeHtml(rider.name)}, ${c.season}</div>`
         for (const pt of rider.power) {
-          const value = pt.wkg === null ? '–' : `${formatNumber(pt.wkg, 2)} W/kg${pt.rank !== null ? `, rank ${formatNumber(pt.rank)}` : ''}`
+          const place = placeText(pt)
+          const value = pt.wkg === null ? '–' : `${formatNumber(pt.wkg, 2)} W/kg${place ? `, ${place}` : ''}`
           html += `<div style="display:flex;justify-content:space-between;gap:16px"><span>${DURATION_LABELS[pt.seconds]}</span><strong style="font-variant-numeric:tabular-nums">${value}</strong></div>`
         }
         return html
@@ -45,7 +61,11 @@ export function radarOption(c: Compare, t: ChartTokens): ChartOption {
       radius: '50%', // leaves room for the two-line axis names, also on a phone
       startAngle: 90,
       splitNumber: 4,
-      indicator: seconds.map((s) => ({ name: `${DURATION_LABELS[s]}\n${DURATION_ROLES[s]}`, min: 0, max: 100 })),
+      indicator: seconds.map((s) => ({
+        name: `${DURATION_LABELS[s]}\n${hasPlaces(c, s) ? DURATION_ROLES[s] : 'no places'}`,
+        min: 0,
+        max: 100,
+      })),
       axisName: { color: t.textMuted, fontSize: 12, lineHeight: 16 },
     },
     series: [
@@ -68,7 +88,7 @@ export function radarOption(c: Compare, t: ChartTokens): ChartOption {
         symbolSize: 5,
         data: c.riders.map((r, i) => ({
           name: r.name,
-          value: r.power.map((p) => p.rank ?? 0),
+          value: r.power.map((p) => p.percentile ?? 0),
           lineStyle: { color: t.series[i], width: 2 },
           itemStyle: { color: t.series[i] },
           areaStyle: { color: t.series[i], opacity: 0.06 },
@@ -80,7 +100,7 @@ export function radarOption(c: Compare, t: ChartTokens): ChartOption {
 
 export function radarSummary(c: Compare): string {
   return c.riders
-    .map((r) => `${r.name}: ${r.power.map((p) => `${DURATION_LABELS[p.seconds]} rank ${p.rank === null ? 'none' : formatNumber(p.rank)}`).join(', ')}`)
+    .map((r) => `${r.name}: ${r.power.map((p) => `${DURATION_LABELS[p.seconds]} ${placeText(p) ?? 'no place'}`).join(', ')}`)
     .join('. ')
 }
 

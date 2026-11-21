@@ -48,14 +48,24 @@ A season is the calendar year.
   (at least 5 riders).
 
 ### W/kg
-- Power ÷ the weight measured nearest that ride (`metrics.weight_in_kilograms`, 45–100 kg, within
-  60 days, same-day readings averaged), else `cyclists.pcs_weight`. Say which one was used
-  (`Weights.at`). Every team rider since 2019 has at least a profile weight; measured weights start
-  in 2021.
+- Power ÷ a TrainingPeaks weigh-in (`measured`; `metrics.weight_in_kilograms`, from 2021, 45–100 kg,
+  same-day readings averaged; `Weights.at`, `make_weights` in `data/power.py`): the one nearest the
+  ride within 60 days before or after, else the latest one in the 180 days before the ride. Never one
+  from more than 60 days after the ride. Riders log weight in bursts (a median of 6–7 days a season),
+  so this covers about 77–79% of 2023–2024 power rides.
+- Else `profile`: `cyclists.pcs_weight` (ProCyclingStats, scraped once, often a few kg off). Every team
+  rider since 2019 has one. Say which source was used.
+- Not used: the body-composition sheet (`gs_rider_weights`). Surname-only names and filled-down test
+  dates mean a test can't be tied to a rider reliably.
 
-## Team rank (Compare page, `src/velodrome/api/compare.py`)
+## Team place (Compare page, `src/velodrome/api/compare.py`)
 
 - For each rider on the season's roster (main and development), their season-best W/kg at 5 s, 1 min,
   5 min, 20 min (best by W/kg; watts from the same ride).
-- Rank = share of the other team riders with a lower value, ties counting half, 0–100. Only when at
-  least 5 riders have a value at that duration.
+- **Place = 1 for the team's best**, as in race results: 1 + the riders with a higher value; riders
+  with the same value share the better place. `of` = riders with a value at that duration. Shown to
+  people as "#2" in the table and "2nd of 29 on the team" in the tooltip.
+- **Percentile** (0–100, 100 = best) = share of the other team riders with a lower value, ties counting
+  half. Only to draw the radar (further out = better); never show it as a rank, because it runs the
+  opposite way to a place.
+- Both only when at least 5 riders have a value at that duration.

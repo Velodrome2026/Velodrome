@@ -3,7 +3,7 @@ from datetime import date, datetime
 import pytest
 from fastapi import HTTPException
 
-from velodrome.api.compare import COMPARE_SECONDS, parse_ids, percent_rank, rank_power, team_bests
+from velodrome.api.compare import COMPARE_SECONDS, parse_ids, percent_rank, rank_power, team_bests, team_place
 from velodrome.data.power import DURATIONS, Weights
 
 
@@ -37,16 +37,41 @@ def test_season_best_by_wkg_and_ranks_against_the_team():
     rows = [ride(i, 300 + 10 * i, 100 + i) for i in range(1, 7)] + [ride(1, 280, 200)]  # a weaker ride for rider 1
     best = team_bests(rows, weights)
     assert best[1][1200].watts == 310 and best[1][1200].ride_id == 101
-    assert best[6][1200].wkg == round(360 / 70, 2)
+    assert best[6][1200].wkg == 360 / 70  # unrounded until rank_power
     team, ranked = rank_power(best)
+    assert ranked[6][3].wkg == round(360 / 70, 2)  # rounded in the response
     assert [t.seconds for t in team] == list(COMPARE_SECONDS)
     assert team[0].riders == 6
-    assert [p.rank for p in ranked[6]] == [100.0] * 4
-    assert ranked[1][0].rank == 0
+    # The strongest rider is 1st of 6 (#1 = best) and drawn at 100 on the radar; the weakest is 6th of 6.
+    assert [(p.place, p.of, p.percentile) for p in ranked[6]] == [(1, 6, 100.0)] * 4
+    assert (ranked[1][0].place, ranked[1][0].of, ranked[1][0].percentile) == (6, 6, 0)
 
 
-def test_no_rank_when_fewer_than_five_riders_have_a_value():
+def test_bests_and_places_use_exact_wkg_not_the_rounded_one():
+    weights = {i: Weights([], [], 70.0) for i in range(1, 7)}
+    rows = [
+        ride(1, 5.894 * 70, 11),  # rider 1's best: 5.894 W/kg (5.89 when rounded)
+        ride(1, 5.892 * 70, 12, day=date(2023, 6, 1)),  # later and lower: must not replace it
+        ride(2, 5.891 * 70, 21),  # also 5.89 when rounded, but lower than rider 1
+    ] + [ride(i, 300, 100 + i) for i in range(3, 7)]  # four more riders, all weaker
+    best = team_bests(rows, weights)
+    assert best[1][1200].ride_id == 11 and best[1][1200].date == date(2023, 5, 1)
+    _, ranked = rank_power(best)
+    one, two = ranked[1][3], ranked[2][3]
+    assert one.wkg == two.wkg == 5.89  # shown rounded ...
+    assert (one.place, two.place) == (1, 2)  # ... but placed on exact values: no shared 1st
+
+
+def test_team_place_is_one_for_the_best_and_ties_share_the_better_place():
+    values = [6.4, 5.9, 5.9, 5.2]
+    assert team_place(6.4, values) == 1
+    assert team_place(5.9, values) == 2  # two riders share 2nd
+    assert team_place(5.2, values) == 4  # no 3rd: the next rider is 4th
+
+
+def test_no_place_when_fewer_than_five_riders_have_a_value():
     weights = {i: Weights([], [], 70.0) for i in range(1, 4)}
     team, ranked = rank_power(team_bests([ride(i, 300, i) for i in range(1, 4)], weights))
     assert team == []
-    assert ranked[1][0].wkg is not None and ranked[1][0].rank is None
+    p = ranked[1][0]
+    assert p.wkg is not None and (p.place, p.of, p.percentile) == (None, None, None)

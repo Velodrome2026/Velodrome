@@ -29,9 +29,22 @@ def test_weights_nearest_measurement_then_profile():
     w = make_weights([(date(2024, 3, 1), 64.0), (date(2024, 3, 1), 66.0), (date(2024, 6, 1), 63.0), (date(2024, 7, 1), 140.0)], 70)
     assert w.at(date(2024, 3, 5)) == (65.0, "measured")  # same-day readings averaged
     assert w.at(date(2024, 5, 20)) == (63.0, "measured")  # nearest, after
-    assert w.at(date(2024, 12, 1)) == (70.0, "profile")  # nothing within 60 days; 140 kg was dropped
+    assert w.at(date(2024, 11, 20)) == (63.0, "measured")  # 172 days after the last reading; 140 kg was dropped
+    assert w.at(date(2024, 12, 1)) == (70.0, "profile")  # the last reading is 183 days before: too old
     assert make_weights([], None).at(date(2024, 1, 1)) is None
     assert make_weights([], 30).at(date(2024, 1, 1)) is None  # an impossible profile weight is ignored
+
+
+def test_weights_never_come_from_more_than_60_days_after_the_ride():
+    w = make_weights([(date(2023, 6, 1), 74.0), (date(2024, 3, 1), 71.0)], 77.0)
+    assert w.at(date(2023, 4, 2)) == (74.0, "measured")  # 60 days before the reading: near enough
+    assert w.at(date(2023, 4, 1)) == (77.0, "profile")  # 61 days before it, and nothing earlier
+    # Between two readings far apart: the earlier one, even though the later one is nearer ...
+    assert w.at(date(2023, 11, 20)) == (74.0, "measured")  # 172 days after the first, 102 before the second
+    # ... unless the earlier one is more than 180 days old ...
+    assert w.at(date(2023, 12, 20)) == (77.0, "profile")  # 202 days after the first, 72 before the second
+    # ... or the later one is within 60 days.
+    assert w.at(date(2024, 1, 1)) == (71.0, "measured")  # exactly 60 days before the second
 
 
 def test_percentile_matches_linear_interpolation():
@@ -50,7 +63,7 @@ def ride(ride_id, day, rider=7, **best):
 
 
 def test_season_curve_takes_the_best_ride_per_duration_with_its_date_and_weight():
-    weights = make_weights([(date(2024, 4, 1), 65.0)], 70)
+    weights = make_weights([(date(2024, 8, 15), 65.0)], 70)  # 17 days before ride 2 (near); 135 days after ride 1 (too far ahead)
     rows = [
         ride(1, date(2024, 4, 2), best_5=1100, best_1200=360),
         ride(2, date(2024, 9, 1), best_5=1250, best_1200=350),
@@ -59,9 +72,9 @@ def test_season_curve_takes_the_best_ride_per_duration_with_its_date_and_weight(
     curve = build_season_curve(2024, "with_team", rows, weights)
     assert (curve.rides, curve.rides_with_power) == (3, 2)
     five, twenty = curve.points
-    assert (five.seconds, five.watts, five.ride_id, five.weight_source) == (5, 1250, 2, "profile")
-    assert five.wkg == round(1250 / 70, 2)
-    assert (twenty.seconds, twenty.watts, twenty.ride_id, twenty.weight_source, twenty.wkg) == (1200, 360, 1, "measured", round(360 / 65, 2))
+    assert (five.seconds, five.watts, five.ride_id, five.weight_source) == (5, 1250, 2, "measured")
+    assert five.wkg == round(1250 / 65, 2)
+    assert (twenty.seconds, twenty.watts, twenty.ride_id, twenty.weight_source, twenty.wkg) == (1200, 360, 1, "profile", round(360 / 70, 2))
 
 
 def test_team_band_counts_each_rider_once_and_needs_five_riders():

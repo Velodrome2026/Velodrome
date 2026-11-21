@@ -135,7 +135,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.rank {
+.place {
   color: var(--color-text-subtle);
   font-size: var(--text-xs);
 }

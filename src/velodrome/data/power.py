@@ -6,8 +6,17 @@ Found in the data (2026-11-10):
 - 7% of rides hold a value that beats the next shorter duration by more than 2%, which a mean-max
   curve can't do; mostly at near-identical durations (5 vs 6 min, 10 vs 12 min, 60 vs 90 min).
   Such a value is dropped.
-- Weight: measured weights (metrics.weight_in_kilograms) exist from 2021 for most riders; every
-  team rider since 2019 has at least a profile weight (cyclists.pcs_weight).
+- Weight: TrainingPeaks weigh-ins (metrics.weight_in_kilograms) from 2021, else the
+  ProCyclingStats profile weight (cyclists.pcs_weight), one number per rider, scraped once (~2022)
+  and often a few kg off. Every team rider since 2019 has a profile weight.
+- Riders log weight in bursts: a median of 6–7 weigh-in days per season (2023, 2024), mostly on
+  consecutive days, and about 5 of 30 riders never. Share of 2023 / 2024 power rides with a weigh-in:
+  ±60 days 63% / 67%; ±60 days or in the 180 days before 77% / 79%; the same with 365 days 84% / 83%.
+  So: the nearest weigh-in within 60 days either side, else the latest one in the 180 days before
+  the ride. Never one from more than 60 days after (a rider's weight moves several kg over a season),
+  and no single old reading sets a whole season.
+- The team's body-composition sheet (gs_rider_weights) is not used: riders are typed by surname
+  only, and some test dates are filled down, so a test can't be tied to a rider reliably.
 """
 
 from __future__ import annotations
@@ -30,8 +39,10 @@ MAX_BEST_W: dict[int, float] = {
 MAX_RISE = 1.02  # a longer duration may not beat the next shorter one by more than 2%
 
 WEIGHT_RANGE = (45.0, 100.0)
-WEIGHT_WINDOW_DAYS = 60
+WEIGHT_NEAR_DAYS = 60  # a weigh-in this close, before or after the ride: the nearest one
+WEIGHT_BEFORE_DAYS = 180  # else the latest one up to this long before the ride; else the profile weight
 
+# "measured": a TrainingPeaks weigh-in; "profile": the ProCyclingStats weight.
 WeightSource = Literal["measured", "profile"]
 
 
@@ -56,24 +67,27 @@ def clean_curve(values: Mapping[int, float | None]) -> dict[int, float]:
 
 @dataclass(frozen=True)
 class Weights:
-    """A rider's measured weights by date, and their profile weight."""
+    """A rider's weigh-ins by date (one per day), and their profile weight."""
 
-    dates: Sequence[date]  # sorted
+    dates: Sequence[date]  # sorted, no repeats
     kilos: Sequence[float]
     profile: float | None
 
     def at(self, day: date) -> tuple[float, WeightSource] | None:
-        """The measured weight nearest `day` within 60 days, else the profile weight, else None."""
+        """The weight for a ride on `day`: the nearest weigh-in within 60 days before or after, else
+        the latest in the 180 days before; else the profile weight; else None."""
         if self.dates:
-            i = bisect_left(self.dates, day)
-            best: tuple[int, float] | None = None
+            i = bisect_left(self.dates, day)  # dates[i - 1] < day <= dates[i]
+            best: tuple[int, int] | None = None  # (gap in days, index)
             for j in (i - 1, i):
                 if 0 <= j < len(self.dates):
                     gap = abs((self.dates[j] - day).days)
-                    if gap <= WEIGHT_WINDOW_DAYS and (best is None or gap < best[0]):
-                        best = (gap, self.kilos[j])
+                    if gap <= WEIGHT_NEAR_DAYS and (best is None or gap < best[0]):
+                        best = (gap, j)
+            if best is None and i > 0 and (day - self.dates[i - 1]).days <= WEIGHT_BEFORE_DAYS:
+                best = (0, i - 1)  # the latest reading before the ride
             if best is not None:
-                return best[1], "measured"
+                return self.kilos[best[1]], "measured"
         if self.profile is not None:
             return self.profile, "profile"
         return None

@@ -1,7 +1,8 @@
 """GET /api/compare?season=2023&riders=1,2,3: two to six team riders side by side in one season.
 
-Power is ranked against the whole team that season: for each duration, each rider's season-best
-W/kg and the share of the team's riders below it (percentile rank). The other numbers come from the
+Power is placed against the whole team that season: for each duration, each rider's season-best
+W/kg, their place on the team (1 = best, as in race results) and, only to draw the radar, the share
+of the team's riders below it (percentile, 100 = best). The other numbers come from the
 same logic as the rider page panels (training load, wellness, questionnaire, health, races), so the
 two pages always agree.
 """
@@ -34,7 +35,9 @@ class PowerPoint(BaseModel):
     seconds: int
     watts: int | None
     wkg: float | None
-    rank: float | None  # share of the team's riders with a lower season best, 0–100
+    place: int | None  # 1 = the team's best season best at this duration; ties share the better place
+    of: int | None  # team riders with a season best at this duration
+    percentile: float | None  # 0–100, only to draw the radar: share of the team's riders below; 100 = best
     date: date | None
     ride_id: int | None
 
@@ -96,7 +99,11 @@ def parse_ids(value: str) -> list[int]:
 
 
 def team_bests(rows: list[Any], weights: dict[int, Weights]) -> dict[int, dict[int, PowerPoint]]:
-    """Each rider's season best per compared duration (by W/kg; watts kept from the same ride)."""
+    """Each rider's season best per compared duration (by W/kg; watts kept from the same ride).
+
+    W/kg is kept unrounded here, so bests and places compare exact values; rank_power rounds it for
+    the response.
+    """
     best: dict[int, dict[int, PowerPoint]] = {}
     for row in rows:
         rider = int(row["cyclist_id"])
@@ -111,10 +118,12 @@ def team_bests(rows: list[Any], weights: dict[int, Weights]) -> dict[int, dict[i
             if watts is None:
                 continue
             wkg = watts / weight[0]
+            # Compared unrounded: a rounded stored best (5.894 -> 5.89) would lose to a lower ride (5.892).
             if seconds not in mine or wkg > (mine[seconds].wkg or 0):
                 mine[seconds] = PowerPoint(
-                    seconds=seconds, watts=round(watts), wkg=round(wkg, 2), rank=None, date=day, ride_id=int(row["workout_id"])
-                )
+                    seconds=seconds, watts=round(watts), wkg=wkg, place=None, of=None, percentile=None,
+                    date=day, ride_id=int(row["workout_id"]),
+                )  # fmt: skip
     return best
 
 
@@ -126,6 +135,11 @@ def percent_rank(value: float, values: list[float]) -> float:
     below = sum(1 for v in values if v < value)
     equal = sum(1 for v in values if v == value) - 1
     return round(100 * (below + equal / 2) / others, 1)
+
+
+def team_place(value: float, values: list[float]) -> int:
+    """Place on the team, 1 = the highest value; riders with the same value share the better place."""
+    return 1 + sum(1 for v in values if v > value)
 
 
 def rank_power(best: dict[int, dict[int, PowerPoint]]) -> tuple[list[TeamPower], dict[int, list[PowerPoint]]]:
@@ -145,12 +159,24 @@ def rank_power(best: dict[int, dict[int, PowerPoint]]) -> tuple[list[TeamPower],
             )
         for rider, b in best.items():
             point = b.get(seconds)
-            if point is not None and len(values) >= MIN_RIDERS_FOR_BAND:
-                point = point.model_copy(update={"rank": percent_rank(point.wkg, values)})
-            ranked.setdefault(rider, []).append(
-                point or PowerPoint(seconds=seconds, watts=None, wkg=None, rank=None, date=None, ride_id=None)
-            )
+            if point is None or point.wkg is None:
+                ranked.setdefault(rider, []).append(point or empty_point(seconds))
+                continue
+            # Placed on the exact values; only the W/kg shown is rounded.
+            update: dict[str, Any] = {"wkg": round(point.wkg, 2)}
+            if len(values) >= MIN_RIDERS_FOR_BAND:
+                update |= {
+                    "place": team_place(point.wkg, values),
+                    "of": len(values),
+                    "percentile": percent_rank(point.wkg, values),
+                }
+            ranked.setdefault(rider, []).append(point.model_copy(update=update))
     return team, ranked
+
+
+def empty_point(seconds: int) -> PowerPoint:
+    """A duration with no season best."""
+    return PowerPoint(seconds=seconds, watts=None, wkg=None, place=None, of=None, percentile=None, date=None, ride_id=None)
 
 
 def _race_numbers(results: list[Any]) -> dict[str, Any]:
@@ -193,7 +219,7 @@ def compare(
         well = wellness.wellness(conn, rider_id, season)
         q = questionnaire_api.questionnaire(conn, rider_id, season)
         health = rider_health.health(conn, rider_id, season)
-        empty = [PowerPoint(seconds=s, watts=None, wkg=None, rank=None, date=None, ride_id=None) for s in COMPARE_SECONDS]
+        empty = [empty_point(s) for s in COMPARE_SECONDS]
         out.append(
             CompareRider(
                 id=r.id,

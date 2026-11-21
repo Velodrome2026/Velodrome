@@ -281,9 +281,11 @@ column linking to the race.
 
 Riders are picked as toggle chips (up to 6, kept in the address, e.g. `?season=2023&riders=1,2`);
 a picked chip takes the rider's colour (`--chart-1…6` in pick order), and that colour follows the
-rider through the radar, the power table and the side-by-side table. The radar shows power as a
-team rank (0–100) at 5 s, 1 min, 5 min and 20 min, over the team's middle half (shaded) and median
-(dashed); the numbers beside it give W/kg with the rank in small text. The side-by-side table has
+rider through the radar, the power table and the side-by-side table. The radar shows power at 5 s,
+1 min, 5 min and 20 min against the team (further out is better), over the team's middle half
+(shaded) and median (dashed). The numbers beside it give W/kg with the place on the team in small
+text (`#2`; the tooltip says "2nd of 29 on the team"). A place is #1 for the best, as in race
+results; never label the radar's 0–100 percentile a "rank". The side-by-side table has
 measures as rows and riders as columns, grouped like the rider page. HRV is never compared across
 riders (different app scales).
 
