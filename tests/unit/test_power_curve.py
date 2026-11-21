@@ -29,10 +29,20 @@ def test_weights_nearest_measurement_then_profile():
     w = make_weights([(date(2024, 3, 1), 64.0), (date(2024, 3, 1), 66.0), (date(2024, 6, 1), 63.0), (date(2024, 7, 1), 140.0)], 70)
     assert w.at(date(2024, 3, 5)) == (65.0, "measured")  # same-day readings averaged
     assert w.at(date(2024, 5, 20)) == (63.0, "measured")  # nearest, after
-    assert w.at(date(2024, 12, 1)) == (63.0, "measured")  # 183 days away: within a year; 140 kg was dropped
-    assert w.at(date(2025, 6, 2)) == (70.0, "profile")  # nothing within a year
+    assert w.at(date(2024, 12, 1)) == (63.0, "measured")  # 183 days after the last reading; 140 kg was dropped
+    assert w.at(date(2025, 6, 2)) == (70.0, "profile")  # the last reading is 366 days before
     assert make_weights([], None).at(date(2024, 1, 1)) is None
     assert make_weights([], 30).at(date(2024, 1, 1)) is None  # an impossible profile weight is ignored
+
+
+def test_weights_never_come_from_more_than_60_days_after_the_ride():
+    w = make_weights([(date(2023, 6, 1), 74.0), (date(2024, 3, 1), 71.0)], 77.0)
+    assert w.at(date(2023, 4, 2)) == (74.0, "measured")  # 60 days before the reading: near enough
+    assert w.at(date(2023, 4, 1)) == (77.0, "profile")  # 61 days before it, and nothing earlier
+    # Between two readings far apart: the earlier one, even though the later one is nearer ...
+    assert w.at(date(2023, 12, 1)) == (74.0, "measured")  # 183 days after the first, 91 before the second
+    # ... until the later one is within 60 days.
+    assert w.at(date(2024, 1, 1)) == (71.0, "measured")  # exactly 60 days before the second
 
 
 def test_weights_use_the_nearest_of_weigh_ins_and_team_checks():
@@ -72,7 +82,7 @@ def ride(ride_id, day, rider=7, **best):
 
 
 def test_season_curve_takes_the_best_ride_per_duration_with_its_date_and_weight():
-    weights = make_weights([(date(2025, 8, 1), 65.0)], 70)  # 334 days after ride 2, 486 after ride 1
+    weights = make_weights([(date(2024, 8, 15), 65.0)], 70)  # 17 days before ride 2 (near); 135 days after ride 1 (too far ahead)
     rows = [
         ride(1, date(2024, 4, 2), best_5=1100, best_1200=360),
         ride(2, date(2024, 9, 1), best_5=1250, best_1200=350),

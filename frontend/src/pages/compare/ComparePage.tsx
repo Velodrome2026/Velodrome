@@ -61,20 +61,24 @@ function PowerTable({ c }: { c: Compare }) {
                 <span className={styles.swatch} style={{ background: colour(i) }} aria-hidden="true" />
                 {r.name}
               </th>
-              {r.power.map((p) => (
-                <td key={p.seconds} className={styles.num}>
-                  {formatNumber(p.wkg, 2)}
-                  {p.place !== null && (
-                    <>
-                      <span className={styles.place} aria-hidden="true">
-                        {' '}
-                        {placeShort(p)}
-                      </span>
-                      <span className="visually-hidden">, {placeText(p)}</span>
-                    </>
-                  )}
-                </td>
-              ))}
+              {r.power.map((p) => {
+                // One check for both: the "#2" people see and the "2nd of 29 on the team" screen readers hear.
+                const place = placeText(p)
+                return (
+                  <td key={p.seconds} className={styles.num}>
+                    {formatNumber(p.wkg, 2)}
+                    {place !== null && (
+                      <>
+                        <span className={styles.place} aria-hidden="true">
+                          {' '}
+                          {placeShort(p)}
+                        </span>
+                        <span className="visually-hidden">, {place}</span>
+                      </>
+                    )}
+                  </td>
+                )
+              })}
             </tr>
           ))}
           <tr className={styles.teamRow}>
@@ -217,8 +221,8 @@ export function ComparePage() {
             <>
               <Panel
                 title="Power against the team"
-                description={`Season-best W/kg at four durations against the ${c.team_riders} riders on the team in ${c.season}. Further out is better: the edge is the team's best, the centre its lowest. The dashed line is the team median, the shaded ring its middle half.`}
-                footnote="Small numbers next to W/kg in the table are places on the team: #2, for example, is the second-best season best among the team riders with power at that duration. #1 is the best; riders with the same W/kg share a place. Places need at least five riders with power at that duration. W/kg uses the weight measured nearest the ride (a weigh-in or a team body-composition check, within a year), else the ProCyclingStats profile weight."
+                description={`Season-best W/kg at four durations against the ${c.team_riders} riders on the team in ${c.season}. Further out is better: the edge is the team's best, the centre its lowest. A rider with no place at a duration is also drawn at the centre: the table shows which. The dashed line is the team median, the shaded ring its middle half.`}
+                footnote="Small numbers next to W/kg in the table are places on the team: #2, for example, is the second-best season best among the team riders with power at that duration. #1 is the best; riders with the same W/kg share a place. Places need at least five riders with power at that duration. W/kg uses the weigh-in or team body-composition check nearest the ride (within 60 days), else the latest one in the year before the ride, else the ProCyclingStats profile weight."
               >
                 <div className={styles.powerColumns}>
                   <Chart option={option} height={380} summary={radarSummary(c)} />

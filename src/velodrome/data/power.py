@@ -14,7 +14,9 @@ Found in the data (2026-11-10):
     (~2022) and often a few kg off (Zabel 75 kg against 80–83 kg in team checks). Every team
     rider since 2019 has one.
   With weigh-ins only and a 60-day window, 37% of 2023 power rides fell back to the profile
-  weight. The nearest weigh-in or team check within a year is used first.
+  weight. Now a weigh-in or team check is used first: the nearest within 60 days either side, else
+  the latest one in the year before the ride (never one from further in the future: a rider's
+  weight moves several kg over a season, and the ride can't know what came later).
 """
 
 from __future__ import annotations
@@ -37,7 +39,8 @@ MAX_BEST_W: dict[int, float] = {
 MAX_RISE = 1.02  # a longer duration may not beat the next shorter one by more than 2%
 
 WEIGHT_RANGE = (45.0, 100.0)
-WEIGHT_WINDOW_DAYS = 365  # a weigh-in or team check this close to the ride beats the profile weight
+WEIGHT_NEAR_DAYS = 60  # a weigh-in or team check this close, before or after the ride: the nearest one
+WEIGHT_BEFORE_DAYS = 365  # else the latest one up to this long before the ride; else the profile weight
 
 # "measured": a TrainingPeaks weigh-in; "lab": a body-composition check by team staff;
 # "profile": the ProCyclingStats weight.
@@ -75,15 +78,18 @@ class Weights:
     sources: Sequence[MeasuredSource] = ()  # one per date; empty means every reading is a weigh-in
 
     def at(self, day: date) -> tuple[float, WeightSource] | None:
-        """The measured weight nearest `day` within a year, else the profile weight, else None."""
+        """The measured weight for a ride on `day`: the nearest within 60 days before or after, else
+        the latest in the 365 days before; else the profile weight; else None."""
         if self.dates:
-            i = bisect_left(self.dates, day)
+            i = bisect_left(self.dates, day)  # dates[i - 1] < day <= dates[i]
             best: tuple[int, int] | None = None  # (gap in days, index)
             for j in (i - 1, i):
                 if 0 <= j < len(self.dates):
                     gap = abs((self.dates[j] - day).days)
-                    if gap <= WEIGHT_WINDOW_DAYS and (best is None or gap < best[0]):
+                    if gap <= WEIGHT_NEAR_DAYS and (best is None or gap < best[0]):
                         best = (gap, j)
+            if best is None and i > 0 and (day - self.dates[i - 1]).days <= WEIGHT_BEFORE_DAYS:
+                best = (0, i - 1)  # the latest reading before the ride
             if best is not None:
                 j = best[1]
                 return self.kilos[j], self.sources[j] if self.sources else "measured"

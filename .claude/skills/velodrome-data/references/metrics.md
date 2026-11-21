@@ -48,8 +48,10 @@ A season is the calendar year.
   (at least 5 riders).
 
 ### W/kg
-- Power ÷ the weight measured nearest that ride, within a year (`Weights.at`, `make_weights` in
-  `data/power.py`; 45–100 kg; same-day readings averaged). Measured means either source:
+- Power ÷ a measured weight (`Weights.at`, `make_weights` in `data/power.py`; 45–100 kg; same-day
+  readings averaged): the one nearest the ride within 60 days before or after, else the latest one
+  in the 365 days before the ride. Never one from more than 60 days after the ride. Measured means
+  either source:
   - `measured`: a TrainingPeaks weigh-in (`metrics.weight_in_kilograms`, from 2021);
   - `lab`: a team body-composition check (`gs_rider_weights.body_mass`, Oct 2019 – Jul 2023), linked
     through `name_map()`; on a day with both, the team check wins.

@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Compare, CompareRider, Rider, RidersResponse, Season } from '../../api'
 import type { ChartTokens } from '../../charts/theme'
-import { parseRiderIds, radarOption } from './compare'
+import { parseRiderIds, placeShort, placeText, radarOption } from './compare'
 import { ComparePage } from './ComparePage'
 
 const SEASONS: Season[] = [{ season: 2023, riders: 3, development_riders: 0, main_team_name: 'Main' }]
@@ -111,5 +111,19 @@ describe('compare helpers', () => {
     const option = radarOption(COMPARE, tokens) as { series: { data: { name: string; value: number[] }[] }[] }
     expect(option.series[0].data.map((d) => d.value[0])).toEqual([75, 25, 50])
     expect(option.series[1].data.map((d) => d.value)).toEqual([[90, 80, 20, 10], [10, 30, 95, 0]])
+  })
+
+  it('names an axis with no places, since its riders are drawn at the centre', () => {
+    const tokens = new Proxy({}, { get: (_, k) => (k === 'series' ? ['a', 'b', 'c', 'd', 'e', 'f'] : '#000') }) as ChartTokens
+    const fewRiders = { ...COMPARE, team: COMPARE.team.filter((t) => t.seconds !== 5) } // too few riders at 5 s
+    const option = radarOption(fewRiders, tokens) as { radar: { indicator: { name: string }[] } }
+    expect(option.radar.indicator.map((i) => i.name)).toEqual(['5 s\nno places', '1 min\nshort climb', '5 min\nVO2max', '20 min\nthreshold'])
+  })
+
+  it('shows "#2" and its spoken text together, or neither', () => {
+    const point = COMPARE.riders[1].power[2] // Bo Two, 5 min: 2nd of 30
+    expect([placeShort(point), placeText(point)]).toEqual(['#2', '2nd of 30 on the team'])
+    const noCount = { ...point, of: null }
+    expect([placeShort(noCount), placeText(noCount)]).toEqual([null, null])
   })
 })

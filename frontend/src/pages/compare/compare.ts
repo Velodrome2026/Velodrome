@@ -22,14 +22,20 @@ export function placeText(p: ComparePower): string | null {
   return p.place === null || p.of === null ? null : `${formatOrdinal(p.place)} of ${formatNumber(p.of)} on the team`
 }
 
-/** "#2" for the power table. */
-export const placeShort = (p: ComparePower) => (p.place === null ? null : `#${p.place}`)
+/** "#2" for the power table; null exactly when placeText is (the two always show together). */
+export const placeShort = (p: ComparePower) => (placeText(p) === null ? null : `#${p.place}`)
+
+/** A duration with no places at all: fewer than five team riders have power there. */
+const hasPlaces = (c: Compare, seconds: number) => c.team.some((t) => t.seconds === seconds)
 
 /**
  * Power on a radar, one axis per duration: further out is better. Each rider is drawn at their
  * percentile on the team (0 the team's lowest, 100 its best), so the team's middle half is a
  * shaded ring and its median a dashed line, and "above the team" reads as "outside the dashed
  * line". People read the place (#1 = best) in the tooltip and the table, not the percentile.
+ *
+ * A rider with no place at a duration is drawn at the centre too: ECharts radars can't leave a gap
+ * (a missing value is placed at the centre), so an axis with no places says so in its name.
  */
 export function radarOption(c: Compare, t: ChartTokens): ChartOption {
   const seconds = Object.keys(DURATION_LABELS).map(Number)
@@ -55,7 +61,11 @@ export function radarOption(c: Compare, t: ChartTokens): ChartOption {
       radius: '50%', // leaves room for the two-line axis names, also on a phone
       startAngle: 90,
       splitNumber: 4,
-      indicator: seconds.map((s) => ({ name: `${DURATION_LABELS[s]}\n${DURATION_ROLES[s]}`, min: 0, max: 100 })),
+      indicator: seconds.map((s) => ({
+        name: `${DURATION_LABELS[s]}\n${hasPlaces(c, s) ? DURATION_ROLES[s] : 'no places'}`,
+        min: 0,
+        max: 100,
+      })),
       axisName: { color: t.textMuted, fontSize: 12, lineHeight: 16 },
     },
     series: [
