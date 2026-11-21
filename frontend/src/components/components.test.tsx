@@ -112,20 +112,53 @@ describe('Select and SegmentedControl', () => {
 })
 
 describe('DateField', () => {
-  it('is a labelled date input with its limits, and reports a whole day', async () => {
-    const { fireEvent } = await import('@testing-library/react')
+  it('is a labelled date input with its limits, and reports a whole day once typing pauses', async () => {
+    const { act, fireEvent } = await import('@testing-library/react')
     const { DateField } = await import('./DateField')
-    const change = vi.fn()
-    render(<DateField label="From" value="2023-03-01" min="2023-01-01" max="2023-12-31" onChange={change} />)
-    const input = screen.getByLabelText('From')
-    expect(input).toHaveAttribute('type', 'date')
-    expect(input).toHaveValue('2023-03-01')
-    expect(input).toHaveAttribute('min', '2023-01-01')
-    expect(input).toHaveAttribute('max', '2023-12-31')
-    fireEvent.change(input, { target: { value: '2023-03-05' } })
-    expect(change).toHaveBeenCalledWith('2023-03-05')
-    fireEvent.change(input, { target: { value: '' } }) // emptied: ignored
-    expect(change).toHaveBeenCalledTimes(1)
+    vi.useFakeTimers()
+    try {
+      const change = vi.fn()
+      render(<DateField label="From" value="2023-03-01" min="2023-01-01" max="2023-12-31" onChange={change} />)
+      const input = screen.getByLabelText('From')
+      expect(input).toHaveAttribute('type', 'date')
+      expect(input).toHaveValue('2023-03-01')
+      expect(input).toHaveAttribute('min', '2023-01-01')
+      expect(input).toHaveAttribute('max', '2023-12-31')
+      // Arrow keys or typing: several changes, one report after the pause, with the last day.
+      fireEvent.change(input, { target: { value: '2023-03-02' } })
+      fireEvent.change(input, { target: { value: '2023-03-03' } })
+      expect(change).not.toHaveBeenCalled()
+      act(() => vi.advanceTimersByTime(600))
+      expect(change).toHaveBeenCalledExactlyOnceWith('2023-03-03')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('keeps a half-typed or out-of-range date as a draft and never reports it', async () => {
+    const { act, fireEvent } = await import('@testing-library/react')
+    const { DateField } = await import('./DateField')
+    vi.useFakeTimers()
+    try {
+      const change = vi.fn()
+      render(<DateField label="From" value="2023-03-01" min="2023-01-01" max="2023-12-31" onChange={change} />)
+      const input = screen.getByLabelText('From')
+      fireEvent.change(input, { target: { value: '0002-03-01' } }) // Chrome, the first digit of the year
+      expect(input).toHaveValue('0002-03-01') // stays in the field
+      expect(input).toHaveAttribute('aria-invalid', 'true')
+      fireEvent.change(input, { target: { value: '' } }) // a cleared segment
+      expect(input).toHaveValue('')
+      fireEvent.change(input, { target: { value: '2024-01-05' } }) // a whole day, but after max
+      act(() => vi.advanceTimersByTime(1000))
+      expect(change).not.toHaveBeenCalled()
+      fireEvent.blur(input) // leaving it puts the last good day back
+      expect(input).toHaveValue('2023-03-01')
+      fireEvent.change(input, { target: { value: '2023-04-10' } })
+      fireEvent.keyDown(input, { key: 'Enter' }) // Enter sends at once
+      expect(change).toHaveBeenCalledExactlyOnceWith('2023-04-10')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 

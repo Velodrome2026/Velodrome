@@ -56,15 +56,21 @@ export function readWindow(params: URLSearchParams, season: number): Window {
   return seasonWindow(season)
 }
 
+/** The month (1–12) a window starts in. */
+export const monthOf = (w: Window) => Number(w.from.slice(5, 7))
+
 /** The address parameters for a window (null removes one; the season is the default, so it has none). */
 export function windowParams(w: Window): Record<string, string | null> {
   if (w.mode === 'season') return { period: null, month: null, from: null, to: null }
-  if (w.mode === 'month') return { period: 'month', month: String(Number(w.from.slice(5, 7))), from: null, to: null }
+  if (w.mode === 'month') return { period: 'month', month: String(monthOf(w)), from: null, to: null }
   return { period: 'dates', month: null, from: w.from, to: w.to }
 }
 
-/** The window the API is asked for: none for the whole season. */
-export const apiWindow = (w: Window) => (w.mode === 'season' ? null : { from: w.from, to: w.to })
+/** The window the API is asked for: none when it covers the whole season (so Dates on 1 Jan – 31 Dec reuses it). */
+export function apiWindow(w: Window): { from: string; to: string } | null {
+  const whole = seasonWindow(Number(w.from.slice(0, 4)))
+  return w.from === whole.from && w.to === whole.to ? null : { from: w.from, to: w.to }
+}
 
 /**
  * The words for a span of days, as the page writes them: "2023" (the whole season), "March 2023"

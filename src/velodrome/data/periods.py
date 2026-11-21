@@ -33,7 +33,8 @@ class Period:
 
     def sql_params(self) -> dict[str, Any]:
         """`:start` / `:end` for `x >= :start AND x < :end` on a datetime column (end = the next midnight)."""
-        return {"start": datetime.combine(self.start, time()), "end": datetime.combine(self.end + timedelta(days=1), time())}
+        next_midnight = datetime.combine(self.end + timedelta(days=1), time())
+        return {"start": datetime.combine(self.start, time()), "end": next_midnight}
 
 
 def parse_period(season: int, start: date | None, end: date | None) -> Period:

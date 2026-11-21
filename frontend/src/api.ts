@@ -503,7 +503,8 @@ export type CompareRider = {
   peak_fitness_date: string | null
   resting_hr: number | null
   sleep_hours: number | null
-  weight_kg: number | null
+  weight_kg: number | null // latest weigh-in up to the period's end, at most 180 days before it starts
+  weight_date: string | null
   wellness_days: number
   answered_days: number
   freshness: number | null

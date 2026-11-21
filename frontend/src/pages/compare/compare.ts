@@ -148,7 +148,12 @@ export const GROUPS: RowGroup[] = [
     rows: [
       { label: 'Resting heart rate', unit: 'bpm', value: (r) => n(r.resting_hr) },
       { label: 'Sleep (device)', unit: 'h', value: (r) => n(r.sleep_hours, 1) },
-      { label: 'Weight, latest', unit: 'kg', value: (r) => n(r.weight_kg, 1) },
+      {
+        label: 'Weight, latest',
+        unit: 'kg',
+        hint: 'Latest TrainingPeaks weigh-in up to the end of the period, at most 180 days before it starts: the weigh-ins W/kg uses',
+        value: (r) => (r.weight_kg === null ? '–' : `${n(r.weight_kg, 1)} (${formatDate(r.weight_date)})`),
+      },
       { label: 'Questionnaire days', value: (r) => n(r.answered_days) },
       { label: 'Freshness', unit: '/ 10', value: (r) => n(r.freshness, 1) },
       { label: 'Mood', unit: '/ 10', value: (r) => n(r.mood, 1) },

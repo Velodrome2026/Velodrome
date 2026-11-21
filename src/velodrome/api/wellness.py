@@ -79,12 +79,12 @@ def _r(value: float | None, digits: int) -> float | None:
     return None if value is None else round(value, digits)
 
 
-def build_wellness(season: int, relation: Relation, rows) -> Wellness:
+def build_wellness(season: int, relation: Relation, rows, period: Period | None = None) -> Wellness:
     days = daily_values(rows)
     dropped = keep_main_hrv_scale(days)
     ordered = with_averages(days, TREND_KEYS)
     weights = [d for d in ordered if "weight_kg" in d.values]
-    season_days = (date(season + 1, 1, 1) - date(season, 1, 1)).days
+    season_days = (period or Period.season(season)).days  # the window's days when there is one
     digits = {"hrv": 1, "resting_hr": 0, "sleep_hours": 2, "weight_kg": 1, "spo2": 0}
     return Wellness(
         season=season,
@@ -136,4 +136,4 @@ def load_wellness(conn: Connection, rider_id: int, season: int, period: Period |
         raise HTTPException(status_code=404, detail="No team rider with this id.")
     params = {"id": rider_id, **(period or Period.season(season)).sql_params()}
     rows = list(conn.execute(WELLNESS_SQL, params).mappings())
-    return build_wellness(season, relation_for(season, team_seasons), rows)
+    return build_wellness(season, relation_for(season, team_seasons), rows, period)

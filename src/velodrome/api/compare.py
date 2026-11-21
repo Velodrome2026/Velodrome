@@ -13,7 +13,7 @@ two pages always agree.
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -30,7 +30,7 @@ from velodrome.api.training_load import load_training_load
 from velodrome.api.wellness import load_wellness
 from velodrome.data.identity import canonical
 from velodrome.data.periods import PeriodError, parse_period
-from velodrome.data.power import Weights, percentile
+from velodrome.data.power import WEIGHT_BEFORE_DAYS, Weights, percentile
 
 router = APIRouter(prefix="/api", tags=["compare"])
 
@@ -42,8 +42,8 @@ class PowerPoint(BaseModel):
     seconds: int
     watts: int | None
     wkg: float | None
-    place: int | None  # 1 = the team's best season best at this duration; ties share the better place
-    of: int | None  # team riders with a season best at this duration
+    place: int | None  # 1 = the team's best in the period at this duration; ties share the better place
+    of: int | None  # team riders with a best in the period at this duration
     percentile: float | None  # 0–100, only to draw the radar: share of the team's riders below; 100 = best
     date: date | None
     ride_id: int | None
@@ -71,7 +71,8 @@ class CompareRider(BaseModel):
     peak_fitness_date: date | None
     resting_hr: float | None
     sleep_hours: float | None  # device
-    weight_kg: float | None  # latest
+    weight_kg: float | None  # latest weigh-in up to the period's end, at most 180 days before it starts
+    weight_date: date | None
     wellness_days: int
     answered_days: int
     freshness: float | None  # questionnaire, 0–10
@@ -112,7 +113,7 @@ def parse_ids(value: str) -> list[int]:
 
 
 def team_bests(rows: list[Any], weights: dict[int, Weights]) -> dict[int, dict[int, PowerPoint]]:
-    """Each rider's season best per compared duration (by W/kg; watts kept from the same ride).
+    """Each rider's best in the period per compared duration (by W/kg; watts kept from the same ride).
 
     W/kg is kept unrounded here, so bests and places compare exact values; rank_power rounds it for
     the response.
@@ -188,7 +189,7 @@ def rank_power(best: dict[int, dict[int, PowerPoint]]) -> tuple[list[TeamPower],
 
 
 def empty_point(seconds: int) -> PowerPoint:
-    """A duration with no season best."""
+    """A duration with no best in the period."""
     return PowerPoint(seconds=seconds, watts=None, wkg=None, place=None, of=None, percentile=None, date=None, ride_id=None)
 
 
@@ -230,7 +231,9 @@ def compare(
         raise HTTPException(status_code=404, detail=f"Not on the team in {season}: {', '.join(map(str, missing))}.")
 
     power_rows = list(conn.execute(TEAM_RIDES_SQL, params).mappings())
-    weights = _weights_for(conn, sorted({int(r["cyclist_id"]) for r in power_rows}))
+    # The picked riders too: their Weight row uses the same weigh-ins as W/kg.
+    weights = _weights_for(conn, sorted({int(r["cyclist_id"]) for r in power_rows} | set(ids)))
+    weigh_since = period.start - timedelta(days=WEIGHT_BEFORE_DAYS)
     team, ranked = rank_power(team_bests(power_rows, weights))
     races = load_results(conn, season, period)
 
@@ -242,6 +245,7 @@ def compare(
         q = load_questionnaire(conn, rider_id, season, period)
         health = load_health(conn, rider_id, season, period)
         empty = [empty_point(s) for s in COMPARE_SECONDS]
+        weighed = weights[rider_id].latest(weigh_since, period.end)
         out.append(
             CompareRider(
                 id=r.id,
@@ -257,7 +261,8 @@ def compare(
                 peak_fitness_date=load.peak.date if load and load.peak else None,
                 resting_hr=well.measures["resting_hr"].median,
                 sleep_hours=well.measures["sleep_hours"].median,
-                weight_kg=well.latest_weight.kg if well.latest_weight else None,
+                weight_kg=round(weighed[1], 1) if weighed else None,
+                weight_date=weighed[0] if weighed else None,
                 wellness_days=len(well.days),
                 answered_days=q.answered_days,
                 freshness=q.measures["freshness"].median,

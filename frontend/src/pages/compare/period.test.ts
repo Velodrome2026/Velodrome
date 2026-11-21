@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { apiWindow, monthWindow, periodLabel, readWindow, seasonWindow, windowParams } from './period'
+import { apiWindow, monthOf, monthWindow, periodLabel, readWindow, seasonWindow, windowParams } from './period'
 
 const read = (query: string, season = 2023) => readWindow(new URLSearchParams(query), season)
 
@@ -32,6 +32,14 @@ describe('Compare period', () => {
   it('asks the API for a window only when it is not the whole season', () => {
     expect(apiWindow(seasonWindow(2023))).toBeNull()
     expect(apiWindow(monthWindow(2023, 3))).toEqual({ from: '2023-03-01', to: '2023-03-31' })
+    // Dates over the whole season are the season's request: switching to Dates doesn't load it again.
+    expect(apiWindow({ mode: 'dates', from: '2023-01-01', to: '2023-12-31' })).toBeNull()
+    expect(apiWindow({ mode: 'dates', from: '2023-01-01', to: '2023-12-30' })).toEqual({ from: '2023-01-01', to: '2023-12-30' })
+  })
+
+  it('reads the month a window starts in', () => {
+    expect(monthOf(monthWindow(2023, 11))).toBe(11)
+    expect(monthOf({ mode: 'dates', from: '2023-02-03', to: '2023-05-01' })).toBe(2)
   })
 
   it('names a span as the page writes it', () => {

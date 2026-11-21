@@ -39,7 +39,7 @@ describe('format', () => {
   })
 
   it('dates', () => {
-    expect(formatDate('2024-06-30')).toBe('30 Jun 2024')
+    expect(formatDate('2024-06-30')).toBe('30 Jun 2024') // a bare day is a local day (no shift west of UTC)
     expect(formatDate(null)).toBe('–')
   })
 })

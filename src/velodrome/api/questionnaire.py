@@ -125,6 +125,7 @@ def build_questionnaire(
     answer_rows: list,
     coach_rows: list,
     ends: tuple[date | None, date | None],
+    period: Period | None = None,
 ) -> Questionnaire:
     days: list[AnswerDay] = daily_answers(answer_rows)
     weeks: list[CoachWeek] = weekly_ratings(coach_rows)
@@ -133,7 +134,7 @@ def build_questionnaire(
     return Questionnaire(
         season=season,
         relation=relation,
-        season_days=(date(season + 1, 1, 1) - date(season, 1, 1)).days,
+        season_days=(period or Period.season(season)).days,  # the window's days when there is one
         names_used=names[0],
         names_to_review=names[1],
         answered_days=len(days),
@@ -186,8 +187,12 @@ def questionnaire(
 
 
 def load_questionnaire(conn: Connection, rider_id: int, season: int, period: Period | None = None) -> Questionnaire:
-    """The endpoint's work, also used by Compare for a window inside the season (answers and coach
-    ratings then cover only the window; a coach week counts by its Monday)."""
+    """The endpoint's work, also used by Compare for a window inside the season.
+
+    In a window, answers and coach ratings count by the day they were given. Coaches rate once a week,
+    almost always on the Monday, so a week is in the window when its rating is; it is still listed
+    under its Monday, which can be just before the window.
+    """
     rider_id = canonical(rider_id)
     team_seasons = {int(r[0]) for r in conn.execute(SPELLS_SQL, {"id": rider_id})}
     if not team_seasons:
@@ -201,5 +206,5 @@ def load_questionnaire(conn: Connection, rider_id: int, season: int, period: Per
         coach_rows = list(conn.execute(COACH_SQL, params).mappings())
     ends = conn.execute(ENDS_SQL).one()
     return build_questionnaire(
-        season, relation_for(season, team_seasons), names, answer_rows, coach_rows, (ends.answers, ends.coach)
+        season, relation_for(season, team_seasons), names, answer_rows, coach_rows, (ends.answers, ends.coach), period
     )

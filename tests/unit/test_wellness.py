@@ -1,6 +1,7 @@
 from datetime import date, timedelta
 
 from velodrome.api.wellness import build_wellness
+from velodrome.data.periods import Period
 from velodrome.data.wellness import daily_values, keep_main_hrv_scale, with_averages
 
 
@@ -46,6 +47,8 @@ def test_build_wellness_summary():
     ]
     w = build_wellness(2024, "with_team", rows)
     assert w.season_days == 366
+    # In a window, the days to read `days` against are the window's.
+    assert build_wellness(2024, "with_team", rows, Period(date(2024, 1, 1), date(2024, 1, 31))).season_days == 31
     assert (w.measures["hrv"].days, w.measures["hrv"].median) == (2, 102)
     assert w.measures["spo2"].days == 0 and w.measures["spo2"].median is None
     assert (w.latest_weight.date, w.latest_weight.kg) == (date(2024, 1, 3), 65)

@@ -87,7 +87,9 @@ def build_training_load(
     last = min(window.end, data_end) if data_end else window.end
     rides = [RideLoad(day=r["day"], hours=r["hours"], tss=r["tss"]) for r in rows]
     in_season = [r for r in rides if first <= r.day <= last]
-    if last < first or not in_season:
+    # A window with no rides of its own (an injury, a break) still has the fitness built up before
+    # it; a season with no rides has no summary, as on the rider page.
+    if last < first or not (in_season or (period is not None and rides)):
         return TrainingLoad(season=season, relation=relation, summary=None, days=[])
 
     all_days, estimated = daily_load(rides, warm_start, last)

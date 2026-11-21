@@ -73,4 +73,7 @@ A season is the calendar year.
   `data/periods.py`): the roster stays the season's; rides, hours, TSS, bests, places, wellness,
   questionnaire, health and race days count only inside it. Places are against the team riders with
   power in the window. Peak fitness = the highest fitness inside the window, built up from the
-  120 days before it (`build_training_load(..., period=)`).
+  120 days before it (`build_training_load(..., period=)`), also when the window itself has no rides.
+  Weight = the latest TrainingPeaks weigh-in up to the window's end, at most 180 days before it starts
+  (`Weights.latest`: the same cleaned weigh-ins as W/kg, never the profile weight), shown with its date.
+  Coach ratings count by the day they were given (once a week, almost always the Monday).

@@ -31,16 +31,17 @@ export function formatDuration(hours: number | null | undefined): string {
 }
 
 /** "12 Mar 2024". */
-export function formatDate(value: string | Date | null | undefined): string {
-  if (!value) return '–'
-  const date = typeof value === 'string' ? new Date(value) : value
-  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
-}
-
 /** An ISO day ("2023-03-01") as a local date, so it never shifts a day with the time zone. */
 function localDay(iso: string): Date {
   const [y, m, d] = iso.split('-').map(Number)
   return new Date(y, m - 1, d)
+}
+
+export function formatDate(value: string | Date | null | undefined): string {
+  if (!value) return '–'
+  // A bare day is read as a local day (new Date("2023-03-01") is UTC midnight: the day before, west of UTC).
+  const date = typeof value !== 'string' ? value : /^\d{4}-\d{2}-\d{2}$/.test(value) ? localDay(value) : new Date(value)
+  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 /**

@@ -21,6 +21,7 @@ import {
   MONTHS,
   PERIOD_MODES,
   apiWindow,
+  monthOf,
   monthWindow,
   periodLabel,
   readWindow,
@@ -65,7 +66,7 @@ function PowerTable({ c }: { c: Compare }) {
   return (
     <div className={styles.scroll}>
       <table className={styles.table}>
-        <caption className="visually-hidden">Season-best power in W/kg and place on the team</caption>
+        <caption className="visually-hidden">{`Best power in W/kg in ${periodLabel(c.period.start, c.period.end)} and place on the team`}</caption>
         <thead>
           <tr>
             <th scope="col">Rider</th>
@@ -176,10 +177,15 @@ function powerDescription(c: Compare): string {
     ? `Season-best W/kg at four durations against the team riders with power in ${c.season} (the tooltip says how many at each duration).`
     : `Best W/kg at four durations in ${label}, against the team riders with power in that period (the tooltip says how many at each duration).`
   const missing = durationsWithoutPlaces(c)
-  const note = missing.length
-    ? ` No places at ${missing.join(', ')}: fewer than five team riders have power there in this period.`
-    : ''
+  const note = missing.length ? ` No places at ${missing.join(', ')}: fewer than five team riders have power there in ${label}.` : ''
   return `${against} Further out is better: the edge is the team's best, the centre its lowest. A rider with no place at a duration is also drawn at the centre: the table shows which. The dashed line is the team median, the shaded ring its middle half.${note}`
+}
+
+/** How to read the places, for the season ("season best") or a window ("best in March 2023"). */
+function powerFootnote(c: Compare): string {
+  const label = periodLabel(c.period.start, c.period.end)
+  const second = label === String(c.season) ? 'second-best season best' : `second best in ${label}`
+  return `Small numbers next to W/kg in the table are places on the team: #2, for example, is the ${second} among the team riders with power at that duration. #1 is the best; riders with the same W/kg share a place. Places need at least five riders with power at that duration. W/kg uses the TrainingPeaks weigh-in nearest the ride (within 60 days), else the latest one in the 180 days before the ride, else the ProCyclingStats profile weight.`
 }
 
 /** Season, Month or Dates, with the month or the two days for the chosen mode. */
@@ -188,7 +194,7 @@ function PeriodPicker({ season, value, onChange }: { season: number; value: Wind
   function pickMode(mode: PeriodMode) {
     if (mode === 'season') onChange(whole)
     // A month starts from the window's first month; dates start from the current window.
-    else if (mode === 'month') onChange(monthWindow(season, Number(value.from.slice(5, 7))))
+    else if (mode === 'month') onChange(monthWindow(season, monthOf(value)))
     else onChange({ mode: 'dates', from: value.from, to: value.to })
   }
   return (
@@ -200,7 +206,7 @@ function PeriodPicker({ season, value, onChange }: { season: number; value: Wind
           label={`Month in ${season}`}
           hideLabel
           options={MONTHS}
-          value={String(Number(value.from.slice(5, 7)))}
+          value={String(monthOf(value))}
           onChange={(m) => onChange(monthWindow(season, Number(m)))}
         />
       )}
@@ -299,7 +305,7 @@ export function ComparePage() {
 
       {selected.length === 0 ? (
         <EmptyState title="Pick riders to compare" height={240}>
-          Choose two or more riders above. Their power is placed against the whole team in{' '}
+          Choose two or more riders above. Their power is placed against the team riders with power in{' '}
           {periodLabel(span!.from, span!.to)}, next to their training, racing, wellness and health numbers.
         </EmptyState>
       ) : (
@@ -309,7 +315,7 @@ export function ComparePage() {
               <Panel
                 title="Power against the team"
                 description={powerDescription(c)}
-                footnote="Small numbers next to W/kg in the table are places on the team: #2, for example, is the second-best season best among the team riders with power at that duration. #1 is the best; riders with the same W/kg share a place. Places need at least five riders with power at that duration. W/kg uses the TrainingPeaks weigh-in nearest the ride (within 60 days), else the latest one in the 180 days before the ride, else the ProCyclingStats profile weight."
+                footnote={powerFootnote(c)}
               >
                 <div className={styles.powerColumns}>
                   <Chart option={option} height={380} summary={radarSummary(c)} />

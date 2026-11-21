@@ -221,8 +221,11 @@ label (`hideLabel` hides it visually only). `SegmentedControl`: 2–4 short opti
 ("W/kg" / "Watts"); radio buttons underneath, so arrow keys work.
 
 `DateField`: one day, with the browser's own date input (typing and a calendar), in the same box as
-`Select`. Always has a label; set `min`/`max` to the days that make sense (e.g. the season). An
-emptied field is ignored, so the value is always a whole ISO day. Two controls on one toolbar never
+`Select`. Always has a label; set `min`/`max` to the days that make sense (e.g. the season). What is
+being typed stays a draft in the field (browsers report half-typed years such as `0002-03-01`, and
+don't apply `min`/`max` to typing): only a whole day inside `min`/`max` is sent, once typing pauses
+(`delay`, 600 ms), on Enter or on leaving the field, so arrow keys and typing load once. Leaving the
+field with an unusable draft puts the last sent day back. Two controls on one toolbar never
 share a name: when a segment already labels a control visually, hide that control's label and name it
 fully ("Month in 2023").
 
@@ -302,7 +305,8 @@ after the end moves the end with it). The window is in the address (`?period=mon
 again from the whole season, and an unusable window reads as the whole season. Texts name the window
 as "2023", "March 2023" or "3–17 Feb 2023" (`periodLabel`). In a window, places are against the team
 riders with power in it, and the power panel says which durations have no places (fewer than five
-riders).
+riders). Texts that name a best follow the window too: "season best" for the season, "best in March
+2023" for a window.
 
 ### Data quality
 

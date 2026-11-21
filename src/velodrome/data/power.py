@@ -21,7 +21,7 @@ Found in the data (2026-11-10):
 
 from __future__ import annotations
 
-from bisect import bisect_left
+from bisect import bisect_left, bisect_right
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
@@ -90,6 +90,13 @@ class Weights:
                 return self.kilos[best[1]], "measured"
         if self.profile is not None:
             return self.profile, "profile"
+        return None
+
+    def latest(self, since: date, until: date) -> tuple[date, float] | None:
+        """The latest weigh-in from `since` to `until` (both included), with its day; else None."""
+        i = bisect_right(self.dates, until)
+        if i and self.dates[i - 1] >= since:
+            return self.dates[i - 1], self.kilos[i - 1]
         return None
 
 
