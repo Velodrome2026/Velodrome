@@ -126,90 +126,90 @@ D'HOLLANDER Luca,8827,Luca d'Hollander,review,not on our roster,25,coach_respons
 MATTERN Carson,,,no_match,none,24,equipments illnesses injuries race_results,2023-03-22,2024-01-01,,"No team rider with a matching name: maybe a guest, a new rider not in the database yet, or a typo."
 LIMA Daniel,,,no_match,none,20,coach_responses equipments race_results,2023-03-01,2024-01-08,,"No team rider with a matching name: maybe a guest, a new rider not in the database yet, or a typo."
 Pascal Ackerman,4935,Pascal Ackermann,review,close spelling (0.97),19,responses,2023-12-05,2024-01-07,2024–2024,Check: spelled differently.
-Goldstein,4865,Omer Goldstein,confirmed,surname only,18,weights,2019-12-10,2023-07-15,,Checked by Roii 2026-11-21.
+Goldstein,,,no_match,none,18,weights,2019-12-10,2023-07-15,,"No team rider with a matching name: maybe a guest, a new rider not in the database yet, or a typo."
 DAVIDZON Lahav,11616,Lahav Davidzon,auto,same name,16,race_results,2023-02-28,2023-06-04,2020–2022,
-Berwick,5799,Sebastian Berwick,confirmed,surname only,15,weights,2021-03-06,2023-06-16,2021–2023,Checked by Roii 2026-11-21.
+Berwick,5799,Sebastian Berwick,review,surname only,15,weights,2021-03-06,2023-06-16,2021–2023,Check: only the surname was typed.
 Floris Van,,,no_match,none,15,responses,2023-12-05,2023-12-25,,"No team rider with a matching name: maybe a guest, a new rider not in the database yet, or a typo."
 MARTI Pau,,,no_match,none,15,race_results,2023-01-22,2023-06-13,,"No team rider with a matching name: maybe a guest, a new rider not in the database yet, or a typo."
-Froome,1054,Chris Froome,confirmed,surname only,14,weights,2021-01-13,2023-05-28,2021–2024,Checked by Roii 2026-11-21.
+Froome,1054,Chris Froome,review,surname only,14,weights,2021-01-13,2023-05-28,2021–2024,Check: only the surname was typed.
 Jakub Fuglsang,2748,Jakob Fuglsang,review,close spelling (0.93),14,responses,2023-12-06,2024-01-08,2022–2024,Check: spelled differently.
 MARIS Jesse,,,no_match,none,14,coach_responses injuries race_results,2023-03-05,2024-01-08,,"No team rider with a matching name: maybe a guest, a new rider not in the database yet, or a typo."
 MARTI SORIANO Pau,,,no_match,none,14,coach_responses crashes illnesses injuries,2023-03-21,2024-01-08,,"No team rider with a matching name: maybe a guest, a new rider not in the database yet, or a typo."
-Piccoli,2759,James Piccoli,review,surname only,13,weights,2022-12-06,2022-12-18,2020–2022,"Not used: the sheet's test dates run one per day from 6 Dec 2022 to 2 Jan 2023 (filled down), so they can't be matched to rides. Checked by Roii 2026-11-21."
+Piccoli,2759,James Piccoli,review,surname only,13,weights,2022-12-06,2022-12-18,2020–2022,Check: only the surname was typed.
 STEWART Jake,2745,Jake Stewart,auto,same name,13,coach_responses injuries,2023-12-11,2024-01-08,2024–2024,
-Barbier,5654,Rudy Barbier,confirmed,surname only,12,weights,2019-12-10,2022-01-19,2019–2022,Checked by Roii 2026-11-21.
-Boivin,2434,Guillaume Boivin,confirmed,surname only,12,weights,2019-12-10,2023-06-30,2016–2024,Checked by Roii 2026-11-21.
-Einhorn,2671,Itamar Einhorn,confirmed,surname only,12,weights,2019-10-12,2023-07-16,,Checked by Roii 2026-11-21.
+Barbier,5654,Rudy Barbier,review,surname only,12,weights,2019-12-10,2022-01-19,2019–2022,Check: only the surname was typed.
+Boivin,2434,Guillaume Boivin,review,surname only,12,weights,2019-12-10,2023-06-30,2016–2024,Check: only the surname was typed.
+Einhorn,,,no_match,none,12,weights,2019-10-12,2023-07-16,,"No team rider with a matching name: maybe a guest, a new rider not in the database yet, or a typo."
 Pier-Andr? C?t?,,,no_match,none,12,race_results,2024-03-03,2025-01-21,,"No team rider with a matching name: maybe a guest, a new rider not in the database yet, or a typo."
-W?rtz Schmidt,3982,Mads Wurtz Schmidt,confirmed,accents lost,12,weights,2019-12-10,2023-05-05,,Checked by Roii 2026-11-21.
+W?rtz Schmidt,,,no_match,none,12,weights,2019-12-10,2023-05-05,,"No team rider with a matching name: maybe a guest, a new rider not in the database yet, or a typo."
 Emry Faingezicht,,,no_match,none,11,race_results,2024-03-15,2024-06-11,,"No team rider with a matching name: maybe a guest, a new rider not in the database yet, or a typo."
-Houle,2581,Hugo Houle,confirmed,surname only,11,weights,2022-01-14,2023-06-30,2022–2024,Checked by Roii 2026-11-21.
-Renard,261,Alexis Renard,review,surname only,11,weights,2022-12-23,2023-01-02,2019–2021,"Not used: the sheet's test dates run one per day from 6 Dec 2022 to 2 Jan 2023 (filled down), so they can't be matched to rides. Checked by Roii 2026-11-21."
-Sagiv,2460,Guy Sagiv,confirmed,surname only,11,weights,2019-12-10,2023-05-09,2015–2024,Checked by Roii 2026-11-21.
+Houle,2581,Hugo Houle,review,surname only,11,weights,2022-01-14,2023-06-30,2022–2024,Check: only the surname was typed.
+Renard,261,Alexis Renard,review,surname only,11,weights,2022-12-23,2023-01-02,2019–2021,Check: only the surname was typed.
+Sagiv,2460,Guy Sagiv,review,surname only,11,weights,2019-12-10,2023-05-09,2015–2024,Check: only the surname was typed.
 Yuval Ben Moshe,11597,Yuval Ben Moshe,auto,same name,11,race_results,2022-09-13,2022-10-02,2019–2022,
 Alexandros Agrotis,,,no_match,none,10,race_results,2022-07-25,2022-10-03,,"No team rider with a matching name: maybe a guest, a new rider not in the database yet, or a typo."
-Hollenstein,5393,Reto Hollenstein,confirmed,surname only,10,weights,2019-12-10,2023-06-11,2020–2023,Checked by Roii 2026-11-21.
-Impey,1304,Daryl Impey,confirmed,surname only,10,weights,2021-01-18,2023-05-29,2021–2023,Checked by Roii 2026-11-21.
-Niv,2457,Guy Niv,confirmed,surname only,10,weights,2019-12-10,2022-01-14,2017–2022,Checked by Roii 2026-11-21.
-Woods,4533,Michael Woods,confirmed,surname only,10,weights,2021-01-19,2023-06-30,2021–2024,Checked by Roii 2026-11-21.
-Van Asbroeck,6312,Tom Van Asbroeck,confirmed,close spelling (0.86),9,weights,2019-12-10,2023-01-12,2019–2024,Checked by Roii 2026-11-21.
-Vanmarcke,5832,Sep Vanmarcke,confirmed,surname only,9,weights,2021-01-17,2023-01-12,2021–2023,Checked by Roii 2026-11-21.
-Cataford,203,Alexander Cataford,confirmed,surname only,8,weights,2019-12-10,2022-01-14,2019–2022,Checked by Roii 2026-11-21.
-Dowsett,190,Alex Dowsett,confirmed,surname only,8,weights,2019-12-10,2022-01-13,2020–2022,Checked by Roii 2026-11-21.
+Hollenstein,5393,Reto Hollenstein,review,surname only,10,weights,2019-12-10,2023-06-11,2020–2023,Check: only the surname was typed.
+Impey,1304,Daryl Impey,review,surname only,10,weights,2021-01-18,2023-05-29,2021–2023,Check: only the surname was typed.
+Niv,2457,Guy Niv,review,surname only,10,weights,2019-12-10,2022-01-14,2017–2022,Check: only the surname was typed.
+Woods,4533,Michael Woods,review,surname only,10,weights,2021-01-19,2023-06-30,2021–2024,Check: only the surname was typed.
+Van Asbroeck,6312,Tom Van Asbroeck,review,close spelling (0.86),9,weights,2019-12-10,2023-01-12,2019–2024,Check: spelled differently.
+Vanmarcke,5832,Sep Vanmarcke,review,surname only,9,weights,2021-01-17,2023-01-12,2021–2023,Check: only the surname was typed.
+Cataford,203,Alexander Cataford,review,surname only,8,weights,2019-12-10,2022-01-14,2019–2022,Check: only the surname was typed.
+Dowsett,190,Alex Dowsett,review,surname only,8,weights,2019-12-10,2022-01-13,2020–2022,Check: only the surname was typed.
 FEINGEZICHT Emry,,,no_match,none,8,injuries,2023-12-05,2023-12-25,,"No team rider with a matching name: maybe a guest, a new rider not in the database yet, or a typo."
-Hermans,653,Ben Hermans,confirmed,surname only,8,weights,2019-12-10,2023-01-19,2018–2023,Checked by Roii 2026-11-21.
-Jones,6163,Taj Jones,confirmed,surname only,8,weights,2021-04-21,2022-12-09,2021–2023,Checked by Roii 2026-11-21.
+Hermans,653,Ben Hermans,review,surname only,8,weights,2019-12-10,2023-01-19,2018–2023,Check: only the surname was typed.
+Jones,6163,Taj Jones,review,surname only,8,weights,2021-04-21,2022-12-09,2021–2023,Check: only the surname was typed.
 PE?UELA Francisco,,,no_match,none,8,race_results,2023-01-22,2023-04-10,,"No team rider with a matching name: maybe a guest, a new rider not in the database yet, or a typo."
 Pier-Andre Cote,5203,Pier-Andre Cote,review,not on our roster,8,coach_responses race_results,2024-12-26,2025-01-26,,In the riders table but on none of our rosters: the roster may be missing this rider.
 Alexey Lutsenko,145,Alexey Lutsenko,review,not on our roster,7,coach_responses race_results,2024-12-10,2025-02-08,,In the riders table but on none of our rosters: the roster may be missing this rider.
-Biermans,2947,Jenthe Biermans,confirmed,surname only,7,weights,2019-12-10,2022-02-25,2020–2022,Checked by Roii 2026-11-21.
+Biermans,2947,Jenthe Biermans,review,surname only,7,weights,2019-12-10,2022-02-25,2020–2022,Check: only the surname was typed.
 Br?ndle,,,no_match,none,7,weights,2019-12-10,2022-01-19,,"No team rider with a matching name: maybe a guest, a new rider not in the database yet, or a typo."
 Jan Hirt,2780,Jan Hirt,review,not on our roster,7,coach_responses,2024-12-10,2025-01-19,,In the riders table but on none of our rosters: the roster may be missing this rider.
 Jens Verbrugghe,,,no_match,none,7,coach_responses,2024-12-09,2025-01-19,,"No team rider with a matching name: maybe a guest, a new rider not in the database yet, or a typo."
-Nielands,3666,Krists Neilands,confirmed,spelled differently,7,weights,2022-01-14,2023-06-30,,Checked by Roii 2026-11-21.
+Nielands,,,no_match,none,7,weights,2022-01-14,2023-06-30,,"No team rider with a matching name: maybe a guest, a new rider not in the database yet, or a typo."
 SCHWARZMANN Michael,4521,Michael Schwarzmann,auto,same name,7,coach_responses crashes illnesses,2023-12-05,2024-01-02,2024–2024,
-Williams,22636,Stephen Williams,confirmed,surname only,7,weights,2021-09-12,2023-05-05,,Checked by Roii 2026-11-21.
-Zabel,5428,Rick Zabel,confirmed,surname only,7,weights,2019-12-10,2023-01-15,2020–2024,Checked by Roii 2026-11-21.
-Clarke,5925,Simon Clarke,confirmed,surname only,6,weights,2022-01-14,2023-06-30,2022–2024,Checked by Roii 2026-11-21.
-Neilands,3666,Krists Neilands,confirmed,surname only,6,weights,2019-12-10,2021-06-09,2017–2024,Checked by Roii 2026-11-21.
-Strong,1116,Corbin Strong,confirmed,surname only,6,weights,2022-01-15,2023-05-29,2022–2024,Checked by Roii 2026-11-21.
-Teuns,22635,Dylan Teuns,confirmed,surname only,6,weights,2022-12-07,2023-07-01,2023–2024,Checked by Roii 2026-11-21.
+Williams,,,no_match,none,7,weights,2021-09-12,2023-05-05,,"No team rider with a matching name: maybe a guest, a new rider not in the database yet, or a typo."
+Zabel,5428,Rick Zabel,review,surname only,7,weights,2019-12-10,2023-01-15,2020–2024,Check: only the surname was typed.
+Clarke,5925,Simon Clarke,review,surname only,6,weights,2022-01-14,2023-06-30,2022–2024,Check: only the surname was typed.
+Neilands,3666,Krists Neilands,review,surname only,6,weights,2019-12-10,2021-06-09,2017–2024,Check: only the surname was typed.
+Strong,1116,Corbin Strong,review,surname only,6,weights,2022-01-15,2023-05-29,2022–2024,Check: only the surname was typed.
+Teuns,22635,Dylan Teuns,review,surname only,6,weights,2022-12-07,2023-07-01,2023–2024,Check: only the surname was typed.
 KRETSCHY Moritz,15192,Moritz Kretschy,review,not on our roster,5,illnesses,2023-12-10,2023-12-11,,In the riders table but on none of our rosters: the roster may be missing this rider.
-Nizzolo,2239,Giacomo Nizzolo,confirmed,surname only,5,weights,2022-01-13,2023-01-12,2022–2023,Checked by Roii 2026-11-21.
-Schultz,22634,Nick Schultz,confirmed,surname only,5,weights,2023-01-11,2023-06-30,2023–2024,Checked by Roii 2026-11-21.
-Vahtra,8865,Norman Vahtra,confirmed,surname only,5,weights,2020-07-22,2021-07-11,2020–2021,Checked by Roii 2026-11-21.
+Nizzolo,2239,Giacomo Nizzolo,review,surname only,5,weights,2022-01-13,2023-01-12,2022–2023,Check: only the surname was typed.
+Schultz,22634,Nick Schultz,review,surname only,5,weights,2023-01-11,2023-06-30,2023–2024,Check: only the surname was typed.
+Vahtra,8865,Norman Vahtra,review,surname only,5,weights,2020-07-22,2021-07-11,2020–2021,Check: only the surname was typed.
 ?TEC Radovan,,,no_match,none,4,race_results,2023-03-01,2023-05-07,,"No team rider with a matching name: maybe a guest, a new rider not in the database yet, or a typo."
 ABUDRAHAM Jonatan,,,no_match,none,4,race_results,2023-06-01,2023-06-04,,"No team rider with a matching name: maybe a guest, a new rider not in the database yet, or a typo."
-Bevin,4966,Patrick Bevin,confirmed,surname only,4,weights,2021-01-17,2022-01-15,2021–2022,Checked by Roii 2026-11-21.
+Bevin,4966,Patrick Bevin,review,surname only,4,weights,2021-01-17,2022-01-15,2021–2022,Check: only the surname was typed.
 De Marchi,,,no_match,none,4,weights,2021-01-22,2022-01-14,,"No team rider with a matching name: maybe a guest, a new rider not in the database yet, or a typo."
 FUGLSANG Jakub,2748,Jakob Fuglsang,review,close spelling (0.93),4,coach_responses injuries,2023-12-12,2024-01-08,2022–2024,Check: spelled differently.
 Finlay Tarling,,,no_match,none,4,coach_responses,2024-12-10,2025-01-07,,"No team rider with a matching name: maybe a guest, a new rider not in the database yet, or a typo."
-Fuglsang,2748,Jakob Fuglsang,confirmed,surname only,4,weights,2022-01-14,2023-05-28,2022–2024,Checked by Roii 2026-11-21.
-Greipel,329,Andre Greipel,confirmed,surname only,4,weights,2019-12-10,2021-03-09,2020–2021,Checked by Roii 2026-11-21.
-Hagen,852,Carl Fredrik Hagen,confirmed,surname only,4,weights,2021-01-17,2022-07-09,2021–2022,Checked by Roii 2026-11-21.
+Fuglsang,2748,Jakob Fuglsang,review,surname only,4,weights,2022-01-14,2023-05-28,2022–2024,Check: only the surname was typed.
+Greipel,329,Andre Greipel,review,surname only,4,weights,2019-12-10,2021-03-09,2020–2021,Check: only the surname was typed.
+Hagen,852,Carl Fredrik Hagen,review,surname only,4,weights,2021-01-17,2022-07-09,2021–2022,Check: only the surname was typed.
 KURITS Karl,,,no_match,none,4,coach_responses,2023-12-11,2024-01-08,,"No team rider with a matching name: maybe a guest, a new rider not in the database yet, or a typo."
 Matis Louvel,4363,Matis Louvel,review,not on our roster,4,coach_responses,2024-12-10,2025-01-07,,In the riders table but on none of our rosters: the roster may be missing this rider.
-Reynders,22632,Jens Reynders,confirmed,surname only,4,weights,2022-12-07,2023-07-15,2023–2023,Checked by Roii 2026-11-21.
-Sutherland,5625,Rory Sutherland,confirmed,surname only,4,weights,2019-12-10,2020-10-19,2020–2020,Checked by Roii 2026-11-21.
+Reynders,22632,Jens Reynders,review,surname only,4,weights,2022-12-07,2023-07-15,2023–2023,Check: only the surname was typed.
+Sutherland,5625,Rory Sutherland,review,surname only,4,weights,2019-12-10,2020-10-19,2020–2020,Check: only the surname was typed.
 VALENTI Luke,,,no_match,none,4,coach_responses,2023-12-11,2024-01-08,,"No team rider with a matching name: maybe a guest, a new rider not in the database yet, or a typo."
 BENNETT George,2191,George Bennett,auto,same name,3,coach_responses,2023-12-11,2024-01-08,2024–2024,
 BENTAL Aviv,,,no_match,none,3,race_results,2023-04-10,2023-05-07,,"No team rider with a matching name: maybe a guest, a new rider not in the database yet, or a typo."
 COTE Pier-Andr?,,,no_match,none,3,coach_responses,2023-12-18,2024-01-08,,"No team rider with a matching name: maybe a guest, a new rider not in the database yet, or a typo."
-Cimolai,1403,Davide Cimolai,confirmed,surname only,3,weights,2019-12-10,2021-05-08,2019–2021,Checked by Roii 2026-11-21.
+Cimolai,1403,Davide Cimolai,review,surname only,3,weights,2019-12-10,2021-05-08,2019–2021,Check: only the surname was typed.
 Dylan Bibic,,,no_match,none,3,coach_responses responses,2023-01-24,2025-01-21,,"No team rider with a matching name: maybe a guest, a new rider not in the database yet, or a typo."
-Frigo,22629,Marco Frigo,confirmed,surname only,3,weights,2022-12-08,2023-05-05,2022–2024,Checked by Roii 2026-11-21.
-Gee,22630,Derek Gee,confirmed,surname only,3,weights,2022-12-06,2023-06-01,2022–2024,Checked by Roii 2026-11-21.
+Frigo,22629,Marco Frigo,review,surname only,3,weights,2022-12-08,2023-05-05,2022–2024,Check: only the surname was typed.
+Gee,22630,Derek Gee,review,surname only,3,weights,2022-12-06,2023-06-01,2022–2024,Check: only the surname was typed.
 HOFSTETTER Hugo,2580,Hugo Hofstetter,auto,same name,3,coach_responses,2023-12-11,2024-01-08,2020–2024,
-Hollyman,22631,Mason Hollyman,confirmed,surname only,3,weights,2022-12-07,2023-06-05,2021–2024,Checked by Roii 2026-11-21.
-Kessler,11614,Cole Kessler,confirmed,surname only,3,weights,2022-04-04,2022-07-09,2022–2023,Checked by Roii 2026-11-21.
+Hollyman,22631,Mason Hollyman,review,surname only,3,weights,2022-12-07,2023-06-05,2021–2024,Check: only the surname was typed.
+Kessler,11614,Cole Kessler,review,surname only,3,weights,2022-04-04,2022-07-09,2022–2023,Check: only the surname was typed.
 Patrick Casey,,,no_match,none,3,coach_responses,2025-01-06,2025-01-20,,"No team rider with a matching name: maybe a guest, a new rider not in the database yet, or a typo."
-Raim,4605,Mihkel Raim,review,surname only,3,weights,2022-12-20,2022-12-22,2016–2020,"Not used: the sheet's test dates run one per day from 6 Dec 2022 to 2 Jan 2023 (filled down), so they can't be matched to rides. Checked by Roii 2026-11-21."
-Riccitello,22633,Matthew Riccitello,confirmed,surname only,3,weights,2022-08-12,2023-05-04,2023–2024,Checked by Roii 2026-11-21.
+Raim,4605,Mihkel Raim,review,surname only,3,weights,2022-12-20,2022-12-22,2016–2020,Check: the name is used outside this rider's seasons with us (2016–2020).
+Riccitello,22633,Matthew Riccitello,review,surname only,3,weights,2022-08-12,2023-05-04,2023–2024,Check: only the surname was typed.
 Balidatti,,,no_match,none,2,weights,2019-12-10,2020-10-19,,"No team rider with a matching name: maybe a guest, a new rider not in the database yet, or a typo."
-Bovin,2434,Guillaume Boivin,confirmed,spelled differently,2,weights,2022-12-05,2023-01-12,,Checked by Roii 2026-11-21.
+Bovin,,,no_match,none,2,weights,2022-12-05,2023-01-12,,"No team rider with a matching name: maybe a guest, a new rider not in the database yet, or a typo."
 Brady Gilmore,,,no_match,none,2,coach_responses race_results,2025-01-12,2025-01-20,,"No team rider with a matching name: maybe a guest, a new rider not in the database yet, or a typo."
-Davidzon,11616,Lahav Davidzon,confirmed,surname only,2,weights,2022-03-01,2022-07-27,2020–2022,Checked by Roii 2026-11-21.
-Hofstetter,2580,Hugo Hofstetter,confirmed,surname only,2,weights,2019-12-10,2021-07-13,2020–2024,Checked by Roii 2026-11-21.
+Davidzon,11616,Lahav Davidzon,review,surname only,2,weights,2022-03-01,2022-07-27,2020–2022,Check: only the surname was typed.
+Hofstetter,2580,Hugo Hofstetter,review,surname only,2,weights,2019-12-10,2021-07-13,2020–2024,Check: only the surname was typed.
 Matar Peretz Hardeball,,,no_match,none,2,race_results,2024-05-01,2024-05-04,,"No team rider with a matching name: maybe a guest, a new rider not in the database yet, or a typo."
 PAU MARTI SORIANO,,,no_match,none,2,race_results,2024-06-13,2024-07-21,,"No team rider with a matching name: maybe a guest, a new rider not in the database yet, or a typo."
 SHEEHAN Riley,7138,Riley Sheehan,auto,same name,2,coach_responses equipments,2023-12-31,2024-01-08,2024–2024,
@@ -235,14 +235,14 @@ Jumbo-Visma,,,not_a_rider,team or staff,1,race_results,2022-08-19,2022-08-19,,"L
 "Mackellar, A",11622,Alastair Mackellar,auto,surname and initial,1,weights,2023-07-05,2023-07-05,2021–2022,
 "Nizzolo, G",2239,Giacomo Nizzolo,auto,surname and initial,1,weights,2023-07-05,2023-07-05,2022–2023,
 Pau Mart?,,,no_match,none,1,race_results,2024-05-12,2024-05-12,,"No team rider with a matching name: maybe a guest, a new rider not in the database yet, or a typo."
-Politt,4804,Nils Politt,review,surname only,1,weights,2022-12-19,2022-12-19,2020–2020,"Not used: the sheet's test dates run one per day from 6 Dec 2022 to 2 Jan 2023 (filled down), so they can't be matched to rides. Checked by Roii 2026-11-21."
+Politt,4804,Nils Politt,review,surname only,1,weights,2022-12-19,2022-12-19,2020–2020,Check: the name is used outside this rider's seasons with us (2020–2020).
 Pozzovivo,,,no_match,none,1,weights,2023-05-05,2023-05-05,,"No team rider with a matching name: maybe a guest, a new rider not in the database yet, or a typo."
 Puppio,,,no_match,none,1,weights,2023-01-03,2023-01-03,,"No team rider with a matching name: maybe a guest, a new rider not in the database yet, or a typo."
 "Raisberg, N",11625,Nadav Raisberg,auto,surname and initial,1,weights,2023-07-05,2023-07-05,2022–2024,
 "Reynders, J",22632,Jens Reynders,auto,surname and initial,1,weights,2023-07-06,2023-07-06,2023–2023,
 Roei Edinger,,,no_match,none,1,coach_responses,2025-01-21,2025-01-21,,"No team rider with a matching name: maybe a guest, a new rider not in the database yet, or a typo."
 Samuel Coleman,,,no_match,none,1,coach_responses,2025-01-20,2025-01-20,,"No team rider with a matching name: maybe a guest, a new rider not in the database yet, or a typo."
-Schelling,8063,Patrick Schelling,confirmed,surname only,1,weights,2019-12-10,2019-12-10,2020–2020,Checked by Roii 2026-11-21.
+Schelling,8063,Patrick Schelling,review,surname only,1,weights,2019-12-10,2019-12-10,2020–2020,Check: only the surname was typed.
 "Sheehan, R",7138,Riley Sheehan,auto,surname and initial,1,weights,2023-07-06,2023-07-06,2024–2024,
 Team Lotto Dstny Development,,,not_a_rider,team or staff,1,race_results,2024-02-18,2024-02-18,,"Looks like a team or staff name, not a rider."
 Team Quick-Step Alpha Vinyl,,,not_a_rider,team or staff,1,race_results,2022-08-19,2022-08-19,,"Looks like a team or staff name, not a rider."
@@ -251,4 +251,4 @@ Tech Israel - Premier,,,no_match,none,1,race_results,2024-02-18,2024-02-18,,"No 
 VAN TRICHT Floris,,,no_match,none,1,illnesses,2024-01-05,2024-01-05,,"No team rider with a matching name: maybe a guest, a new rider not in the database yet, or a typo."
 VERNON Ethan,1792,Ethan Vernon,auto,same name,1,coach_responses,2024-01-08,2024-01-08,2024–2024,
 "Valeniti, L",,,no_match,none,1,weights,2023-07-06,2023-07-06,,"No team rider with a matching name: maybe a guest, a new rider not in the database yet, or a typo."
-Weinberg,11627,Roi Weinberg,confirmed,surname only,1,weights,2021-05-10,2021-05-10,2022–2022,Checked by Roii 2026-11-21.
+Weinberg,11627,Roi Weinberg,review,surname only,1,weights,2021-05-10,2021-05-10,2022–2022,Check: only the surname was typed.
