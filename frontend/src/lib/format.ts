@@ -40,6 +40,15 @@ export function formatDate(value: string | Date | null | undefined): string {
 /** "1 week", "3 weeks" (numbers formatted as everywhere else). */
 export const plural = (n: number, one: string, many = `${one}s`) => `${formatNumber(n)} ${n === 1 ? one : many}`
 
+const ORDINAL_RULES = new Intl.PluralRules('en-GB', { type: 'ordinal' })
+const ORDINAL_SUFFIX: Record<string, string> = { one: 'st', two: 'nd', few: 'rd', other: 'th' }
+
+/** A place: "1st", "2nd", "3rd", "4th", "11th", "21st", "1,001st". */
+export function formatOrdinal(n: number | null | undefined): string {
+  if (n === null || n === undefined || !Number.isInteger(n)) return '–'
+  return `${formatNumber(n)}${ORDINAL_SUFFIX[ORDINAL_RULES.select(n)] ?? 'th'}`
+}
+
 /** Text typed into the team forms goes into chart tooltips (HTML): never as markup. */
 export function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)

@@ -2,7 +2,7 @@ from datetime import date, datetime
 
 import pytest
 
-from velodrome.api.power_curve import build_season_curve, build_team_band
+from velodrome.api.power_curve import build_season_curve, build_team_band, lab_weights
 from velodrome.data.power import DURATIONS, Weights, clean_curve, make_weights, percentile
 
 
@@ -29,9 +29,31 @@ def test_weights_nearest_measurement_then_profile():
     w = make_weights([(date(2024, 3, 1), 64.0), (date(2024, 3, 1), 66.0), (date(2024, 6, 1), 63.0), (date(2024, 7, 1), 140.0)], 70)
     assert w.at(date(2024, 3, 5)) == (65.0, "measured")  # same-day readings averaged
     assert w.at(date(2024, 5, 20)) == (63.0, "measured")  # nearest, after
-    assert w.at(date(2024, 12, 1)) == (70.0, "profile")  # nothing within 60 days; 140 kg was dropped
+    assert w.at(date(2024, 12, 1)) == (63.0, "measured")  # 183 days away: within a year; 140 kg was dropped
+    assert w.at(date(2025, 6, 2)) == (70.0, "profile")  # nothing within a year
     assert make_weights([], None).at(date(2024, 1, 1)) is None
     assert make_weights([], 30).at(date(2024, 1, 1)) is None  # an impossible profile weight is ignored
+
+
+def test_weights_use_the_nearest_of_weigh_ins_and_team_checks():
+    w = make_weights([(date(2023, 1, 1), 75.0), (date(2023, 6, 1), 74.0)], 77.4, lab=[(date(2023, 5, 4), 76.3), (date(2023, 6, 1), 73.6)])
+    assert w.at(date(2023, 5, 1)) == (76.3, "lab")  # the team check is nearer than either weigh-in
+    assert w.at(date(2023, 1, 10)) == (75.0, "measured")
+    assert w.at(date(2023, 6, 1)) == (73.6, "lab")  # both on one day: the team check is kept
+    assert make_weights([], 77.4, lab=[(date(2023, 5, 4), 120.0)]).at(date(2023, 5, 4)) == (77.4, "profile")  # dropped
+    assert Weights([date(2023, 1, 1)], [70.0], None).at(date(2023, 1, 2)) == (70.0, "measured")  # no sources: weigh-ins
+
+
+def test_lab_weights_link_only_mapped_names_to_the_riders_asked_for():
+    rows = [
+        {"name": "Houle ", "day": date(2023, 5, 17), "kg": 70.0},
+        {"name": "Houle", "day": date(2023, 6, 11), "kg": 70.1},
+        {"name": "Piccoli", "day": date(2022, 12, 9), "kg": 70.6},  # not in the name map
+        {"name": "Zabel", "day": date(2023, 1, 11), "kg": 79.8},  # a rider not asked for
+        {"name": "Houle", "day": None, "kg": 71.0},
+    ]
+    names = {"Houle": 2581, "Zabel": 5428}
+    assert lab_weights(rows, names, {2581}) == {2581: [(date(2023, 5, 17), 70.0), (date(2023, 6, 11), 70.1)]}
 
 
 def test_percentile_matches_linear_interpolation():
@@ -50,7 +72,7 @@ def ride(ride_id, day, rider=7, **best):
 
 
 def test_season_curve_takes_the_best_ride_per_duration_with_its_date_and_weight():
-    weights = make_weights([(date(2024, 4, 1), 65.0)], 70)
+    weights = make_weights([(date(2025, 8, 1), 65.0)], 70)  # 334 days after ride 2, 486 after ride 1
     rows = [
         ride(1, date(2024, 4, 2), best_5=1100, best_1200=360),
         ride(2, date(2024, 9, 1), best_5=1250, best_1200=350),
@@ -59,9 +81,9 @@ def test_season_curve_takes_the_best_ride_per_duration_with_its_date_and_weight(
     curve = build_season_curve(2024, "with_team", rows, weights)
     assert (curve.rides, curve.rides_with_power) == (3, 2)
     five, twenty = curve.points
-    assert (five.seconds, five.watts, five.ride_id, five.weight_source) == (5, 1250, 2, "profile")
-    assert five.wkg == round(1250 / 70, 2)
-    assert (twenty.seconds, twenty.watts, twenty.ride_id, twenty.weight_source, twenty.wkg) == (1200, 360, 1, "measured", round(360 / 65, 2))
+    assert (five.seconds, five.watts, five.ride_id, five.weight_source) == (5, 1250, 2, "measured")
+    assert five.wkg == round(1250 / 65, 2)
+    assert (twenty.seconds, twenty.watts, twenty.ride_id, twenty.weight_source, twenty.wkg) == (1200, 360, 1, "profile", round(360 / 70, 2))
 
 
 def test_team_band_counts_each_rider_once_and_needs_five_riders():

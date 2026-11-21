@@ -155,7 +155,10 @@ def test_compare_agrees_with_the_rider_pages(api):
     mine_20 = next(p for p in first["power"] if p["seconds"] == 1200)
     if best_20 and mine_20["wkg"]:
         assert mine_20["watts"] <= best_20["watts"]  # best by W/kg can be a lower-watt ride at a lower weight
-    assert all(p["rank"] is None or 0 <= p["rank"] <= 100 for r in body["riders"] for p in r["power"])
+    points = [p for r in body["riders"] for p in r["power"]]
+    assert all(p["percentile"] is None or 0 <= p["percentile"] <= 100 for p in points)
+    assert all(p["place"] is None or 1 <= p["place"] <= p["of"] for p in points)
+    assert all((p["place"] is None) == (p["percentile"] is None) for p in points)
     assert api.get("/api/compare", params={"season": 2023, "riders": "1"}).status_code == 404
 
 

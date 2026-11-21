@@ -3,7 +3,7 @@ from datetime import date, datetime
 import pytest
 from fastapi import HTTPException
 
-from velodrome.api.compare import COMPARE_SECONDS, parse_ids, percent_rank, rank_power, team_bests
+from velodrome.api.compare import COMPARE_SECONDS, parse_ids, percent_rank, rank_power, team_bests, team_place
 from velodrome.data.power import DURATIONS, Weights
 
 
@@ -41,12 +41,21 @@ def test_season_best_by_wkg_and_ranks_against_the_team():
     team, ranked = rank_power(best)
     assert [t.seconds for t in team] == list(COMPARE_SECONDS)
     assert team[0].riders == 6
-    assert [p.rank for p in ranked[6]] == [100.0] * 4
-    assert ranked[1][0].rank == 0
+    # The strongest rider is 1st of 6 (#1 = best) and drawn at 100 on the radar; the weakest is 6th of 6.
+    assert [(p.place, p.of, p.percentile) for p in ranked[6]] == [(1, 6, 100.0)] * 4
+    assert (ranked[1][0].place, ranked[1][0].of, ranked[1][0].percentile) == (6, 6, 0)
 
 
-def test_no_rank_when_fewer_than_five_riders_have_a_value():
+def test_team_place_is_one_for_the_best_and_ties_share_the_better_place():
+    values = [6.4, 5.9, 5.9, 5.2]
+    assert team_place(6.4, values) == 1
+    assert team_place(5.9, values) == 2  # two riders share 2nd
+    assert team_place(5.2, values) == 4  # no 3rd: the next rider is 4th
+
+
+def test_no_place_when_fewer_than_five_riders_have_a_value():
     weights = {i: Weights([], [], 70.0) for i in range(1, 4)}
     team, ranked = rank_power(team_bests([ride(i, 300, i) for i in range(1, 4)], weights))
     assert team == []
-    assert ranked[1][0].wkg is not None and ranked[1][0].rank is None
+    p = ranked[1][0]
+    assert p.wkg is not None and (p.place, p.of, p.percentile) == (None, None, None)

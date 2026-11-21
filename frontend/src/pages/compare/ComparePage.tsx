@@ -6,7 +6,7 @@ import { useChartTokens } from '../../charts/theme'
 import { DataState, EmptyState, Panel, Select, Skeleton } from '../../components'
 import { formatNumber } from '../../lib/format'
 import { useApi } from '../../lib/useApi'
-import { DURATION_LABELS, GROUPS, MAX_RIDERS, parseRiderIds, radarOption, radarSummary } from './compare'
+import { DURATION_LABELS, GROUPS, MAX_RIDERS, parseRiderIds, placeShort, placeText, radarOption, radarSummary } from './compare'
 import styles from './ComparePage.module.css'
 
 /** Rider colour i as a CSS variable (same order as the chart's series colours). */
@@ -43,7 +43,7 @@ function PowerTable({ c }: { c: Compare }) {
   return (
     <div className={styles.scroll}>
       <table className={styles.table}>
-        <caption className="visually-hidden">Season-best power in W/kg and rank on the team</caption>
+        <caption className="visually-hidden">Season-best power in W/kg and place on the team</caption>
         <thead>
           <tr>
             <th scope="col">Rider</th>
@@ -64,7 +64,15 @@ function PowerTable({ c }: { c: Compare }) {
               {r.power.map((p) => (
                 <td key={p.seconds} className={styles.num}>
                   {formatNumber(p.wkg, 2)}
-                  {p.rank !== null && <span className={styles.rank}> {formatNumber(p.rank)}</span>}
+                  {p.place !== null && (
+                    <>
+                      <span className={styles.place} aria-hidden="true">
+                        {' '}
+                        {placeShort(p)}
+                      </span>
+                      <span className="visually-hidden">, {placeText(p)}</span>
+                    </>
+                  )}
                 </td>
               ))}
             </tr>
@@ -209,8 +217,8 @@ export function ComparePage() {
             <>
               <Panel
                 title="Power against the team"
-                description={`Season-best W/kg at four durations, ranked against the ${c.team_riders} riders on the team in ${c.season}: 100 is the team's best, 0 its lowest. The dashed line is the team median, the shaded ring its middle half.`}
-                footnote="Rank: the share of the team's riders with a lower season best (ties count half). Ranks need at least five riders with power at that duration. W/kg uses the weight measured nearest the ride (within 60 days), else the profile weight. Small numbers next to W/kg in the table are the ranks."
+                description={`Season-best W/kg at four durations against the ${c.team_riders} riders on the team in ${c.season}. Further out is better: the edge is the team's best, the centre its lowest. The dashed line is the team median, the shaded ring its middle half.`}
+                footnote="Small numbers next to W/kg in the table are places on the team: #2, for example, is the second-best season best among the team riders with power at that duration. #1 is the best; riders with the same W/kg share a place. Places need at least five riders with power at that duration. W/kg uses the weight measured nearest the ride (a weigh-in or a team body-composition check, within a year), else the ProCyclingStats profile weight."
               >
                 <div className={styles.powerColumns}>
                   <Chart option={option} height={380} summary={radarSummary(c)} />

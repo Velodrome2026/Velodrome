@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDate, formatDuration, formatNumber, formatSigned } from './format'
+import { formatDate, formatDuration, formatNumber, formatOrdinal, formatSigned } from './format'
 
 describe('format', () => {
   it('numbers: separators, decimals, real minus, no "−0"', () => {
@@ -22,6 +22,13 @@ describe('format', () => {
     expect(formatDuration(4.42)).toBe('4:25:12')
     expect(formatDuration(0.41)).toBe('0:24:36')
     expect(formatDuration(null)).toBe('–')
+  })
+
+  it('places', () => {
+    expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 101, 111].map(formatOrdinal)).toEqual(
+      ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '23rd', '101st', '111th'],
+    )
+    expect(formatOrdinal(null)).toBe('–')
   })
 
   it('dates', () => {

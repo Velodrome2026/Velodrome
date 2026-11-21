@@ -21,7 +21,14 @@ const ROSTER: RidersResponse = {
 
 const cmpRider = (id: number, name: string, ranks: (number | null)[]): CompareRider => ({
   id, name, role: 'main', age: 25, nation: null, rides: 100, hours: 300, tss: 10000,
-  power: [5, 60, 300, 1200].map((seconds, i) => ({ seconds, watts: 400, wkg: ranks[i] === null ? null : 6, rank: ranks[i], date: null, ride_id: null })),
+  // A percentile p on a 30-rider team gives place 30 − round(p × 29 / 100), so 100 is 1st and 0 is 30th.
+  power: [5, 60, 300, 1200].map((seconds, i) => {
+    const p = ranks[i]
+    return {
+      seconds, watts: 400, wkg: p === null ? null : 6, percentile: p, place: p === null ? null : 30 - Math.round((p * 29) / 100),
+      of: p === null ? null : 30, date: null, ride_id: null,
+    }
+  }),
   peak_fitness: 150, peak_fitness_date: '2023-05-20', resting_hr: null, sleep_hours: 8.25, weight_kg: 70, wellness_days: 10,
   answered_days: 200, freshness: 6, mood: 7.5, coach_rating: 8, race_days: 30, best_rank: 2, ds_score: 4.4, ds_met: 0.8,
   illnesses: 2, injuries: 1, crashes: 0, days_disrupted: 5,
@@ -73,13 +80,20 @@ describe('Compare page', () => {
     expect(screen.getByRole('button', { name: 'Bo Two' })).toHaveAttribute('aria-pressed', 'true')
   })
 
-  it('shows power ranks and the side-by-side table for the riders in the address', async () => {
+  it('shows power places (#1 = best) and the side-by-side table for the riders in the address', async () => {
     renderAt('/compare?season=2023&riders=1,2')
     const side = await screen.findByRole('table', { name: 'Riders side by side in 2023' })
     expect(within(side).getByRole('link', { name: 'Ann One' })).toHaveAttribute('href', '/riders/1?season=2023')
     expect(within(side).getAllByText('80%')).toHaveLength(2) // DS met expectations
     expect(within(side).getAllByText('150 (20 May 2023)')).toHaveLength(2)
-    expect(screen.getByRole('img', { name: /Bo Two: 5 s rank 10, 1 min rank 30, 5 min rank 95, 20 min rank none/ })).toBeInTheDocument()
+    // Bo Two: percentiles 10, 30, 95, none -> 27th, 21st, 2nd of 30, no place.
+    expect(
+      screen.getByRole('img', { name: /Bo Two: 5 s 27th of 30 on the team, 1 min 21st of 30 on the team, 5 min 2nd of 30 on the team, 20 min no place/ }),
+    ).toBeInTheDocument()
+    const power = screen.getByRole('table', { name: 'Season-best power in W/kg and place on the team' })
+    const bo = within(power).getByRole('row', { name: /Bo Two/ })
+    expect(within(bo).getByText('#2')).toBeInTheDocument()
+    expect(within(bo).getByText(', 2nd of 30 on the team')).toBeInTheDocument() // for screen readers
     await userEvent.click(screen.getByRole('button', { name: 'Clear riders' }))
     expect(screen.getByTestId('where')).toHaveTextContent('/compare?season=2023')
   })

@@ -212,7 +212,8 @@ export type CurvePoint = {
   watts: number
   wkg: number | null
   weight_kg: number | null
-  weight_source: 'measured' | 'profile' | null
+  /** measured: a TrainingPeaks weigh-in; lab: a body-composition check by team staff; profile: ProCyclingStats. */
+  weight_source: 'measured' | 'lab' | 'profile' | null
   ride_id: number
   date: string
 }
@@ -478,8 +479,12 @@ export type ComparePower = {
   seconds: number
   watts: number | null
   wkg: number | null
-  /** Share of the season's team riders with a lower best, 0–100. */
-  rank: number | null
+  /** Place on the team at this duration: 1 = the best season best; ties share the better place. */
+  place: number | null
+  /** Team riders with a season best at this duration (the "29" in "2nd of 29"). */
+  of: number | null
+  /** 0–100, only to draw the radar: share of the team's riders with a lower best; 100 = the best. */
+  percentile: number | null
   date: string | null
   ride_id: number | null
 }

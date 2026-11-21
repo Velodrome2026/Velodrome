@@ -15,6 +15,7 @@ from sqlalchemy import Connection, text
 from velodrome.api.deps import get_connection
 from velodrome.api.rider import Relation, relation_for
 from velodrome.data.identity import canonical, team_roster_sql
+from velodrome.data.names import name_map
 from velodrome.data.power import DURATIONS, Weights, WeightSource, clean_curve, make_weights, percentile
 from velodrome.data.rules import BEST_POWER_COLUMNS, clean_rides_cte
 from velodrome.teams import ALL_TEAM_IDS, sql_id_list
@@ -94,6 +95,9 @@ WEIGHTS_SQL = text(
 
 PROFILE_SQL = text("SELECT cyclist_id, pcs_weight FROM dbo.cyclists WHERE cyclist_id IN ({ids})")
 
+# Team body-composition checks; riders are typed names, linked only through name_map().
+LAB_SQL = text("SELECT name, date_of_test AS day, body_mass AS kg FROM dbo.gs_rider_weights WHERE body_mass > 0")
+
 SPELLS_SQL = text(f"SELECT DISTINCT season FROM ({team_roster_sql()}) AS ct WHERE ct.cyclist_id = :id")
 
 
@@ -105,7 +109,23 @@ def _weights_for(conn: Connection, rider_ids: list[int]) -> dict[int, Weights]:
     for row in conn.execute(text(WEIGHTS_SQL.text.format(ids=ids))).mappings():
         measured[int(row["cyclist_id"])].append((row["day"], float(row["kg"])))
     profiles = {int(r["cyclist_id"]): r["pcs_weight"] for r in conn.execute(text(PROFILE_SQL.text.format(ids=ids))).mappings()}
-    return {i: make_weights(measured[i], profiles.get(i)) for i in rider_ids}
+    lab = lab_weights(conn.execute(LAB_SQL).mappings(), name_map(), set(rider_ids))
+    return {i: make_weights(measured[i], profiles.get(i), lab.get(i, [])) for i in rider_ids}
+
+
+def lab_weights(
+    rows: Iterable[Mapping[str, Any]], names: Mapping[str, int], rider_ids: set[int]
+) -> dict[int, list[tuple[date, float]]]:
+    """Team body-composition checks per rider, for names confirmed in rider_names.csv."""
+    out: dict[int, list[tuple[date, float]]] = {}
+    for row in rows:
+        rider_id = names.get(str(row["name"] or "").strip())
+        if rider_id is None or row["day"] is None:
+            continue
+        rider_id = canonical(rider_id)
+        if rider_id in rider_ids:
+            out.setdefault(rider_id, []).append((row["day"], float(row["kg"])))
+    return out
 
 
 def _ride_curve(row: Mapping[str, Any]) -> dict[int, float]:
