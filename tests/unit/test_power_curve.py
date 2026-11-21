@@ -2,7 +2,7 @@ from datetime import date, datetime
 
 import pytest
 
-from velodrome.api.power_curve import build_season_curve, build_team_band, lab_weights
+from velodrome.api.power_curve import build_season_curve, build_team_band
 from velodrome.data.power import DURATIONS, Weights, clean_curve, make_weights, percentile
 
 
@@ -29,8 +29,8 @@ def test_weights_nearest_measurement_then_profile():
     w = make_weights([(date(2024, 3, 1), 64.0), (date(2024, 3, 1), 66.0), (date(2024, 6, 1), 63.0), (date(2024, 7, 1), 140.0)], 70)
     assert w.at(date(2024, 3, 5)) == (65.0, "measured")  # same-day readings averaged
     assert w.at(date(2024, 5, 20)) == (63.0, "measured")  # nearest, after
-    assert w.at(date(2024, 12, 1)) == (63.0, "measured")  # 183 days after the last reading; 140 kg was dropped
-    assert w.at(date(2025, 6, 2)) == (70.0, "profile")  # the last reading is 366 days before
+    assert w.at(date(2024, 11, 20)) == (63.0, "measured")  # 172 days after the last reading; 140 kg was dropped
+    assert w.at(date(2024, 12, 1)) == (70.0, "profile")  # the last reading is 183 days before: too old
     assert make_weights([], None).at(date(2024, 1, 1)) is None
     assert make_weights([], 30).at(date(2024, 1, 1)) is None  # an impossible profile weight is ignored
 
@@ -40,30 +40,11 @@ def test_weights_never_come_from_more_than_60_days_after_the_ride():
     assert w.at(date(2023, 4, 2)) == (74.0, "measured")  # 60 days before the reading: near enough
     assert w.at(date(2023, 4, 1)) == (77.0, "profile")  # 61 days before it, and nothing earlier
     # Between two readings far apart: the earlier one, even though the later one is nearer ...
-    assert w.at(date(2023, 12, 1)) == (74.0, "measured")  # 183 days after the first, 91 before the second
-    # ... until the later one is within 60 days.
+    assert w.at(date(2023, 11, 20)) == (74.0, "measured")  # 172 days after the first, 102 before the second
+    # ... unless the earlier one is more than 180 days old ...
+    assert w.at(date(2023, 12, 20)) == (77.0, "profile")  # 202 days after the first, 72 before the second
+    # ... or the later one is within 60 days.
     assert w.at(date(2024, 1, 1)) == (71.0, "measured")  # exactly 60 days before the second
-
-
-def test_weights_use_the_nearest_of_weigh_ins_and_team_checks():
-    w = make_weights([(date(2023, 1, 1), 75.0), (date(2023, 6, 1), 74.0)], 77.4, lab=[(date(2023, 5, 4), 76.3), (date(2023, 6, 1), 73.6)])
-    assert w.at(date(2023, 5, 1)) == (76.3, "lab")  # the team check is nearer than either weigh-in
-    assert w.at(date(2023, 1, 10)) == (75.0, "measured")
-    assert w.at(date(2023, 6, 1)) == (73.6, "lab")  # both on one day: the team check is kept
-    assert make_weights([], 77.4, lab=[(date(2023, 5, 4), 120.0)]).at(date(2023, 5, 4)) == (77.4, "profile")  # dropped
-    assert Weights([date(2023, 1, 1)], [70.0], None).at(date(2023, 1, 2)) == (70.0, "measured")  # no sources: weigh-ins
-
-
-def test_lab_weights_link_only_mapped_names_to_the_riders_asked_for():
-    rows = [
-        {"name": "Houle ", "day": date(2023, 5, 17), "kg": 70.0},
-        {"name": "Houle", "day": date(2023, 6, 11), "kg": 70.1},
-        {"name": "Piccoli", "day": date(2022, 12, 9), "kg": 70.6},  # not in the name map
-        {"name": "Zabel", "day": date(2023, 1, 11), "kg": 79.8},  # a rider not asked for
-        {"name": "Houle", "day": None, "kg": 71.0},
-    ]
-    names = {"Houle": 2581, "Zabel": 5428}
-    assert lab_weights(rows, names, {2581}) == {2581: [(date(2023, 5, 17), 70.0), (date(2023, 6, 11), 70.1)]}
 
 
 def test_percentile_matches_linear_interpolation():

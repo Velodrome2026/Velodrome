@@ -99,7 +99,11 @@ def parse_ids(value: str) -> list[int]:
 
 
 def team_bests(rows: list[Any], weights: dict[int, Weights]) -> dict[int, dict[int, PowerPoint]]:
-    """Each rider's season best per compared duration (by W/kg; watts kept from the same ride)."""
+    """Each rider's season best per compared duration (by W/kg; watts kept from the same ride).
+
+    W/kg is kept unrounded here, so bests and places compare exact values; rank_power rounds it for
+    the response.
+    """
     best: dict[int, dict[int, PowerPoint]] = {}
     for row in rows:
         rider = int(row["cyclist_id"])
@@ -114,9 +118,10 @@ def team_bests(rows: list[Any], weights: dict[int, Weights]) -> dict[int, dict[i
             if watts is None:
                 continue
             wkg = watts / weight[0]
+            # Compared unrounded: a rounded stored best (5.894 -> 5.89) would lose to a lower ride (5.892).
             if seconds not in mine or wkg > (mine[seconds].wkg or 0):
                 mine[seconds] = PowerPoint(
-                    seconds=seconds, watts=round(watts), wkg=round(wkg, 2), place=None, of=None, percentile=None,
+                    seconds=seconds, watts=round(watts), wkg=wkg, place=None, of=None, percentile=None,
                     date=day, ride_id=int(row["workout_id"]),
                 )  # fmt: skip
     return best
@@ -154,15 +159,18 @@ def rank_power(best: dict[int, dict[int, PowerPoint]]) -> tuple[list[TeamPower],
             )
         for rider, b in best.items():
             point = b.get(seconds)
-            if point is not None and point.wkg is not None and len(values) >= MIN_RIDERS_FOR_BAND:
-                point = point.model_copy(
-                    update={
-                        "place": team_place(point.wkg, values),
-                        "of": len(values),
-                        "percentile": percent_rank(point.wkg, values),
-                    }
-                )
-            ranked.setdefault(rider, []).append(point or empty_point(seconds))
+            if point is None or point.wkg is None:
+                ranked.setdefault(rider, []).append(point or empty_point(seconds))
+                continue
+            # Placed on the exact values; only the W/kg shown is rounded.
+            update: dict[str, Any] = {"wkg": round(point.wkg, 2)}
+            if len(values) >= MIN_RIDERS_FOR_BAND:
+                update |= {
+                    "place": team_place(point.wkg, values),
+                    "of": len(values),
+                    "percentile": percent_rank(point.wkg, values),
+                }
+            ranked.setdefault(rider, []).append(point.model_copy(update=update))
     return team, ranked
 
 

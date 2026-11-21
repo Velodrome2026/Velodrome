@@ -221,8 +221,8 @@ export function ComparePage() {
             <>
               <Panel
                 title="Power against the team"
-                description={`Season-best W/kg at four durations against the ${c.team_riders} riders on the team in ${c.season}. Further out is better: the edge is the team's best, the centre its lowest. A rider with no place at a duration is also drawn at the centre: the table shows which. The dashed line is the team median, the shaded ring its middle half.`}
-                footnote="Small numbers next to W/kg in the table are places on the team: #2, for example, is the second-best season best among the team riders with power at that duration. #1 is the best; riders with the same W/kg share a place. Places need at least five riders with power at that duration. W/kg uses the weigh-in or team body-composition check nearest the ride (within 60 days), else the latest one in the year before the ride, else the ProCyclingStats profile weight."
+                description={`Season-best W/kg at four durations against the team riders with power in ${c.season} (the tooltip says how many at each duration). Further out is better: the edge is the team's best, the centre its lowest. A rider with no place at a duration is also drawn at the centre: the table shows which. The dashed line is the team median, the shaded ring its middle half.`}
+                footnote="Small numbers next to W/kg in the table are places on the team: #2, for example, is the second-best season best among the team riders with power at that duration. #1 is the best; riders with the same W/kg share a place. Places need at least five riders with power at that duration. W/kg uses the TrainingPeaks weigh-in nearest the ride (within 60 days), else the latest one in the 180 days before the ride, else the ProCyclingStats profile weight."
               >
                 <div className={styles.powerColumns}>
                   <Chart option={option} height={380} summary={radarSummary(c)} />

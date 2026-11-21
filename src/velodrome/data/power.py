@@ -6,17 +6,17 @@ Found in the data (2026-11-10):
 - 7% of rides hold a value that beats the next shorter duration by more than 2%, which a mean-max
   curve can't do; mostly at near-identical durations (5 vs 6 min, 10 vs 12 min, 60 vs 90 min).
   Such a value is dropped.
-- Weight comes from three places:
-  - weigh-ins from TrainingPeaks (metrics.weight_in_kilograms): from 2021, for most riders;
-  - body-composition checks by team staff at camps and races (gs_rider_weights.body_mass, Oct
-    2019 – Jul 2023, riders typed by surname and linked through rider_names.csv);
-  - the ProCyclingStats profile weight (cyclists.pcs_weight): one number per rider, scraped once
-    (~2022) and often a few kg off (Zabel 75 kg against 80–83 kg in team checks). Every team
-    rider since 2019 has one.
-  With weigh-ins only and a 60-day window, 37% of 2023 power rides fell back to the profile
-  weight. Now a weigh-in or team check is used first: the nearest within 60 days either side, else
-  the latest one in the year before the ride (never one from further in the future: a rider's
-  weight moves several kg over a season, and the ride can't know what came later).
+- Weight: TrainingPeaks weigh-ins (metrics.weight_in_kilograms) from 2021, else the
+  ProCyclingStats profile weight (cyclists.pcs_weight), one number per rider, scraped once (~2022)
+  and often a few kg off. Every team rider since 2019 has a profile weight.
+- Riders log weight in bursts: a median of 6–7 weigh-in days per season (2023, 2024), mostly on
+  consecutive days, and about 5 of 30 riders never. Share of 2023 / 2024 power rides with a weigh-in:
+  ±60 days 63% / 67%; ±60 days or in the 180 days before 77% / 79%; the same with 365 days 84% / 83%.
+  So: the nearest weigh-in within 60 days either side, else the latest one in the 180 days before
+  the ride. Never one from more than 60 days after (a rider's weight moves several kg over a season),
+  and no single old reading sets a whole season.
+- The team's body-composition sheet (gs_rider_weights) is not used: riders are typed by surname
+  only, and some test dates are filled down, so a test can't be tied to a rider reliably.
 """
 
 from __future__ import annotations
@@ -39,13 +39,11 @@ MAX_BEST_W: dict[int, float] = {
 MAX_RISE = 1.02  # a longer duration may not beat the next shorter one by more than 2%
 
 WEIGHT_RANGE = (45.0, 100.0)
-WEIGHT_NEAR_DAYS = 60  # a weigh-in or team check this close, before or after the ride: the nearest one
-WEIGHT_BEFORE_DAYS = 365  # else the latest one up to this long before the ride; else the profile weight
+WEIGHT_NEAR_DAYS = 60  # a weigh-in this close, before or after the ride: the nearest one
+WEIGHT_BEFORE_DAYS = 180  # else the latest one up to this long before the ride; else the profile weight
 
-# "measured": a TrainingPeaks weigh-in; "lab": a body-composition check by team staff;
-# "profile": the ProCyclingStats weight.
-WeightSource = Literal["measured", "lab", "profile"]
-MeasuredSource = Literal["measured", "lab"]
+# "measured": a TrainingPeaks weigh-in; "profile": the ProCyclingStats weight.
+WeightSource = Literal["measured", "profile"]
 
 
 def clean_curve(values: Mapping[int, float | None]) -> dict[int, float]:
@@ -69,17 +67,15 @@ def clean_curve(values: Mapping[int, float | None]) -> dict[int, float]:
 
 @dataclass(frozen=True)
 class Weights:
-    """A rider's measured weights by date (weigh-ins and team checks, one per day), and their
-    profile weight."""
+    """A rider's weigh-ins by date (one per day), and their profile weight."""
 
     dates: Sequence[date]  # sorted, no repeats
     kilos: Sequence[float]
     profile: float | None
-    sources: Sequence[MeasuredSource] = ()  # one per date; empty means every reading is a weigh-in
 
     def at(self, day: date) -> tuple[float, WeightSource] | None:
-        """The measured weight for a ride on `day`: the nearest within 60 days before or after, else
-        the latest in the 365 days before; else the profile weight; else None."""
+        """The weight for a ride on `day`: the nearest weigh-in within 60 days before or after, else
+        the latest in the 180 days before; else the profile weight; else None."""
         if self.dates:
             i = bisect_left(self.dates, day)  # dates[i - 1] < day <= dates[i]
             best: tuple[int, int] | None = None  # (gap in days, index)
@@ -91,39 +87,22 @@ class Weights:
             if best is None and i > 0 and (day - self.dates[i - 1]).days <= WEIGHT_BEFORE_DAYS:
                 best = (0, i - 1)  # the latest reading before the ride
             if best is not None:
-                j = best[1]
-                return self.kilos[j], self.sources[j] if self.sources else "measured"
+                return self.kilos[best[1]], "measured"
         if self.profile is not None:
             return self.profile, "profile"
         return None
 
 
-def _daily(readings: Sequence[tuple[date, float]]) -> dict[date, float]:
-    """Believable readings (WEIGHT_RANGE), several on one day averaged."""
+def make_weights(measured: Sequence[tuple[date, float]], profile: float | None) -> Weights:
     low, high = WEIGHT_RANGE
+    clean = sorted((d, float(kg)) for d, kg in measured if kg is not None and low <= kg <= high)
+    # Several readings on one day: keep their average.
     by_day: dict[date, list[float]] = {}
-    for d, kg in readings:
-        if kg is not None and low <= float(kg) <= high:
-            by_day.setdefault(d, []).append(float(kg))
-    return {d: sum(v) / len(v) for d, v in by_day.items()}
-
-
-def make_weights(
-    measured: Sequence[tuple[date, float]], profile: float | None, lab: Sequence[tuple[date, float]] = ()
-) -> Weights:
-    """`measured`: weigh-ins; `lab`: team body-composition checks. On a day with both, the team check
-    is kept (weighed by staff)."""
-    readings: dict[date, tuple[float, MeasuredSource]] = {d: (kg, "measured") for d, kg in _daily(measured).items()}
-    readings |= {d: (kg, "lab") for d, kg in _daily(lab).items()}
-    days = sorted(readings)
-    low, high = WEIGHT_RANGE
+    for d, kg in clean:
+        by_day.setdefault(d, []).append(kg)
+    days = sorted(by_day)
     good_profile = float(profile) if profile is not None and low <= profile <= high else None
-    return Weights(
-        dates=days,
-        kilos=[readings[d][0] for d in days],
-        profile=good_profile,
-        sources=[readings[d][1] for d in days],
-    )
+    return Weights(dates=days, kilos=[sum(by_day[d]) / len(by_day[d]) for d in days], profile=good_profile)
 
 
 def percentile(values: Sequence[float], q: float) -> float:

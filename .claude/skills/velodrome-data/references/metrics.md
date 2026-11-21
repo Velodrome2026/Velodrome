@@ -48,15 +48,15 @@ A season is the calendar year.
   (at least 5 riders).
 
 ### W/kg
-- Power ÷ a measured weight (`Weights.at`, `make_weights` in `data/power.py`; 45–100 kg; same-day
-  readings averaged): the one nearest the ride within 60 days before or after, else the latest one
-  in the 365 days before the ride. Never one from more than 60 days after the ride. Measured means
-  either source:
-  - `measured`: a TrainingPeaks weigh-in (`metrics.weight_in_kilograms`, from 2021);
-  - `lab`: a team body-composition check (`gs_rider_weights.body_mass`, Oct 2019 – Jul 2023), linked
-    through `name_map()`; on a day with both, the team check wins.
+- Power ÷ a TrainingPeaks weigh-in (`measured`; `metrics.weight_in_kilograms`, from 2021, 45–100 kg,
+  same-day readings averaged; `Weights.at`, `make_weights` in `data/power.py`): the one nearest the
+  ride within 60 days before or after, else the latest one in the 180 days before the ride. Never one
+  from more than 60 days after the ride. Riders log weight in bursts (a median of 6–7 days a season),
+  so this covers about 77–79% of 2023–2024 power rides.
 - Else `profile`: `cyclists.pcs_weight` (ProCyclingStats, scraped once, often a few kg off). Every team
   rider since 2019 has one. Say which source was used.
+- Not used: the body-composition sheet (`gs_rider_weights`). Surname-only names and filled-down test
+  dates mean a test can't be tied to a rider reliably.
 
 ## Team place (Compare page, `src/velodrome/api/compare.py`)
 

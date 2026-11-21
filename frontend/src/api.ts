@@ -212,8 +212,8 @@ export type CurvePoint = {
   watts: number
   wkg: number | null
   weight_kg: number | null
-  /** measured: a TrainingPeaks weigh-in; lab: a body-composition check by team staff; profile: ProCyclingStats. */
-  weight_source: 'measured' | 'lab' | 'profile' | null
+  /** measured: a TrainingPeaks weigh-in; profile: the ProCyclingStats weight. */
+  weight_source: 'measured' | 'profile' | null
   ride_id: number
   date: string
 }
