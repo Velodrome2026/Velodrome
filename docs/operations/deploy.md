@@ -147,6 +147,14 @@ Not done yet. What the login (`/api/auth/login`, issue #23) needs, in this order
    longer sign in there. That is also true if the public address goes back to the old site later. Until the
    permission is given, people sign in normally, their old hash stays, and the log shows
    `Could not store a new password hash for user <id>`.
+4. **Write permission for saved items** (issue #24), any time after step 1; the old site doesn't use these tables:
+   ```sql
+   GRANT INSERT, UPDATE, DELETE ON dbo.user_views TO velodrome_app;
+   GRANT INSERT, UPDATE, DELETE ON dbo.user_charts TO velodrome_app;
+   GRANT INSERT, DELETE ON dbo.user_pinned_cyclists TO velodrome_app;
+   ```
+   Without it, saving a pin, view or graph answers 503 "Database unavailable", and reading them still works. Staging
+   and prod use the same database, so what a user saves on staging also shows on prod.
 
 Failed sign-ins are counted in memory: 5 per email and address, 30 per address, in 15 minutes. Restarting the service
 clears the counts.
@@ -189,7 +197,7 @@ Done once by an administrator, step by step, in this order.
    32-character password generated on the VM (never shown). It never expires, is `db_datareader` on
    `NewVelodromeDatabase` only, and isn't sysadmin. `C:\VelodromeApp\.env.staging` and `.env.prod` hold it
    (readable by Administrators, SYSTEM and LOCAL SERVICE only). Staging and prod use the same login
-   because version 1 only reads (the new login also needs one write, see
+   because version 1 only reads (sign-in and saved items need a few writes, see
    [Sign-in on the VM](#sign-in-on-the-vm)). To change the password: `ALTER LOGIN velodrome_app WITH PASSWORD = ...`,
    then update both files and restart both services.
 4. **The two services** (done 2026-11-14): WinSW 2.12.0, 64-bit build (`WinSW-x64.exe`). It isn't signed, so its

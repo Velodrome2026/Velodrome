@@ -24,6 +24,10 @@ class Account:
     def is_active(self) -> bool:
         return self.status == "active"
 
+    @property
+    def is_staff(self) -> bool:
+        return self.role in ("admin", "coach")
+
 
 _ACCOUNT_COLUMNS = "u.id, u.email, u.username AS name, u.role, u.status"
 

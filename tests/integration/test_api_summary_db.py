@@ -9,11 +9,7 @@ from pathlib import Path
 from statistics import fmean
 
 import pytest
-from fastapi.testclient import TestClient
 from sqlalchemy import text
-
-from velodrome.api.app import create_app
-from velodrome.api.deps import get_connection
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 import expected_totals as key  # noqa: E402
@@ -22,10 +18,8 @@ pytestmark = pytest.mark.integration
 
 
 @pytest.fixture
-def client(rollback_conn):
-    app = create_app(web_dist_dir="")
-    app.dependency_overrides[get_connection] = lambda: rollback_conn
-    return TestClient(app)
+def client(coach_client):
+    return coach_client
 
 
 def _ask(client, start, end, granularity, *series):

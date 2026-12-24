@@ -1,8 +1,11 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from velodrome.accounts.users import Account
 from velodrome.api.app import create_app
-from velodrome.api.deps import get_connection
+from velodrome.api.deps import get_connection, get_current_user
+
+COACH = Account(id=7, email="coach@velodrome.test", name="Test Coach", role="coach", status="active")
 
 
 class FakeResult:
@@ -26,5 +29,17 @@ def make_client():
         app = create_app(web_dist_dir)
         app.dependency_overrides[get_connection] = connection
         return TestClient(app)
+
+    return make
+
+
+@pytest.fixture
+def make_coach_client(make_client):
+    """Like `make_client`, already signed in as a coach."""
+
+    def make(connection=FakeConnection) -> TestClient:
+        client = make_client(connection)
+        client.app.dependency_overrides[get_current_user] = lambda: COACH
+        return client
 
     return make

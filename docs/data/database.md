@@ -84,7 +84,10 @@ Since migration `0005_accounts_saved_items` (2026-12-24, issue #22).
 - **Carried over by the migration:** the role typo `gues` became `guest`, and the pins (rider ids that exist
   in `cyclists`). Not carried over: the old charts and views, whose JSON follows the old frontend's format.
   They stay in `charts` and `views` until the new app decides whether to convert them.
-- `definition` must be valid JSON (checked); its shape belongs to the new app.
+- `definition` must be valid JSON (checked). Its shape is `ViewInput` without the name, and `GraphInput.definition`, in
+  `src/velodrome/api/saved_items.py`. A stored item that no longer fits makes its user's whole list fail, so removing
+  or renaming a field, chart or metric needs a migration of the stored rows. Adding an optional field doesn't.
+- The API reads and changes these rows only for the signed-in user (`velodrome.accounts.saved_items`).
 - Downgrading `0005` drops the `user_*` tables, so items saved in the new app are lost.
 
 ## How the tables connect

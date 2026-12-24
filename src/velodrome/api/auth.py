@@ -18,7 +18,7 @@ from velodrome.accounts.passwords import hash_password, needs_rehash, verify_pas
 from velodrome.accounts.tokens import TOKEN_SECONDS, create_token
 from velodrome.accounts.users import Account, Role, find_login, normalize_email, replace_password_hash
 from velodrome.api.contract import ErrorBody, sample_data
-from velodrome.api.deps import AuthSettings, ReadConnection, Transaction, get_current_user
+from velodrome.api.deps import AuthSettings, CurrentUser, ReadConnection, Transaction
 from velodrome.db.check import one_line
 
 log = logging.getLogger(__name__)
@@ -114,7 +114,7 @@ def login(
 
 
 @router.get("/me", response_model=User, summary="The signed-in user")
-def me(account: Annotated[Account, Depends(get_current_user)]) -> User:
+def me(account: CurrentUser) -> User:
     return build_user(account)
 
 
