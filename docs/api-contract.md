@@ -24,7 +24,7 @@ exact fields are in the code and on the docs page: run `python -m velodrome.api`
 | `GET /api/pins`, `PUT` and `DELETE /api/pins/{rider_id}` | Pinned riders | `saved_items.py` | #33 |
 | `GET`, `POST /api/views`, `PUT` and `DELETE /api/views/{view_id}` | Saved views | `saved_items.py` | #43 |
 | `GET`, `POST /api/graphs`, `PUT` and `DELETE /api/graphs/{graph_id}` | The user's own graphs | `saved_items.py` | #44 |
-| `GET /api/maps/locations`, `GET /api/maps/routes` | Last positions, routes of a day | `maps.py` | #47 |
+| `GET /api/maps/locations`, `GET /api/maps/routes` | Last positions, routes of a day | `maps.py` | done |
 
 ## Rules for every endpoint
 
