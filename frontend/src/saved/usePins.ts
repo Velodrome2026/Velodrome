@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { getPins, savePin } from '../api'
-import { load } from '../lib/load'
 import type { SavedList } from './savedItems'
+import { useSavedList } from './useSavedList'
 
 type SaveError = { riderId: number; wasPinned: boolean; message: string }
 
@@ -15,20 +15,9 @@ export type Pins = SavedList<number> & {
 
 /** The signed-in user's pins. A change shows at once, and is undone when the server doesn't save it. */
 export function usePins(): Pins {
-  const [list, setList] = useState<SavedList<number>>({ items: null, error: null })
+  const { list, setList, retryLoad } = useSavedList(getPins)
   const [saveErrors, setSaveErrors] = useState<readonly SaveError[]>([])
-  const [attempt, setAttempt] = useState(0)
   const saving = useRef(new Set<number>())
-
-  useEffect(
-    () =>
-      load(
-        getPins,
-        (items) => setList({ items, error: null }),
-        (error) => setList({ items: null, error }),
-      ),
-    [attempt],
-  )
 
   function setPin(riderId: number, isPinned: boolean) {
     // From the current list, so that undoing one change keeps the others.
@@ -51,11 +40,6 @@ export function usePins(): Pins {
         setSaveErrors((errors) => [...errors, { riderId, wasPinned, message: error.message }])
       })
       .finally(() => saving.current.delete(riderId))
-  }
-
-  function retryLoad() {
-    setList({ items: null, error: null })
-    setAttempt((n) => n + 1)
   }
 
   return { ...list, saveErrors, togglePin, retryLoad }

@@ -8,6 +8,7 @@ export type SummaryResult = Schemas['SummaryResult']
 export type Granularity = Schemas['SummaryRequest']['granularity']
 export type User = Schemas['User']
 export type View = Schemas['View']
+export type ViewInput = Schemas['ViewInput']
 export type Graph = Schemas['Graph']
 
 /** Both days are included, as YYYY-MM-DD. */
@@ -59,19 +60,18 @@ async function requestJson<T>(path: string, init: RequestInit): Promise<T> {
   return (await send(path, init)).json()
 }
 
-const getJson = <T>(path: string, signal: AbortSignal) => requestJson<T>(path, { signal })
+const getJson = <T>(path: string, signal?: AbortSignal) => requestJson<T>(path, { signal })
+
+const sendJson = <T>(method: 'POST' | 'PUT', path: string, body: object) =>
+  requestJson<T>(path, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 
 export const postLogin = (email: string, password: string) =>
-  requestJson<Schemas['LoginResult']>('/api/auth/login', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password }),
-  })
+  sendJson<Schemas['LoginResult']>('POST', '/api/auth/login', { email, password })
 
 export const getMe = (signal: AbortSignal) => getJson<User>('/api/auth/me', signal)
 
 export const getPins = (signal: AbortSignal) => getJson<number[]>('/api/pins', signal)
-export const getViews = (signal: AbortSignal) => getJson<View[]>('/api/views', signal)
+export const getViews = (signal?: AbortSignal) => getJson<View[]>('/api/views', signal)
 export const getGraphs = (signal: AbortSignal) => getJson<Graph[]>('/api/graphs', signal)
 
 export const getTeams = (signal: AbortSignal) => getJson<Team[]>('/api/teams', signal)
@@ -84,4 +84,11 @@ export function getRiders(team: TeamKey, season: number, dates: DateRange, signa
 /** Pins or unpins one rider. Doing it twice changes nothing. */
 export async function savePin(riderId: number, isPinned: boolean): Promise<void> {
   await send(`/api/pins/${riderId}`, { method: isPinned ? 'PUT' : 'DELETE' })
+}
+
+export const createView = (view: ViewInput) => sendJson<View>('POST', '/api/views', view)
+export const updateView = (viewId: number, view: ViewInput) => sendJson<View>('PUT', `/api/views/${viewId}`, view)
+
+export async function deleteView(viewId: number): Promise<void> {
+  await send(`/api/views/${viewId}`, { method: 'DELETE' })
 }

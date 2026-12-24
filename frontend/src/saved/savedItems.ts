@@ -1,14 +1,14 @@
 import { createContext, useContext } from 'react'
-import type { Graph, View } from '../api'
+import type { Graph } from '../api'
 import type { Pins } from './usePins'
+import type { Views } from './useViews'
 
 /** `items` is null while loading, and when `error` says why there are none. */
 export type SavedList<T> = { items: T[] | null; error: string | null }
 
 export type SavedItems = {
   pins: Pins
-  /** Oldest first. */
-  views: SavedList<View>
+  views: Views
   /** Oldest first. */
   graphs: SavedList<Graph>
 }

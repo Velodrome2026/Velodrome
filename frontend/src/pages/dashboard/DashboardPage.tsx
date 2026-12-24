@@ -8,14 +8,17 @@ import { ChartArea } from './ChartArea'
 import { chartName, DEFAULT_CHARTS, isChartList, isColumns, toggleChart, type Columns } from './charts'
 import { ConfigurationPanel } from './ConfigurationPanel'
 import styles from './DashboardPage.module.css'
+import { ViewTabs } from './ViewTabs'
 
 const DEFAULT_COLUMNS: Columns = 2
+const isViewId = (value: unknown): value is number | null => value === null || Number.isInteger(value)
 
 /** Charts for the selected riders, with the configuration panel above them. */
 export function DashboardPage() {
   const { selected } = useRiders()
   const [configuring, setConfiguring] = useState(false)
   const [shown, setShown] = useStored('velodrome.charts', DEFAULT_CHARTS, isChartList)
+  const [openViewId, setOpenViewId] = useStored<number | null>('velodrome.view', null, isViewId)
   const [columns, setColumns] = useStored('velodrome.columns', DEFAULT_COLUMNS, isColumns)
   return (
     <div className={styles.page}>
@@ -33,14 +36,15 @@ export function DashboardPage() {
         </Button>
       </div>
 
-      {configuring && (
-        <ConfigurationPanel
-          shown={shown}
-          onToggleChart={(id) => setShown(toggleChart(shown, id))}
-          columns={columns}
-          onColumnsChange={setColumns}
-        />
-      )}
+      {/* Stays when closed, so a save that fails meanwhile still shows its error. */}
+      <ConfigurationPanel
+        isOpen={configuring}
+        shown={shown}
+        onToggleChart={(id) => setShown(toggleChart(shown, id))}
+        columns={columns}
+        onColumnsChange={setColumns}
+        viewTabs={<ViewTabs shown={shown} onShow={setShown} openId={openViewId} onOpenIdChange={setOpenViewId} />}
+      />
 
       <ChartArea riderCount={selected.length} chartCount={shown.length}>
         <div className={styles.charts} data-columns={columns}>
