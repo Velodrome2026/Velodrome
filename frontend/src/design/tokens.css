@@ -1,0 +1,75 @@
+/*
+ * Design tokens: every colour, size and timing the app uses. Components use these variables,
+ * never raw values. Documented in docs/design/design-system.md.
+ *
+ * The look follows the Dashboard mockup in the spec (p. 19): NSN's near-black ink on white and
+ * light grey, with orange as the accent. Light theme only.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* --- Colour: surfaces and text --- */
+  --color-bg: #f2f3f5; /* page background */
+  --color-surface: #ffffff; /* header, panels, cards */
+  --color-surface-sunken: #eceef2; /* the menu's background, hovered items */
+  --color-border: #e3e7ec;
+  --color-border-strong: #c3c8d1; /* outlines of buttons and inputs */
+  --color-text: #1f2a37;
+  --color-text-muted: #4b5361; /* labels, secondary text */
+  --color-text-subtle: #626b79; /* hints */
+
+  /* --- Colour: ink (main button, selected items, avatar) --- */
+  --color-ink: #15171c;
+  --color-ink-hover: #343841;
+  --color-on-ink: #ffffff;
+  --color-focus: #15171c;
+
+  /* Lines and fills only: on white its contrast is about 2.7:1, too low for text. */
+  --color-accent: #de8a4e;
+
+  /* --- Colour: status (use only for meaning, never decoration) --- */
+  --color-danger: #b42318;
+
+  /* --- Typography --- */
+  --font-sans: 'Inter Variable', Inter, system-ui, 'Segoe UI', sans-serif;
+  --text-xs: 0.75rem; /* 12px */
+  --text-sm: 0.8125rem; /* 13px: labels, menu items */
+  --text-md: 0.875rem; /* 14px: body */
+  --text-lg: 1rem; /* 16px: titles inside a page */
+  --text-xl: 1.3125rem; /* 21px: page titles, the app's name */
+  --leading-tight: 1.15;
+  --leading-normal: 1.5;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  /* --- Spacing (4px grid) --- */
+  --space-1: 4px;
+  --space-1-5: 6px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-10: 40px;
+
+  /* --- Shape --- */
+  --radius-xs: 3px; /* focus ring */
+  --radius-sm: 6px; /* buttons, menu items */
+  --radius-md: 10px; /* panels, cards */
+  --radius-full: 999px;
+  --border-width: 1px;
+  --shadow-raised: 0 1px 3px rgba(16, 24, 40, 0.14);
+
+  /* --- Control sizes --- */
+  --control-height-md: 32px;
+
+  /* --- Motion --- */
+  --duration-fast: 120ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  /* --- Layout --- */
+  --header-height: 72px;
+  --riders-panel-width: 272px;
+}
