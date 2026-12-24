@@ -1,10 +1,12 @@
 import type { Ref } from 'react'
 import type { Rider } from '../api'
+import { Button } from '../components/Button'
 import { IconButton } from '../components/IconButton'
-import { CheckIcon, CloseIcon } from '../components/icons'
+import { CheckIcon, CloseIcon, PinIcon } from '../components/icons'
 import { Select } from '../components/Select'
 import { EmptyState, ErrorState, LoadingState } from '../components/States'
 import { formatDay } from '../lib/dates'
+import { useSavedItems } from '../saved/savedItems'
 import { RiderMark } from './RiderMark'
 import { useRiders } from './riders'
 import styles from './RidersPanel.module.css'
@@ -68,11 +70,12 @@ function RosterMenus() {
 
 function RiderList() {
   const { teams, roster, riders, selected, error, retry, sortOrder, dates, toggleRider } = useRiders()
+  const { pins } = useSavedItems()
   if (error) return <ErrorState onRetry={retry}>{error}</ErrorState>
   if (teams && !roster) return <EmptyState title="No teams were found" />
   if (!riders) return <LoadingState />
   if (riders.length === 0) return <EmptyState title="No riders on this roster" />
-  const noDataHint = `No rides from ${formatDay(dates.start)} to ${formatDay(dates.end)}`
+  const noDataHint = `no rides from ${formatDay(dates.start)} to ${formatDay(dates.end)}`
   return (
     <>
       <div className={styles.counts}>
@@ -81,9 +84,17 @@ function RiderList() {
           <strong>{selected.length}</strong> selected
         </span>
       </div>
+      <PinProblem />
       <ul className={styles.list}>
-        {sortRiders(riders, sortOrder, selected).map((rider) => (
-          <li key={rider.rider_id}>
+        {sortRiders(riders, sortOrder, selected, pins.items ?? []).map((rider) => (
+          <li key={rider.rider_id} className={styles.row}>
+            {pins.items && (
+              <PinButton
+                name={rider.name}
+                isPinned={pins.items.includes(rider.rider_id)}
+                onToggle={() => pins.togglePin(rider.rider_id)}
+              />
+            )}
             <RiderButton
               rider={rider}
               selection={selected.find((s) => s.riderId === rider.rider_id)}
@@ -94,6 +105,56 @@ function RiderList() {
         ))}
       </ul>
     </>
+  )
+}
+
+/** Why pins are missing, or why changes were undone. The list itself still works. */
+function PinProblem() {
+  const { riders } = useRiders()
+  const { pins } = useSavedItems()
+  if (pins.error) {
+    return (
+      <div className={styles.problem} role="alert">
+        <p>Pinned riders could not be loaded. {pins.error}</p>
+        <Button onClick={pins.retryLoad}>Try again</Button>
+      </div>
+    )
+  }
+  // Only for riders on this roster: elsewhere the message would be about someone who isn't in the list.
+  const problems = pins.saveErrors.flatMap((error) => {
+    const rider = riders?.find((r) => r.rider_id === error.riderId)
+    return rider ? [{ ...error, name: rider.name }] : []
+  })
+  if (problems.length === 0) return null
+  return (
+    <div className={styles.problem} role="alert">
+      {problems.map(({ riderId, name, wasPinned, message }) => (
+        <p key={riderId}>
+          {name} could not be {wasPinned ? 'unpinned' : 'pinned'}. {message}
+        </p>
+      ))}
+    </div>
+  )
+}
+
+type PinButtonProps = { name: string; isPinned: boolean; onToggle: () => void }
+
+function PinButton({ name, isPinned, onToggle }: PinButtonProps) {
+  return (
+    <button
+      type="button"
+      className={styles.pin}
+      // The name stays the same; aria-pressed says whether the rider is pinned.
+      aria-label={`Pin ${name}`}
+      aria-pressed={isPinned}
+      title={isPinned ? 'Unpin' : 'Pin to the top'}
+      // The first click moves the row, so the second click of a double click would land on another rider's pin.
+      onClick={(e) => {
+        if (e.detail < 2) onToggle()
+      }}
+    >
+      <PinIcon />
+    </button>
   )
 }
 
@@ -113,7 +174,8 @@ function RiderButton({ rider, selection, noDataHint, onToggle }: RiderButtonProp
       className={styles.rider}
       aria-pressed={selection !== undefined}
       data-no-data={!rider.has_rides || undefined}
-      title={rider.has_rides ? undefined : noDataHint}
+      // The name too: a long one is cut off.
+      title={rider.has_rides ? rider.name : `${rider.name}: ${noDataHint}`}
       onClick={onToggle}
     >
       {selection && <RiderMark color={selection.color} shape={selection.shape} />}

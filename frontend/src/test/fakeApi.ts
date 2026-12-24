@@ -38,8 +38,12 @@ const ROSTERS: Record<string, Rider[]> = {
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 
-/** Answers like the real API: without a good token it refuses. */
-export function fakeApi() {
+/** Answers like the real API: without a good token it refuses. The arguments are the pins that are already saved. */
+export function fakeApi(coachPins: number[] = [], adminPins: number[] = []) {
+  const pins = new Map([
+    [ACCOUNTS.coach.user_id, coachPins],
+    [ACCOUNTS.admin.user_id, adminPins],
+  ])
   const waiting = new Map<string, () => void>()
   let holding = false
   const expired = new Set<string>()
@@ -66,7 +70,14 @@ export function fakeApi() {
     if (url.pathname === '/api/auth/me') return json(user)
     if (user.role === 'guest') return json({ detail: 'Your account has no access to rider data.' }, 403)
     if (url.pathname === '/api/teams') return json(TEAMS)
-    if (url.pathname === '/api/pins') return json([user.user_id])
+    const saved = pins.get(user.user_id) ?? []
+    if (url.pathname === '/api/pins') return json(saved)
+    if (url.pathname.startsWith('/api/pins/')) {
+      const riderId = Number(url.pathname.split('/').at(-1))
+      const others = saved.filter((id) => id !== riderId)
+      pins.set(user.user_id, init.method === 'PUT' ? [...others, riderId] : others)
+      return new Response(null, { status: 204 })
+    }
     if (url.pathname === '/api/views' || url.pathname === '/api/graphs') return json([])
     const roster = `${url.searchParams.get('team')} ${url.searchParams.get('season')}`
     // Ignores the abort signal on purpose: a cancelled answer can still arrive.
@@ -84,6 +95,7 @@ export function fakeApi() {
     release: (roster: string) => waiting.get(roster)!(),
     /** Makes the next request to that path an error. */
     fail: (path: string, message: string) => void failures.set(path, message),
+    storedPins: (role: 'coach' | 'admin' = 'coach') => pins.get(ACCOUNTS[role].user_id),
     /** Ends that user's token. */
     expire: (role: User['role']) => void expired.add(tokenOf(ACCOUNTS[role])),
     /** The paths that were asked for, without their query, and the token each request carried. */
