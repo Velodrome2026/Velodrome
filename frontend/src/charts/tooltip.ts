@@ -5,7 +5,7 @@ import { dotSeries, formatValue, isTimeData, timeSeries, totals, type ChartData 
 import type { GroupBy } from './options'
 import styles from './tooltip.module.css'
 
-export type Tooltip = { title: string; rows: { rider: ChartRider; name: string; value: string }[] }
+export type Tooltip = { title: string; note?: string; rows: { rider: ChartRider; name: string; value: string }[] }
 
 const text = (value: number | null, unit: string) => (value === null ? 'No data' : formatValue(value, unit))
 
@@ -35,6 +35,10 @@ export function buildTooltip(data: ChartData, riders: ChartRider[], index: numbe
   const metric = index % metrics.length
   return {
     title: metrics[metric].name,
+    note:
+      data.kind === 'radar' && data.levels
+        ? `Benchmarks: ${data.levels.map((l) => `${l.name} ${formatValue(l.values[metric])}`).join(' · ')}`
+        : undefined,
     rows: riders.map((rider) => ({
       rider,
       name: rider.name,
@@ -44,7 +48,7 @@ export function buildTooltip(data: ChartData, riders: ChartRider[], index: numbe
 }
 
 /** Built from elements, not from an HTML string, so a name can never be read as HTML. */
-export function renderTooltip({ title, rows }: Tooltip): HTMLElement {
+export function renderTooltip({ title, note, rows }: Tooltip): HTMLElement {
   const root = document.createElement('div')
   root.className = styles.tooltip
   root.append(element('div', styles.title, title))
@@ -56,6 +60,7 @@ export function renderTooltip({ title, rows }: Tooltip): HTMLElement {
     list.append(row)
   }
   root.append(list)
+  if (note) root.append(element('div', styles.benchmarks, note))
   return root
 }
 

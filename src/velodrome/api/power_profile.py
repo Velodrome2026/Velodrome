@@ -1,6 +1,6 @@
-"""/api/power-benchmarks, /api/rider-classes, /api/power-filter. Real code: #38, #32, #41.
+"""/api/power-benchmarks, /api/rider-classes, /api/power-filter. Real code: done, #32, #41.
 
-All three read the same benchmark table.
+All three read the same benchmark table, `data/benchmarks.py`.
 """
 
 from __future__ import annotations
@@ -12,8 +12,9 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 
 from velodrome.api.contract import PowerUnit, RadarDuration, RiderId, RosterQuery, Season, TeamKey, sample_data
+from velodrome.data.benchmarks import BENCHMARKS, PERCENTILES
 
-router = APIRouter(prefix="/api", tags=["power profile"], dependencies=[Depends(sample_data)])
+router = APIRouter(prefix="/api", tags=["power profile"])
 
 Percentile = Literal["10", "25", "50", "75", "90"]
 RiderClassKey = Literal["sprinter", "puncher", "climber", "time_trialist", "all_rounder", "domestique"]
@@ -59,13 +60,18 @@ class PowerFilterResult(BaseModel):
 @router.get("/power-benchmarks", response_model=list[Benchmark], summary="Benchmark levels per duration, W and W/kg")
 def benchmarks() -> list[Benchmark]:
     return [
-        Benchmark(duration=duration, unit=unit, p10=10 * f, p25=11 * f, p50=12 * f, p75=13 * f, p90=14 * f)
-        for unit, scale in (("W", 70), ("W/kg", 1))
-        for f, duration in zip((scale * (1 - i / 14) for i in range(10)), RadarDuration)
+        Benchmark(duration=duration, unit=unit, **{f"p{p}": level for p, level in zip(PERCENTILES, levels)})
+        for unit, durations in BENCHMARKS.items()
+        for duration, levels in durations.items()
     ]
 
 
-@router.get("/rider-classes", response_model=list[RiderClass], summary="Each rider's class in the date range")
+@router.get(
+    "/rider-classes",
+    response_model=list[RiderClass],
+    summary="Each rider's class in the date range",
+    dependencies=[Depends(sample_data)],
+)
 def rider_classes(query: Annotated[RosterQuery, Query()]) -> list[RiderClass]:
     return [
         RiderClass(rider_id=1, rider_class="all_rounder", strengths=["puncher", "climber"]),
@@ -75,7 +81,12 @@ def rider_classes(query: Annotated[RosterQuery, Query()]) -> list[RiderClass]:
     ]
 
 
-@router.get("/power-filter", response_model=PowerFilterResult, summary="Riders who reach a benchmark level")
+@router.get(
+    "/power-filter",
+    response_model=PowerFilterResult,
+    summary="Riders who reach a benchmark level",
+    dependencies=[Depends(sample_data)],
+)
 def power_filter(query: Annotated[PowerFilterQuery, Query()]) -> PowerFilterResult:
     return PowerFilterResult(
         start_date=date(2026, 9, 24), end_date=date(2026, 12, 24), threshold=420.0, rider_ids=[1, 2]

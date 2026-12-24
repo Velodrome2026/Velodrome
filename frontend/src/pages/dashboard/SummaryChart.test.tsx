@@ -53,7 +53,10 @@ function waiting() {
   return {
     summary: (request: SummaryRequest) =>
       new Promise<SummaryResult>((resolve) => resolvers.push(() => resolve(values(request)))),
-    answer: (i: number) => act(async () => resolvers[i]()),
+    answer: async (i: number) => {
+      await waitFor(() => expect(resolvers.length).toBeGreaterThan(i)) // the request may not have started yet
+      await act(async () => resolvers[i]())
+    },
   }
 }
 
