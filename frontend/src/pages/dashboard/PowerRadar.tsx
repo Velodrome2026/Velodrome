@@ -58,6 +58,7 @@ export function PowerRadar({ title }: { title: string }) {
     <ChartCard
       title={title}
       subtitle={`${DEFINITION.subtitle} · ${unit}`}
+      dates={dates}
       kind="radar"
       riders={riders}
       data={data}

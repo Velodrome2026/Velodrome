@@ -15,6 +15,7 @@ const TOTALS: Metric[] = [
   { name: 'Elevation gain', unit: 'm' },
   { name: 'TSS', unit: 'TSS' },
 ]
+const DATES = { start: '2025-11-03', end: '2026-01-25' }
 const DURATIONS = ['5 s', '10 s', '30 s', '1 min', '5 min', '10 min', '20 min', '30 min', '1 h', '3 h']
 
 export function ChartSamplesPage() {
@@ -27,10 +28,11 @@ export function ChartSamplesPage() {
       <title>Chart samples - Velodrome</title>
       <h1 className={styles.title}>Chart samples (made-up numbers)</h1>
       <div className={styles.grid}>
-        <ChartCard title="Climb Trend" subtitle="Daily climb · m" kind="line" riders={riders} data={charts.climb} />
+        <ChartCard title="Climb Trend" subtitle="Daily climb · m" dates={DATES} kind="line" riders={riders} data={charts.climb} />
         <ChartCard
           title="Average Ride Temperature"
           subtitle="Mean with the lowest and highest · °C"
+          dates={DATES}
           kind="line"
           riders={riders}
           data={charts.temperature}
@@ -47,11 +49,12 @@ export function ChartSamplesPage() {
             },
           ]}
         />
-        <ChartCard title="Trainings Total" subtitle="Whole range" kind="bars" riders={riders} data={charts.totals} />
-        <ChartCard title="Best Powers" subtitle="W/kg" kind="bars" riders={riders} data={charts.powers} />
+        <ChartCard title="Trainings Total" subtitle="Whole range" dates={DATES} kind="bars" riders={riders} data={charts.totals} />
+        <ChartCard title="Best Powers" subtitle="W/kg" dates={DATES} kind="bars" riders={riders} data={charts.powers} />
         <ChartCard
           title="Peak Power"
           subtitle={`Best power by duration · ${unit}`}
+          dates={DATES}
           kind="radar"
           riders={riders}
           data={charts.radar}
@@ -67,12 +70,13 @@ export function ChartSamplesPage() {
             },
           ]}
         />
-        <ChartCard title="TSS per day" subtitle="TSS" kind="scatter" riders={riders} data={charts.scatter} />
-        <ChartCard title="Loading" subtitle="Still waiting" kind="line" riders={riders} data={null} />
-        <ChartCard title="Empty" subtitle="No values" kind="line" riders={riders} data={charts.empty} />
+        <ChartCard title="TSS per day" subtitle="TSS" dates={DATES} kind="scatter" riders={riders} data={charts.scatter} />
+        <ChartCard title="Loading" subtitle="Still waiting" dates={DATES} kind="line" riders={riders} data={null} />
+        <ChartCard title="Empty" subtitle="No values" dates={DATES} kind="line" riders={riders} data={charts.empty} />
         <ChartCard
           title="Error"
           subtitle="The request failed"
+          dates={DATES}
           kind="line"
           riders={riders}
           data={null}

@@ -59,7 +59,7 @@ python -c "import secrets; print(secrets.token_urlsafe(48))"
 3. Extract it (right-click → **Extract All**). Inside is `velodrome_dev_<date>.bak`.
 4. Put the `.bak` file in `C:\Velodrome\backups\`. The ZIP alone is not enough; the restore script only reads `.bak` files.
 
-This backup has the website passwords removed but still contains real rider data.
+This backup has the website passwords and TrainingPeaks tokens removed but still contains real rider data.
 Never commit it, never share it outside the team. (`backups/` is already ignored by git.)
 
 ## 5. Start the database and restore
@@ -79,21 +79,23 @@ python -m velodrome.db.check
 ```
 
 You should see `SQL Server 2022 Express`, `NewVelodromeDatabase`, `Hebrew_CI_AS`,
-and about **22,600 cyclists** and **123,800 workouts**.
+and about **22,600 cyclists** and **143,400 workouts** (backup of 2026-12-24;
+newer backups have more).
+
+Bring the schema up to date (see [../data/migrations.md](../data/migrations.md)):
+
+```powershell
+python -m velodrome.db.migrate upgrade
+```
+
+Backups from 2026-12-24 on already know their migration, so **don't run `stamp`** on them. Only for an older
+backup (2026-11-14 or before), run `python -m velodrome.db.migrate stamp 0001_baseline` once before `upgrade`.
 
 ```powershell
 pytest -m integration
 ```
 
 All tests should pass.
-
-Last, bring the schema up to date (the backup is at the baseline; see
-[../data/migrations.md](../data/migrations.md)):
-
-```powershell
-python -m velodrome.db.migrate stamp 0001_baseline
-python -m velodrome.db.migrate upgrade
-```
 
 The backup has no usable passwords. To sign in to the app locally, create test users (one per role, plus
 a pending one; the password is printed at the end):
@@ -110,7 +112,7 @@ python -m velodrome.accounts.seed
 
 - Start of the day: open Docker Desktop, then `.\.venv\Scripts\Activate.ps1` in the terminal.
 - In VS Code: `Ctrl+Shift+P` → **Python: Select Interpreter** → `.venv`.
-- New backup in the team folder? Download the ZIP, extract the `.bak` into `backups\` and run `.\scripts\restore_db.ps1 -Force`. The script refuses to replace an existing database without `-Force`; all local changes are lost. Then run the two migrate commands from step 6 again.
+- New backup in the team folder? Download the ZIP, extract the `.bak` into `backups\` and run `.\scripts\restore_db.ps1 -Force`. The script refuses to replace an existing database without `-Force`; all local changes are lost. Then run `python -m velodrome.db.migrate upgrade` and `python -m velodrome.accounts.seed` again (step 6).
 - After pulling new code: `python -m velodrome.db.migrate upgrade` (does nothing when there's nothing new).
 - Tests: `pytest` (unit tests) and `pytest -m integration` (against your local database).
 - Work on a branch, open a pull request, never push to `main` directly.

@@ -39,7 +39,7 @@ screens from 1366 px wide.
 | [useSession](../../frontend/src/session/session.ts) | Who is signed in. Keep a user's data in components inside `SessionProvider`: signing out removes them, and the data with them |
 | [useSavedItems](../../frontend/src/saved/savedItems.ts) | The user's pins, views and graphs, loaded right after signing in. It also saves changes to pins and views. Not for guests, like `useRiders` |
 | [charts.ts](../../frontend/src/pages/dashboard/charts.ts) | The 21 ready-made charts: id, name and group |
-| [ChartCard](../../frontend/src/charts/ChartCard.tsx) | Every chart: line, scatter, bars or radar, with its legend, settings, zoom and states. Get its riders from `useChartRiders()`. All kinds are at `/dev/charts` in development |
+| [ChartCard](../../frontend/src/charts/ChartCard.tsx) | Every chart: line, scatter, bars or radar, with its legend, settings, zoom, states, data table, print and downloads. Get its riders from `useChartRiders()`. All kinds are at `/dev/charts` in development |
 | [PowerTable](../../frontend/src/pages/dashboard/PowerTable.tsx) | Riders by power duration, against a benchmark level. An arrow and bold text say the same as the colour |
 | [RiderMark](../../frontend/src/riders/RiderMark.tsx) | The rider's colour and shape, always next to the rider's name |
 | [classes.ts](../../frontend/src/riders/classes.ts) | The names and letters of the rider classes. Their colours are `--class-sprinter` and so on: only for the class badge, always with its letter |

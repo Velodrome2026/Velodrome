@@ -10,13 +10,16 @@
   2. Scrubs secrets:
        - dbo.users: the password column (found by name) is set to NULL, or to an unusable marker
          if the column does not allow NULL. Every row.
-       - dbo.tp_auth (if it exists): all rows deleted (TrainingPeaks refresh token).
+       - dbo.tp_auth (if it exists): tokens overwritten, then all rows deleted (TrainingPeaks tokens).
+         DELETE alone is not enough: the deleted row's bytes can stay on its page and reach the backup.
      Everything else (riders, workouts, forms, metrics) is left unchanged.
      Then drops statistics on those tables, cleans ghost records and wipes free space
      (sp_clean_db_free_space), so the old values are not left in the pages.
   3. Verifies that no password is left.
   4. BACKUP DATABASE ... WITH COPY_ONLY, CHECKSUM, then RESTORE VERIFYONLY, then scans the
-     backup file for password-hash strings and stops if any are found.
+     backup file for password-hash strings and for the real passwords and tokens read before the
+     scrub. Stops if any are found. The same scan must first find them in the unscrubbed database
+     file, so a broken scan cannot pass as clean. The values are never printed or written to disk.
   5. Copies the file to ./backups/velodrome_dev_<yyyy-MM-dd>.bak and removes the copy in the container.
   6. Zips it to ./backups/velodrome_dev_<yyyy-MM-dd>.zip (the .bak is kept next to it).
 
@@ -109,6 +112,54 @@ if ($health -ne "healthy") { Fail "Container '$Container' is '$health', not heal
 $exists = Invoke-Sql -Rows "SET NOCOUNT ON; SELECT COUNT(*) FROM sys.databases WHERE name = $(Quote-Str $DbName) AND state_desc = 'ONLINE';"
 if ((($exists | Select-Object -First 1) -as [int]) -ne 1) { Fail "Database $DbName is not online in the container. Run restore_db.ps1 first." }
 
+# Counts the lines of a file in the container that match a byte pattern. The pattern goes in over stdin,
+# so it never appears on a command line; tr removes the line ending PowerShell adds.
+function Find-Secrets([string]$Pattern, [string]$Path) {
+    $ErrorActionPreference = "Continue"
+    $count = $Pattern | docker exec -i -e LC_ALL=C $Container bash -c 'tr -d [:cntrl:] | grep -a -c -P -f /dev/stdin $0' $Path 2>$null
+    if ($LASTEXITCODE -gt 1 -or "$count".Trim() -notmatch '^\d+$') { return -1 }
+    return [int]"$count".Trim()
+}
+
+# --- Secrets to look for later --------------------------------------------------
+# The last 40 characters of every password and token, as hex, in both encodings SQL Server may store.
+Write-Host "`nReading the secrets to look for..."
+$secretRows = Invoke-Sql -Rows @"
+SET NOCOUNT ON;
+USE $db;
+DECLARE @col sysname, @sql nvarchar(max);
+SELECT TOP 1 @col = c.name
+FROM sys.columns c
+WHERE c.object_id = OBJECT_ID(N'dbo.users') AND c.name LIKE N'%pass%'
+ORDER BY CASE WHEN c.name = N'password' THEN 0 ELSE 1 END;
+IF @col IS NULL THROW 50001, 'No password column found in dbo.users.', 1;
+CREATE TABLE #s (v nvarchar(40));
+SET @sql = N'INSERT #s SELECT RIGHT(RTRIM(' + QUOTENAME(@col) + N'), 40) FROM dbo.users WHERE ' + QUOTENAME(@col) + N' <> N''$Marker'';';
+EXEC sp_executesql @sql;
+IF OBJECT_ID(N'dbo.tp_auth') IS NOT NULL
+    EXEC (N'INSERT #s SELECT RIGHT(refresh_token, 40) FROM dbo.tp_auth UNION ALL SELECT RIGHT(access_token, 40) FROM dbo.tp_auth;');
+CHECKPOINT;
+SELECT DISTINCT CONVERT(varchar(200), CAST(v AS varbinary(80)), 2) FROM #s WHERE LEN(v) >= 8
+UNION
+SELECT DISTINCT CONVERT(varchar(200), CAST(CAST(v AS varchar(40)) AS varbinary(80)), 2) FROM #s WHERE LEN(v) >= 8;
+SELECT 'file|' + physical_name FROM sys.database_files WHERE type = 0;
+"@
+$secretHex = @($secretRows | Where-Object { $_ -match '^[0-9A-F]{16,}$' })
+$dataFiles = @($secretRows | Where-Object { $_ -match '^file\|' } | ForEach-Object { $_.Substring(5).Trim() })
+$valuePattern = ($secretHex | ForEach-Object { $_ -replace '(..)', '\x$1' }) -join '|'
+if ($secretHex.Count -eq 0) {
+    Write-Host "  none: this database has no passwords or tokens (already scrubbed?)" -ForegroundColor Yellow
+} else {
+    $before = 0
+    foreach ($file in $dataFiles) {
+        $n = Find-Secrets $valuePattern $file
+        if ($n -lt 0) { Fail "Could not scan $file for secrets. Nothing was changed." }
+        $before += $n
+    }
+    if ($before -eq 0) { Fail "The secret scan does not find the known secrets in the unscrubbed database, so it can't be trusted. Nothing was changed." }
+    Write-Host "  scan self-check passed (known secrets found before the scrub)"
+}
+
 # --- Scrub ----------------------------------------------------------------------
 Write-Host "`nScrubbing secrets..."
 $scrubSql = @"
@@ -127,6 +178,9 @@ ELSE
 EXEC sp_executesql @sql, N'@n int OUTPUT', @n = @n OUTPUT;
 IF OBJECT_ID(N'dbo.tp_auth') IS NOT NULL
 BEGIN
+    -- Overwrite in place first (same length): DELETE leaves the row's bytes on the page.
+    UPDATE dbo.tp_auth SET refresh_token = REPLICATE(CAST(N'x' AS nvarchar(max)), LEN(refresh_token)),
+                           access_token = REPLICATE(CAST(N'x' AS nvarchar(max)), LEN(access_token));
     DELETE FROM dbo.tp_auth;
     SET @tp = @@ROWCOUNT;
 END;
@@ -172,7 +226,6 @@ RESTORE VERIFYONLY FROM DISK = $(Quote-Str $bakInContainer) WITH CHECKSUM;
 Write-Host "  backup verified"
 
 # Safety net: scan the raw backup file for secrets that survived the scrub.
-# Add a prefix that identifies the TP refresh token here once tp_auth is in use.
 # Password hashes: Argon2id (new), and what the old app stored (pbkdf2, scrypt, sha256$salt$hex).
 $secretPattern = 'argon2id[$]v=|pbkdf2:sha256|scrypt:|sha256[$][A-Za-z0-9]+[$][0-9a-f]{64}'
 $hits = Invoke-Docker exec $Container grep -a -c -E $secretPattern $bakInContainer
@@ -184,6 +237,15 @@ if ([int]"$hits".Trim() -ne 0) {
     Fail "Backup still contains $("$hits".Trim()) password-hash strings. Backup deleted, NOT shared."
 }
 Write-Host "  no password hashes found in the backup file"
+if ($secretHex.Count -gt 0) {
+    $n = Find-Secrets $valuePattern $bakInContainer
+    if ($n -ne 0) {
+        $null = Invoke-Docker exec $Container rm -f $bakInContainer
+        if ($n -lt 0) { Fail "Could not scan the backup for the real secrets. Backup deleted, NOT shared." }
+        Fail "Backup still contains real passwords or TrainingPeaks tokens. Backup deleted, NOT shared."
+    }
+    Write-Host "  none of the real passwords or tokens found in the backup file"
+}
 
 # --- Copy out -------------------------------------------------------------------
 if (-not (Test-Path $BackupDir)) { New-Item -ItemType Directory -Path $BackupDir | Out-Null }

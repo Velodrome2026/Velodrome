@@ -19,6 +19,7 @@ export function SummaryChart({ title, definition }: Props) {
     <ChartCard
       title={title}
       subtitle={isPower ? `${definition.subtitle} · ${unit}` : definition.subtitle}
+      dates={dates}
       kind={definition.kind}
       riders={riders}
       data={data}
