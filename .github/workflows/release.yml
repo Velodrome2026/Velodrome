@@ -1,10 +1,10 @@
 # Release: push a version tag (v0.1.0, v0.2.0-rc.1) to test, package and deploy it.
-#   tests -> release zip (GitHub Release) -> staging on the VM -> prod on the VM (only for commits on main)
+#   tests -> release zip (GitHub Release) -> staging on the VM -> prod on the VM (only for commits on main,
+#   and never for a tag with a suffix like -rc.1)
 # See docs/operations/deploy.md.
 #
-# Do NOT push a v* tag until the new app has an API again (restart from zero, 2026-12-24): deploy.ps1's smoke
-# checks need /api/health, /api/seasons and the web app, so a release without them fails and rolls back. The VM
-# keeps running the last release, and the TrainingPeaks importer runs from it.
+# Until the new app is ready (issue #53), push only -rc tags: they stop after staging. A plain version tag on main
+# continues to prod, and the VM's TrainingPeaks importer runs from the prod release.
 name: Release
 
 on:
@@ -36,7 +36,7 @@ jobs:
     steps:
       - name: Check the tag name
         run: |
-          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.]+)?$ ]]; then
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
             echo "::error::Tag $TAG is not a version like v0.1.0 or v0.2.0-rc.1"
             exit 1
           fi
@@ -56,6 +56,16 @@ jobs:
         with:
           python-version: "3.13"
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Build the web app
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
       - name: Build wheels for the VM (Windows, 64-bit, Python 3.13)
         run: |
           python -m pip wheel . --no-deps --wheel-dir pkg/wheels
@@ -64,6 +74,7 @@ jobs:
 
       - name: Assemble velodrome-${{ github.ref_name }}.zip
         run: |
+          cp -r frontend/dist pkg/web
           mkdir pkg/scripts
           cp scripts/deploy.ps1 scripts/deploy.bat pkg/scripts/
           python scripts/make_release_zip.py pkg "velodrome-$TAG.zip" --tag "$TAG" --commit "$GITHUB_SHA"
@@ -129,7 +140,8 @@ jobs:
   prod:
     name: Deploy to prod
     needs: [package, staging]
-    if: needs.package.outputs.on_main == 'true'
+    # A tag with a suffix (-rc.1) is for staging only, even after its commit reaches main.
+    if: needs.package.outputs.on_main == 'true' && !contains(github.ref_name, '-')
     runs-on: [self-hosted, velodrome-vm]
     concurrency:
       group: velodrome-prod

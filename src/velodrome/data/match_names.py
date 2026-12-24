@@ -15,7 +15,7 @@ from pathlib import Path
 from sqlalchemy import Connection, text
 from sqlalchemy.exc import SQLAlchemyError
 
-from velodrome.db.check import _one_line
+from velodrome.db.check import one_line
 from velodrome.db.config import ConfigError, DbConfig
 from velodrome.db.engine import get_engine
 from velodrome.data.identity import IDS_FILE, aliases, team_roster_sql, write_ids
@@ -166,7 +166,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Config error: {exc}", file=sys.stderr)
         return 1
     except SQLAlchemyError as exc:
-        print(f"Database error: {_one_line(exc)}", file=sys.stderr)
+        print(f"Database error: {one_line(exc)}", file=sys.stderr)
         return 1
 
     rows = suggest(spellings, riders, read_names(args.out), everyone)
