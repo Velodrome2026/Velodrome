@@ -1,16 +1,13 @@
 import { createContext, useContext } from 'react'
+import type { User } from '../api'
 
-/** The three roles in dbo.users (docs/data/database.md). */
-export type Role = 'admin' | 'coach' | 'guest'
+export type Session = { user: User; logout: () => void }
 
-export type User = { name: string; role: Role }
+export const SessionContext = createContext<Session | null>(null)
 
-export type Session = {
-  /** null: nobody is signed in. */
-  user: User | null
-  logout: () => void
+/** The signed-in user. SessionProvider shows the login page instead of its children while there is none. */
+export function useSession(): Session {
+  const session = useContext(SessionContext)
+  if (!session) throw new Error('useSession needs a SessionProvider above it')
+  return session
 }
-
-export const SessionContext = createContext<Session>({ user: null, logout: () => {} })
-
-export const useSession = () => useContext(SessionContext)

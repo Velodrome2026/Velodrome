@@ -1,32 +1,13 @@
-import { render, screen, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
-import { beforeEach, expect, test, vi } from 'vitest'
-import App from './App'
-import { SessionContext, type User } from './session/session'
-import { fakeApi } from './test/fakeApi'
-
-const ADMIN: User = { name: 'Dana Levi', role: 'admin' }
-
-beforeEach(() => void fakeApi())
-
-function open(path = '/', user: User | null = ADMIN) {
-  const logout = vi.fn()
-  render(
-    <MemoryRouter initialEntries={[path]}>
-      <SessionContext value={{ user, logout }}>
-        <App />
-      </SessionContext>
-    </MemoryRouter>,
-  )
-  return { logout }
-}
+import { expect, test } from 'vitest'
+import { openApp } from './test/openApp'
 
 const menu = () => within(screen.getByRole('navigation', { name: 'Main' }))
 const ridersPanel = () => screen.queryByRole('complementary', { name: 'Cyclists' })
 
-test('the header shows the logos, the user and their role', () => {
-  open()
+test('the header shows the logos, the user and their role', async () => {
+  await openApp({ as: 'admin' })
   expect(screen.getByAltText('NSN Cycling Team')).toBeInTheDocument()
   expect(screen.getByAltText('CDA Lab')).toBeInTheDocument()
   expect(screen.getByAltText('Ben-Gurion University')).toBeInTheDocument()
@@ -35,14 +16,8 @@ test('the header shows the logos, the user and their role', () => {
   expect(screen.getByText('DL')).toBeInTheDocument()
 })
 
-test('Logout ends the session', async () => {
-  const { logout } = open()
-  await userEvent.click(screen.getByRole('button', { name: 'Logout' }))
-  expect(logout).toHaveBeenCalledOnce()
-})
-
 test('every page is reachable from the menu, and only the open one is marked', async () => {
-  open('/help')
+  await openApp({ path: '/help', as: 'admin' })
   for (const label of ['Dashboard', 'Maps', 'Help', 'Users']) {
     await userEvent.click(menu().getByRole('link', { name: label }))
     expect(screen.getByRole('heading', { level: 1, name: label })).toBeInTheDocument()
@@ -54,25 +29,33 @@ test('every page is reachable from the menu, and only the open one is marked', a
   }
 })
 
-test.each([
-  ['a coach', { name: 'Noa', role: 'coach' } as const],
-  ['a guest', { name: 'Gil', role: 'guest' } as const],
-  ['nobody signed in', null],
-])('%s gets no Users link and no Users page', (_, user) => {
-  open('/admin/users', user)
+test.each(['coach', 'guest'] as const)('a %s gets no Users link and no Users page', async (role) => {
+  await openApp({ path: '/admin/users', as: role })
   expect(menu().queryByRole('link', { name: 'Users' })).not.toBeInTheDocument()
   expect(screen.getByText('Only admins can open this page.')).toBeInTheDocument()
 })
 
+test('a guest is told they have no access, and no data is asked for', async () => {
+  const api = await openApp({ as: 'guest' })
+  for (const page of ['Maps', 'Dashboard']) {
+    await userEvent.click(menu().getByRole('link', { name: page }))
+    expect(screen.getByRole('heading', { level: 1, name: 'No access' })).toBeInTheDocument()
+    expect(ridersPanel()).not.toBeInTheDocument()
+  }
+  await userEvent.click(menu().getByRole('link', { name: 'Help' }))
+  expect(screen.getByRole('heading', { level: 1, name: 'Help' })).toBeInTheDocument()
+  expect(api.requests().map((request) => request.path)).toEqual(['/api/auth/me'])
+})
+
 test('an unknown address says so and links to the Dashboard', async () => {
-  open('/nowhere')
+  await openApp({ path: '/nowhere' })
   expect(screen.getByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
   await userEvent.click(within(screen.getByRole('main')).getByRole('link', { name: 'Dashboard' }))
   expect(screen.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument()
 })
 
 test('Dashboard and Maps share one riders panel, and Help has none', async () => {
-  open('/')
+  await openApp()
   const panel = ridersPanel()
   expect(panel).toBeInTheDocument()
   await userEvent.click(menu().getByRole('link', { name: 'Maps' }))
@@ -82,7 +65,7 @@ test('Dashboard and Maps share one riders panel, and Help has none', async () =>
 })
 
 test('Configure opens and closes the configuration panel', async () => {
-  open()
+  await openApp()
   const button = screen.getByRole('button', { name: 'Configure' })
   expect(button).toHaveAttribute('aria-expanded', 'false')
   await userEvent.click(button)

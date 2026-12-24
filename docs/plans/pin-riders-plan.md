@@ -1,7 +1,7 @@
 # Plan: pin riders to the top of the list (issue #33)
 
-**For:** Roii, who builds #33, and Yuval, whose login page (#25) this needs for the last check.
-**Status:** approved by Roii on 2026-12-24. Steps 1 and 2 are written and reviewed. The PR doesn't wait for #25; only the check with a real login does.
+**For:** Roii, who builds #33.
+**Status:** built and reviewed on 2026-12-24, and checked with the real login page (#25).
 
 **Sources (read on 2026-12-24):** issue #33 and its comment; `docs/acceptance-checklist.md` 3.6, 3.7 and 8.8; the Feature
 Review, pages 9, 11, 18, 21 and 41; the old site's public JavaScript; the code on `main` (0d56019).
@@ -44,24 +44,19 @@ the focus when the rider moves.
 | File | Change |
 |---|---|
 | `api.ts` | `getPins`, `savePin`; requests that change something and answer without a body |
-| `riders/usePins.ts` | New: loads the pins, changes them at once, and undoes a change that wasn't saved |
-| `riders/RidersProvider.tsx`, `riders/riders.ts` | Hold the pins above the pages, so that closing the panel doesn't reload them |
+| `saved/usePins.ts` | New: loads the pins, changes them at once, and undoes a change that wasn't saved |
+| `saved/SavedItemsProvider.tsx`, `saved/savedItems.ts` | Hold the pins with the user's other saved items (from #25), above the pages |
 | `riders/state.ts` | `sortRiders()` puts pinned riders first |
 | `riders/RidersPanel.tsx`, `RidersPanel.module.css` | The pin button and the messages |
 | `components/icons.tsx` | A pin icon |
-| `test/fakeApi.ts`, `riders/*.test.*` | Pins in the test server, and the tests |
+| `test/fakeApi.ts`, `*.test.*` | Pins in the test server, and the tests |
 
 No new package.
 
 ## What it depends on
 
-**#25 (login page, Yuval).** Since #24, every endpoint needs a login, but the web app doesn't send one yet. Until #25 is
-merged, the app gets "Not signed in" from the real server. So:
-
-- The code and its tests, with the made-up server, can be written now.
-- The check in a real browser with a real database waits for #25.
-- #25 will also change `api.ts`. Tell Yuval about the new kind of request, so that both send the login in one place.
-- When someone else signs in without reloading the page, their pins must be loaded, not the previous user's.
+**#25 (login page, Yuval)**, merged on 2026-12-24. It sends the login with every request, and removes a user's data at logout,
+so the next user's own pins are loaded.
 
 On the VM, saving also needs write permission for the app's database login. That belongs to #53, not here.
 
@@ -71,7 +66,7 @@ Each step ends with a short report, and waits for approval before the next.
 
 1. **Pins and order:** the requests, `usePins`, the sort order, and their tests.
 2. **Panel:** the button, icon and messages, with screenshots.
-3. **After #25:** the check with a real login; then review and PR, when Roii says so.
+3. **After #25:** the check with a real login, then the PR.
 
 ## Testing
 
@@ -85,7 +80,7 @@ Each step ends with a short report, and waits for approval before the next.
   - pins stay when the page, team or season changes, and when the panel is closed;
   - the focus stays on the pin button.
 - **Server:** the existing tests in `test_saved_items_db.py`.
-- **In a browser, after #25 (checklist 3.7 and 8.8):** on the local database, pin a rider, reload, pin another, reload,
+- **In a browser (checklist 3.7 and 8.8):** on the local database, pin a rider, reload, pin another, reload,
   unpin the first, reload, sign in again: each change is still there. Another user doesn't see them.
 - **Commands:** `npm run check`, `npm test`, `pytest`, `pytest -m integration`, and CI.
 
@@ -94,5 +89,4 @@ Each step ends with a short report, and waits for approval before the next.
 | Risk | What we do |
 |---|---|
 | #32 (rider classes) changes the same row of the list | Both are ours: build #32 after this one |
-| #25 changes `api.ts` at the same time | Agree with Yuval; whoever merges second adapts |
 | A narrow panel cuts off long names | Check it with the longest name on the roster |

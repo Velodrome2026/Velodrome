@@ -1,0 +1,36 @@
+.page {
+  display: grid;
+  min-height: 100vh;
+  padding: var(--space-6);
+  place-items: center;
+}
+
+.card {
+  display: grid;
+  gap: var(--space-4);
+  width: 360px;
+  padding: var(--space-6);
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-raised);
+}
+
+.logo {
+  height: 40px;
+}
+
+.title {
+  font-size: var(--text-xl);
+}
+
+.notice {
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface-sunken);
+  border-left: 3px solid var(--color-accent);
+  border-radius: var(--radius-sm);
+}
+
+.error {
+  color: var(--color-danger);
+}

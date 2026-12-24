@@ -1,28 +1,19 @@
 import { useState } from 'react'
+import { useSession } from '../session/session'
+import { readStored, store } from './storage'
 
-/** Like useState, but the value survives a reload. A stored value that `isValid` refuses is ignored. */
+/** Like useState, but the user finds the value again later. A stored value that `isValid` refuses is ignored. */
 export function useStored<T>(key: string, initial: T, isValid: (value: unknown) => value is T) {
+  const userKey = `${key}.${useSession().user.user_id}`
   const [value, setValue] = useState<T>(() => {
-    const stored = read(key)
+    const stored = readStored(userKey)
     return isValid(stored) ? stored : initial
   })
 
-  function store(next: T) {
+  function change(next: T) {
     setValue(next)
-    try {
-      localStorage.setItem(key, JSON.stringify(next))
-    } catch {
-      // Storage is full or blocked: the choice still holds until the page is closed.
-    }
+    store(userKey, next)
   }
 
-  return [value, store] as const
-}
-
-function read(key: string): unknown {
-  try {
-    return JSON.parse(localStorage.getItem(key) ?? 'null')
-  } catch {
-    return null
-  }
+  return [value, change] as const
 }

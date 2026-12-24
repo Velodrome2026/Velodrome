@@ -6,6 +6,7 @@ import { CheckIcon, CloseIcon, PinIcon } from '../components/icons'
 import { Select } from '../components/Select'
 import { EmptyState, ErrorState, LoadingState } from '../components/States'
 import { formatDay } from '../lib/dates'
+import { useSavedItems } from '../saved/savedItems'
 import { RiderMark } from './RiderMark'
 import { useRiders } from './riders'
 import styles from './RidersPanel.module.css'
@@ -68,7 +69,8 @@ function RosterMenus() {
 }
 
 function RiderList() {
-  const { teams, roster, riders, selected, error, retry, sortOrder, dates, pins, toggleRider } = useRiders()
+  const { teams, roster, riders, selected, error, retry, sortOrder, dates, toggleRider } = useRiders()
+  const { pins } = useSavedItems()
   if (error) return <ErrorState onRetry={retry}>{error}</ErrorState>
   if (teams && !roster) return <EmptyState title="No teams were found" />
   if (!riders) return <LoadingState />
@@ -84,12 +86,12 @@ function RiderList() {
       </div>
       <PinProblem />
       <ul className={styles.list}>
-        {sortRiders(riders, sortOrder, selected, pins.pinned ?? []).map((rider) => (
+        {sortRiders(riders, sortOrder, selected, pins.items ?? []).map((rider) => (
           <li key={rider.rider_id} className={styles.row}>
-            {pins.pinned && (
+            {pins.items && (
               <PinButton
                 name={rider.name}
-                isPinned={pins.pinned.includes(rider.rider_id)}
+                isPinned={pins.items.includes(rider.rider_id)}
                 onToggle={() => pins.togglePin(rider.rider_id)}
               />
             )}
@@ -108,18 +110,18 @@ function RiderList() {
 
 /** Why pins are missing, or why changes were undone. The list itself still works. */
 function PinProblem() {
-  const { riders, pins } = useRiders()
-  const { loadError, saveErrors } = pins
-  if (loadError) {
+  const { riders } = useRiders()
+  const { pins } = useSavedItems()
+  if (pins.error) {
     return (
       <div className={styles.problem} role="alert">
-        <p>Pinned riders could not be loaded. {loadError}</p>
+        <p>Pinned riders could not be loaded. {pins.error}</p>
         <Button onClick={pins.retryLoad}>Try again</Button>
       </div>
     )
   }
   // Only for riders on this roster: elsewhere the message would be about someone who isn't in the list.
-  const problems = saveErrors.flatMap((error) => {
+  const problems = pins.saveErrors.flatMap((error) => {
     const rider = riders?.find((r) => r.rider_id === error.riderId)
     return rider ? [{ ...error, name: rider.name }] : []
   })

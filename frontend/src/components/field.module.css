@@ -1,0 +1,17 @@
+/* A control with its label inside the box: Select, DateField and TextField. */
+.box {
+  position: relative;
+}
+
+/* The label lies over the control, so a click on it reaches the control. */
+.label {
+  position: absolute;
+  top: var(--space-1-5);
+  left: var(--space-3);
+  color: var(--color-text-subtle);
+  font-size: var(--text-2xs);
+  letter-spacing: 0.06em;
+  line-height: var(--leading-tight);
+  text-transform: uppercase;
+  pointer-events: none;
+}
