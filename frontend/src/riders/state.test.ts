@@ -84,11 +84,16 @@ test('riders who share a colour have different shapes, also after others leave',
 
 test('sorting', () => {
   const selected = [{ riderId: 4, color: 0, shape: 0 }, { riderId: 2, color: 1, shape: 0 }]
-  const names = (order: Parameters<typeof sortRiders>[1]) =>
-    sortRiders([cleo, ada, dan, ben], order, selected).map((r) => r.name)
+  const names = (order: Parameters<typeof sortRiders>[1], pinned: number[] = []) =>
+    sortRiders([cleo, ada, dan, ben], order, selected, pinned).map((r) => r.name)
   expect(names('name-asc')).toEqual(['Ada', 'Ben', 'Cleo', 'Dan'])
   expect(names('name-desc')).toEqual(['Dan', 'Cleo', 'Ben', 'Ada'])
   expect(names('selected')).toEqual(['Ben', 'Dan', 'Ada', 'Cleo'])
+  // Pinned riders first, in the same order. 99 isn't on this roster.
+  const pinned = [cleo.rider_id, 99, ben.rider_id]
+  expect(names('name-asc', pinned)).toEqual(['Ben', 'Cleo', 'Ada', 'Dan'])
+  expect(names('name-desc', pinned)).toEqual(['Cleo', 'Ben', 'Dan', 'Ada'])
+  expect(names('selected', pinned)).toEqual(['Ben', 'Cleo', 'Dan', 'Ada'])
 })
 
 test('earlier team names show their years', () => {

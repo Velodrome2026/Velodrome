@@ -5,6 +5,7 @@
   width: var(--riders-panel-width);
   padding: var(--space-5) var(--space-4);
   overflow-y: auto;
+  overflow-anchor: none; /* or Chrome follows a pinned rider to the top */
   background: var(--color-surface);
   border-right: var(--border-width) solid var(--color-border);
 }
@@ -51,12 +52,56 @@
   list-style: none;
 }
 
+/* --- Pins --- */
+.problem {
+  position: sticky; /* seen from anywhere in a long list */
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  background: var(--color-surface);
+  color: var(--color-danger);
+  font-size: var(--text-xs);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+}
+
+.pin {
+  display: grid;
+  flex-shrink: 0;
+  width: 24px;
+  height: var(--control-height-md);
+  margin-left: calc(-1 * var(--space-1)); /* room for the name */
+  padding: 0;
+  place-items: center;
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-subtle);
+  cursor: pointer;
+}
+
+.pin:hover,
+.pin[aria-pressed='true'] {
+  color: var(--color-ink);
+}
+
+.pin[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+
 /* --- One rider --- */
 .rider {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   height: var(--control-height-md);
   padding: 0 var(--space-3);
   background: var(--color-surface);
