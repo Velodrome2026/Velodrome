@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { DateField } from '../../components/DateField'
 import { CheckIcon, ColumnsIcon } from '../../components/icons'
 import { SegmentedControl } from '../../components/SegmentedControl'
@@ -9,10 +9,13 @@ import { CHART_GROUPS, CHARTS, type ChartId, type Columns } from './charts'
 import styles from './ConfigurationPanel.module.css'
 
 type Props = {
+  isOpen: boolean
   shown: ChartId[]
   onToggleChart: (id: ChartId) => void
   columns: Columns
   onColumnsChange: (columns: Columns) => void
+  /** The saved views, above the charts. */
+  viewTabs: ReactNode
 }
 
 const LAYOUTS: { value: Columns; label: string }[] = [
@@ -24,10 +27,10 @@ const LAYOUTS: { value: Columns; label: string }[] = [
 const ALL = 'All graphs'
 
 /** What the charts show: the dates, which charts, and how many in a row. */
-export function ConfigurationPanel({ shown, onToggleChart, columns, onColumnsChange }: Props) {
+export function ConfigurationPanel({ isOpen, shown, onToggleChart, columns, onColumnsChange, viewTabs }: Props) {
   const [group, setGroup] = useState<string>(ALL)
   return (
-    <section className={styles.panel} aria-label="Configuration">
+    <section className={styles.panel} aria-label="Configuration" hidden={!isOpen}>
       <div className={styles.controls}>
         <div className={styles.type}>
           <Select label="Current type" value={group} onChange={(e) => setGroup(e.target.value)}>
@@ -46,6 +49,8 @@ export function ConfigurationPanel({ shown, onToggleChart, columns, onColumnsCha
           />
         </div>
       </div>
+
+      {viewTabs}
 
       <h2 className={styles.title}>Basic Graphs</h2>
       <ul className={styles.chips}>

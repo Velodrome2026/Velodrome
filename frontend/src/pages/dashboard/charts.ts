@@ -1,3 +1,4 @@
+import type { View, ViewInput } from '../../api'
 import type { components } from '../../api-types'
 
 /** Saved views store these ids (docs/api-contract.md). */
@@ -38,6 +39,17 @@ export const chartName = (id: ChartId) => CHARTS.find((chart) => chart.id === id
 /** A chart that is switched on goes to the top of the page. */
 export const toggleChart = (shown: ChartId[], id: ChartId): ChartId[] =>
   shown.includes(id) ? shown.filter((other) => other !== id) : [id, ...shown]
+
+// --- What a saved view stores (docs/api-contract.md)
+
+/** The view's ready-made charts. Others are skipped. */
+export const chartsOfView = (view: View): ChartId[] => view.shown.flatMap(({ basic }) => basic ?? [])
+
+/** Every ready-made chart has a chip, so all are available. */
+export const viewCharts = (shown: ChartId[]): Pick<ViewInput, 'shown' | 'available'> => ({
+  shown: shown.map((basic) => ({ basic })),
+  available: CHARTS.map(({ id }) => ({ basic: id })),
+})
 
 /** Charts per row. */
 export type Columns = 1 | 2 | 3

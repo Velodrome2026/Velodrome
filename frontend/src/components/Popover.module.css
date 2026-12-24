@@ -18,3 +18,29 @@
 .box:focus {
   outline: none;
 }
+
+/* A button in the box, for a list of choices. */
+.choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  width: 100%;
+  height: var(--control-height-md);
+  padding: 0 var(--space-2);
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.choice:hover {
+  background: var(--color-surface-sunken);
+}
+
+.choice[aria-pressed='true'] {
+  font-weight: var(--weight-semibold);
+}

@@ -94,6 +94,12 @@ export const PinIcon = () => (
   </Icon>
 )
 
+export const MoreIcon = () => (
+  <Icon>
+    <path d="M12 5v.01M12 12v.01M12 19v.01" strokeWidth="3" />
+  </Icon>
+)
+
 export const CheckIcon = () => (
   <Icon>
     <path d="M5 12.5l4.5 4.5L19 7.5" />

@@ -1,5 +1,15 @@
 import { vi } from 'vitest'
-import type { Benchmark, Rider, RiderClass, SummaryRequest, SummaryResult, Team, User } from '../api'
+import type {
+  Benchmark,
+  Rider,
+  RiderClass,
+  SummaryRequest,
+  SummaryResult,
+  Team,
+  User,
+  View,
+  ViewInput,
+} from '../api'
 import { result } from './chartData'
 
 /** One account per role. All have the same password. */
@@ -89,11 +99,32 @@ export function fakeApi({ coachPins = [], adminPins = [], classes = CLASSES, sum
     [ACCOUNTS.coach.user_id, coachPins],
     [ACCOUNTS.admin.user_id, adminPins],
   ])
+  const views = new Map<number, View[]>()
+  let lastViewId = 0
   const waiting = new Map<string, () => void>()
   let holding = false
   const expired = new Set<string>()
   const failures = new Map<string, string>()
   const summaries: SummaryRequest[] = []
+  function answerViews(user: User, path: string, { method = 'GET', body }: RequestInit) {
+    const saved = views.get(user.user_id) ?? []
+    if (method === 'GET') return json(saved)
+    const viewId = method === 'POST' ? ++lastViewId : Number(path.split('/').at(-1))
+    const others = saved.filter((view) => view.view_id !== viewId)
+    if (method !== 'POST' && others.length === saved.length) {
+      return json({ detail: "This item doesn't exist any more." }, 404)
+    }
+    if (method === 'DELETE') {
+      views.set(user.user_id, others)
+      return new Response(null, { status: 204 })
+    }
+    const view: View = { ...(JSON.parse(String(body)) as ViewInput), view_id: viewId }
+    if (others.some((other) => other.name.toLowerCase() === view.name.toLowerCase())) {
+      return json({ detail: 'You already use this name. Choose another one.' }, 409)
+    }
+    views.set(user.user_id, [...others, view].toSorted((a, b) => a.view_id - b.view_id))
+    return json(view, method === 'POST' ? 201 : 200)
+  }
   const fetch = vi.fn(async (path: string, init: RequestInit = {}) => {
     const url = new URL(path, 'http://test')
     const failure = failures.get(url.pathname)
@@ -125,7 +156,8 @@ export function fakeApi({ coachPins = [], adminPins = [], classes = CLASSES, sum
       pins.set(user.user_id, init.method === 'PUT' ? [...others, riderId] : others)
       return new Response(null, { status: 204 })
     }
-    if (url.pathname === '/api/views' || url.pathname === '/api/graphs') return json([])
+    if (url.pathname === '/api/graphs') return json([])
+    if (url.pathname.startsWith('/api/views')) return answerViews(user, url.pathname, init)
     if (url.pathname === '/api/summary') {
       const request = JSON.parse(String(init.body)) as SummaryRequest
       summaries.push(request)
@@ -158,6 +190,7 @@ export function fakeApi({ coachPins = [], adminPins = [], classes = CLASSES, sum
     /** Makes the next request to that path an error. */
     fail: (path: string, message: string) => void failures.set(path, message),
     storedPins: (role: 'coach' | 'admin' = 'coach') => pins.get(ACCOUNTS[role].user_id),
+    storedViews: (role: 'coach' | 'admin' = 'coach') => views.get(ACCOUNTS[role].user_id) ?? [],
     /** Ends that user's token. */
     expire: (role: User['role']) => void expired.add(tokenOf(ACCOUNTS[role])),
     /** The paths that were asked for, without their query, and the token each request carried. */
