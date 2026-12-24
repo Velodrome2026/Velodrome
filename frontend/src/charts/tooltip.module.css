@@ -23,6 +23,11 @@
   break-inside: avoid;
 }
 
+.benchmarks {
+  margin-top: var(--space-1);
+  color: var(--color-border-strong);
+}
+
 .mark {
   flex-shrink: 0;
   width: 12px;

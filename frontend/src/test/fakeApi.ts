@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import type { Rider, SummaryRequest, SummaryResult, Team, User } from '../api'
+import type { Benchmark, Rider, SummaryRequest, SummaryResult, Team, User } from '../api'
 import { result } from './chartData'
 
 /** One account per role. All have the same password. */
@@ -38,6 +38,14 @@ const ROSTERS: Record<string, Rider[]> = {
 }
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
+
+/** The same levels for every duration: 100 to 500 W, and 1 to 5 W/kg. */
+const BENCHMARKS = (['W', 'W/kg'] as const).flatMap((unit) =>
+  (['5s', '10s', '30s', '1min', '5min', '10min', '20min', '30min', '60min', '180min'] as const).map((duration): Benchmark => {
+    const [p10, p25, p50, p75, p90] = [1, 2, 3, 4, 5].map((n) => (unit === 'W' ? n * 100 : n))
+    return { duration, unit, p10, p25, p50, p75, p90 }
+  }),
+)
 
 /** One period, the first day, with a value per rider: rider 3 has 300. */
 export const values = ({ start_date, rider_ids, series }: SummaryRequest): SummaryResult => ({
@@ -80,6 +88,7 @@ export function fakeApi(summary: (request: SummaryRequest) => SummaryResult | Pr
     if (url.pathname === '/api/auth/me') return json(user)
     if (user.role === 'guest') return json({ detail: 'Your account has no access to rider data.' }, 403)
     if (url.pathname === '/api/teams') return json(TEAMS)
+    if (url.pathname === '/api/power-benchmarks') return json(BENCHMARKS)
     if (url.pathname === '/api/pins') return json([user.user_id])
     if (url.pathname === '/api/views' || url.pathname === '/api/graphs') return json([])
     if (url.pathname === '/api/summary') {
@@ -101,7 +110,8 @@ export function fakeApi(summary: (request: SummaryRequest) => SummaryResult | Pr
   return {
     fetch,
     /** The addresses asked for so far, without the charts' requests. */
-    paths: () => fetch.mock.calls.map(([path]) => path).filter((path) => path !== '/api/summary'),
+    paths: () =>
+      fetch.mock.calls.map(([path]) => path).filter((path) => !['/api/summary', '/api/power-benchmarks'].includes(path)),
     /** The charts' requests so far. */
     summaries,
     /** From now on roster requests wait until release("main 2024"). */
