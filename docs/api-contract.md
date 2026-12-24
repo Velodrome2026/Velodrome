@@ -61,7 +61,8 @@ The answer has one list of `periods`, and each result has exactly one value per 
 | Chart | `granularity` | Series |
 |---|---|---|
 | Distance Trend | `day` | `distance_km`, day `sum` |
-| TSS Weekly Average | `week` | `tss`, day `sum`, period `mean` |
+| Trainings Total | `range` | `distance_km`, day `sum`; `elevation_gain_m` and `tss`, day `max` |
+| TSS Weekly Average | `week` | `tss`, day `mean` |
 | Average Ride Temperature | `day` | `temperature_c`, day `mean`, `band` |
 | Best Powers | `range` | `power_5s_wkg` and three more, day `max` |
 | Team radar | `range` | the 10 radar durations, day `max` |

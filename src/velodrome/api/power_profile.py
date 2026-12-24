@@ -33,7 +33,7 @@ class Benchmark(BaseModel):
 
 class RiderClass(BaseModel):
     rider_id: RiderId
-    rider_class: RiderClassKey | None  # null = no power data in the date range
+    rider_class: RiderClassKey | None  # null = no rides in the date range
     strengths: list[RiderClassKey]  # the limits the rider passes; two or more make an all-rounder
 
 
