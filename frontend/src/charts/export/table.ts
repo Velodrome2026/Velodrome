@@ -1,7 +1,7 @@
 import type { DateRange, Granularity } from '../../api'
 import { formatDay, periodName } from '../../lib/dates'
 import type { ChartRider } from '../../riders/riders'
-import { dotSeries, formatValue, isTimeData, timeSeries, totals, type ChartData, type Metric } from '../chartData'
+import { dotSeries, formatValue, isTimeData, timeSeries, totals, type ChartData, type Level, type Metric } from '../chartData'
 
 /** What every exported file says above the chart or the numbers. */
 export type Heading = { title: string; subtitle: string; dates: DateRange }
@@ -21,6 +21,9 @@ const PERIOD_NAMES: Record<Granularity, string> = {
   range: 'From',
 }
 
+/** The benchmark levels behind a radar. */
+export const levelsOf = (data: ChartData): Level[] => (data.kind === 'radar' ? (data.levels ?? []) : [])
+
 const withUnit = (name: string, unit: string) => (unit && unit !== name ? `${name} [${unit}]` : name)
 
 /** `riders` are the ones shown in the chart. Every period is included, also those without a value. */
@@ -28,7 +31,10 @@ export function buildTable(data: ChartData, riders: ChartRider[]): Table {
   if (!isTimeData(data)) {
     return {
       columns: ['Rider', ...data.metrics.map((m) => withUnit(m.name, m.unit))],
-      rows: riders.map((rider) => [rider.name, ...totals(data, rider.riderId)]),
+      rows: [
+        ...riders.map((rider) => [rider.name, ...totals(data, rider.riderId)]),
+        ...levelsOf(data).map(({ name, values }) => [`${name} percentile (benchmark)`, ...values]),
+      ],
     }
   }
   const { metric, dots, granularity, summary } = data

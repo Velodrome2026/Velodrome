@@ -1,8 +1,13 @@
-import type { Granularity, SeriesRequest, SummaryResult } from '../../api'
+import type { Benchmark, Granularity, SeriesRequest, SummaryResult } from '../../api'
 import type { ChartData, Metric } from '../../charts/chartData'
 import type { ChartId } from './charts'
 
 export type PowerUnit = 'W' | 'W/kg'
+
+export const POWER_UNITS: { value: PowerUnit; label: string }[] = [
+  { value: 'W/kg', label: 'Relative (W/kg)' },
+  { value: 'W', label: 'Absolute (W)' },
+]
 
 type SummarySeries = Metric & {
   request: SeriesRequest
@@ -15,9 +20,9 @@ export type SummaryChartDefinition = {
   subtitle: string
   /**
    * A line shows one series over time, and a second one as dots in a row under it.
-   * Bars show one value per series, for the whole range.
+   * Bars and a radar show one value per series, for the whole range.
    */
-  kind: 'line' | 'bars'
+  kind: 'line' | 'bars' | 'radar'
   granularity: Granularity
   series: SummarySeries[]
 }
@@ -28,10 +33,10 @@ const ask = (
   band = false,
 ): SeriesRequest => ({ metric, day_summary, band, top: 0 })
 
-type PowerDuration = '5s' | '1min' | '5min' | '20min'
+type PowerDuration = Benchmark['duration']
 
 /** The best power of a duration, in both units. */
-const bestPower = (duration: PowerDuration, name: string): SummarySeries[] => [
+export const bestPower = (duration: PowerDuration, name: string): SummarySeries[] => [
   { name, unit: 'W', powerUnit: 'W', request: ask(`power_${duration}_w`, 'max') },
   { name, unit: 'W/kg', powerUnit: 'W/kg', request: ask(`power_${duration}_wkg`, 'max') },
 ]
@@ -117,6 +122,6 @@ export function toChartData(
       return position === -1 ? [] : [{ ...r, series: position }]
     }),
   }
-  if (kind === 'bars') return { kind, summary, metrics: shown }
+  if (kind !== 'line') return { kind, summary, metrics: shown }
   return { kind, summary, granularity, metric: shown[0], dots: shown[1] }
 }

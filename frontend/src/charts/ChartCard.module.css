@@ -9,7 +9,14 @@
   border-radius: var(--radius-md);
 }
 
+/* A circle uses only its height, so it needs more of it. */
+.card[data-kind='radar'] {
+  --chart-height: 320px;
+}
+
+/* The table under a radar can be higher than the screen. */
 .card:fullscreen {
+  overflow-y: auto;
   padding: var(--space-6);
   border: none;
   border-radius: 0;
@@ -115,6 +122,30 @@
 
 .rider[aria-pressed='false'] .riderName {
   text-decoration: line-through;
+}
+
+.levels {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  color: var(--color-text-subtle);
+  font-size: var(--text-xs);
+  list-style: none;
+}
+
+.levels li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.swatch {
+  width: 12px;
+  height: 12px;
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-xs);
 }
 
 .note {

@@ -128,6 +128,24 @@ test('SVG is one valid picture with the title, dates, units and only the shown r
   expect(text).not.toMatch(/var\(--|(href|src)="(?!#)|url\((?!#)/) // nothing from outside the file
 })
 
+test('the benchmark levels of a radar are named in the picture and have rows in the table', async () => {
+  const metrics = ['5 s', '1 min', '5 min'].map((name) => ({ name, unit: 'W' }))
+  const data: ChartData = {
+    kind: 'radar',
+    metrics,
+    levels: [{ name: '10th', values: [600, 300, 200] }, { name: '90th', values: [1000, 500, 400] }],
+    summary: { periods: ['2026-03-01'], results: metrics.map((_, i) => result(1, i, [900 - i * 300])) },
+  }
+  expect(buildTable(data, [ADA]).rows).toEqual([
+    ['Ada', 900, 600, 300],
+    ['10th percentile (benchmark)', 600, 300, 200],
+    ['90th percentile (benchmark)', 1000, 500, 400],
+  ])
+  const { text } = await download('svg', { data, riders: [ADA] })
+  const words = [...new DOMParser().parseFromString(text, 'image/svg+xml').querySelectorAll('text')].map((t) => t.textContent)
+  expect(words).toEqual(expect.arrayContaining(['Benchmark percentiles', '10th', '90th', 'Ada']))
+})
+
 test('a zoomed picture shows and names the zoomed dates; the numbers have them all', async () => {
   const zoom = zoomTo(1, 2)
   const picture = await download('svg', { zoom })

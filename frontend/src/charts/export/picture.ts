@@ -4,7 +4,7 @@ import { SHAPE_PATHS } from '../../riders/shapes'
 import { legendNote, type ChartData } from '../chartData'
 import type { ZoomRange } from '../EChart'
 import { buildOption, readTheme, type ChartSettings } from '../options'
-import { datesText, unitsText, type Heading } from './table'
+import { datesText, levelsOf, unitsText, type Heading } from './table'
 import { escapeXml } from './xml'
 
 /** The same size on every screen, whatever the size of the card. */
@@ -36,7 +36,9 @@ export function toSvg({ heading, data, riders, settings, zoom }: Props): Picture
   const plotWidth = WIDTH - 2 * MARGIN
   const option = { ...buildOption(data, riders, settings), animation: false, textStyle: { fontFamily: FONT } }
   const legendTop = PLOT_TOP + PLOT_HEIGHT + 24
-  const height = legendTop + Math.ceil(riders.length / LEGEND_COLUMNS) * LEGEND_ROW + 12
+  const levels = levelsOf(data)
+  const levelsTop = legendTop + Math.ceil(riders.length / LEGEND_COLUMNS) * LEGEND_ROW
+  const height = levelsTop + (levels.length > 0 ? LEGEND_ROW : 0) + 12
   const units = unitsText(data)
   const text = (y: number, size: number, color: string, content: string, weight = 400) =>
     `<text x="${MARGIN}" y="${y}" font-size="${size}" font-weight="${weight}" fill="${color}">${escapeXml(content)}</text>`
@@ -49,6 +51,12 @@ export function toSvg({ heading, data, riders, settings, zoom }: Props): Picture
       `<text x="18" y="10" font-size="12" fill="${theme.text}">${escapeXml(note ? `${rider.name} · ${note}` : rider.name)}</text></g>`
     )
   })
+  // What the shaded rings mean.
+  const levelNames = levels.map(
+    ({ name }, i) =>
+      `<g transform="translate(${MARGIN + 150 + i * 70} ${levelsTop})"><rect width="12" height="12" rx="3" fill="${theme.levels[i]}" stroke="${theme.grid}"/>` +
+      `<text x="18" y="10" font-size="12" fill="${theme.muted}">${escapeXml(name)}</text></g>`,
+  )
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${height}" viewBox="0 0 ${WIDTH} ${height}" font-family="${FONT}">` +
     `<rect width="100%" height="100%" fill="#ffffff"/>` +
@@ -56,7 +64,9 @@ export function toSvg({ heading, data, riders, settings, zoom }: Props): Picture
     text(56, 13, theme.muted, heading.subtitle) +
     text(76, 13, theme.muted, datesText(heading.dates) + (units && ` · Units: ${units}`)) +
     `<g transform="translate(${MARGIN} ${PLOT_TOP})">${drawPlot(option, plotWidth, zoom)}</g>` +
-    `${legend.join('')}</svg>`
+    legend.join('') +
+    (levels.length > 0 ? text(levelsTop + 10, 12, theme.muted, 'Benchmark percentiles') : '') +
+    `${levelNames.join('')}</svg>`
   return { svg, width: WIDTH, height }
 }
 

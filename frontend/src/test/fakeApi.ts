@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import type { Rider, SummaryRequest, SummaryResult, Team, User } from '../api'
+import type { Benchmark, Rider, SummaryRequest, SummaryResult, Team, User } from '../api'
 import { result } from './chartData'
 
 /** One account per role. All have the same password. */
@@ -39,6 +39,14 @@ const ROSTERS: Record<string, Rider[]> = {
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 
+/** The same levels for every duration: 100 to 500 W, and 1 to 5 W/kg. */
+const BENCHMARKS = (['W', 'W/kg'] as const).flatMap((unit) =>
+  (['5s', '10s', '30s', '1min', '5min', '10min', '20min', '30min', '60min', '180min'] as const).map((duration): Benchmark => {
+    const [p10, p25, p50, p75, p90] = [1, 2, 3, 4, 5].map((n) => (unit === 'W' ? n * 100 : n))
+    return { duration, unit, p10, p25, p50, p75, p90 }
+  }),
+)
+
 /** One period, the first day, with a value per rider: rider 3 has 300. */
 export const values = ({ start_date, rider_ids, series }: SummaryRequest): SummaryResult => ({
   periods: [start_date],
@@ -51,8 +59,20 @@ const noValues = (request: SummaryRequest): SummaryResult => ({
   results: request.rider_ids.flatMap((id) => request.series.map((_, i) => result(id, i, [null]))),
 })
 
-/** Answers like the real API: without a good token it refuses. `summary` answers the charts; it may wait or throw. */
-export function fakeApi(summary: (request: SummaryRequest) => SummaryResult | Promise<SummaryResult> = noValues) {
+type Options = {
+  /** The pins that are already saved. */
+  coachPins?: number[]
+  adminPins?: number[]
+  /** Answers the charts; it may wait or throw. */
+  summary?: (request: SummaryRequest) => SummaryResult | Promise<SummaryResult>
+}
+
+/** Answers like the real API: without a good token it refuses. */
+export function fakeApi({ coachPins = [], adminPins = [], summary = noValues }: Options = {}) {
+  const pins = new Map([
+    [ACCOUNTS.coach.user_id, coachPins],
+    [ACCOUNTS.admin.user_id, adminPins],
+  ])
   const waiting = new Map<string, () => void>()
   let holding = false
   const expired = new Set<string>()
@@ -80,7 +100,15 @@ export function fakeApi(summary: (request: SummaryRequest) => SummaryResult | Pr
     if (url.pathname === '/api/auth/me') return json(user)
     if (user.role === 'guest') return json({ detail: 'Your account has no access to rider data.' }, 403)
     if (url.pathname === '/api/teams') return json(TEAMS)
-    if (url.pathname === '/api/pins') return json([user.user_id])
+    if (url.pathname === '/api/power-benchmarks') return json(BENCHMARKS)
+    const saved = pins.get(user.user_id) ?? []
+    if (url.pathname === '/api/pins') return json(saved)
+    if (url.pathname.startsWith('/api/pins/')) {
+      const riderId = Number(url.pathname.split('/').at(-1))
+      const others = saved.filter((id) => id !== riderId)
+      pins.set(user.user_id, init.method === 'PUT' ? [...others, riderId] : others)
+      return new Response(null, { status: 204 })
+    }
     if (url.pathname === '/api/views' || url.pathname === '/api/graphs') return json([])
     if (url.pathname === '/api/summary') {
       const request = JSON.parse(String(init.body)) as SummaryRequest
@@ -101,7 +129,8 @@ export function fakeApi(summary: (request: SummaryRequest) => SummaryResult | Pr
   return {
     fetch,
     /** The addresses asked for so far, without the charts' requests. */
-    paths: () => fetch.mock.calls.map(([path]) => path).filter((path) => path !== '/api/summary'),
+    paths: () =>
+      fetch.mock.calls.map(([path]) => path).filter((path) => !['/api/summary', '/api/power-benchmarks'].includes(path)),
     /** The charts' requests so far. */
     summaries,
     /** From now on roster requests wait until release("main 2024"). */
@@ -111,6 +140,7 @@ export function fakeApi(summary: (request: SummaryRequest) => SummaryResult | Pr
     release: (roster: string) => waiting.get(roster)!(),
     /** Makes the next request to that path an error. */
     fail: (path: string, message: string) => void failures.set(path, message),
+    storedPins: (role: 'coach' | 'admin' = 'coach') => pins.get(ACCOUNTS[role].user_id),
     /** Ends that user's token. */
     expire: (role: User['role']) => void expired.add(tokenOf(ACCOUNTS[role])),
     /** The paths that were asked for, without their query, and the token each request carried. */

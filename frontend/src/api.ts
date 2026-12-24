@@ -4,6 +4,7 @@ type Schemas = components['schemas']
 export type TeamKey = Schemas['Team']['team']
 export type Team = Schemas['Team']
 export type Rider = Schemas['Rider']
+export type Benchmark = Schemas['Benchmark']
 export type SeriesRequest = Schemas['SeriesRequest']
 export type SummaryRequest = Schemas['SummaryRequest']
 export type SummaryResult = Schemas['SummaryResult']
@@ -31,7 +32,7 @@ export function setToken(next: string | null, whenRefused?: (expired: boolean) =
 // --- Requests
 
 /** The error's message can be shown to the user. */
-async function requestJson<T>(path: string, init: RequestInit): Promise<T> {
+async function send(path: string, init: RequestInit): Promise<Response> {
   const sent = token
   const headers = new Headers(init.headers)
   if (sent !== null) headers.set('Authorization', `Bearer ${sent}`)
@@ -54,7 +55,11 @@ async function requestJson<T>(path: string, init: RequestInit): Promise<T> {
       typeof body?.detail === 'string' ? body.detail : `The server returned an error (HTTP ${response.status}).`,
     )
   }
-  return response.json()
+  return response
+}
+
+async function requestJson<T>(path: string, init: RequestInit): Promise<T> {
+  return (await send(path, init)).json()
 }
 
 const getJson = <T>(path: string, signal: AbortSignal) => requestJson<T>(path, { signal })
@@ -83,5 +88,12 @@ export function getRiders(team: TeamKey, season: number, dates: DateRange, signa
   return getJson<Rider[]>(`/api/riders?${query}`, signal)
 }
 
+export const getBenchmarks = (signal: AbortSignal) => getJson<Benchmark[]>('/api/power-benchmarks', signal)
+
 export const getSummary = (request: SummaryRequest, signal: AbortSignal) =>
   postJson<SummaryResult>('/api/summary', request, signal)
+
+/** Pins or unpins one rider. Doing it twice changes nothing. */
+export async function savePin(riderId: number, isPinned: boolean): Promise<void> {
+  await send(`/api/pins/${riderId}`, { method: isPinned ? 'PUT' : 'DELETE' })
+}
