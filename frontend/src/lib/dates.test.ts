@@ -5,6 +5,7 @@ import {
   formatDayTime,
   isDateChoice,
   lastWeeks,
+  moveToSeason,
   parseDay,
   periodName,
   rangeOf,
@@ -33,6 +34,18 @@ test.each([
 test('chosen days stay the same in every season', () => {
   const days = { start: '2023-03-01', end: '2023-03-31' }
   expect(rangeOf(days, 2024)).toBe(days)
+})
+
+test.each([
+  ['the same days', '2026-03-01', '2026-05-31', 2024, '2024-03-01', '2024-05-31'],
+  ['a range already in that year', '2024-03-01', '2024-05-31', 2024, '2024-03-01', '2024-05-31'],
+  ['across New Year', '2023-12-25', '2024-01-07', 2022, '2021-12-25', '2022-01-07'],
+  ['29 February to a year without it', '2024-02-29', '2024-02-29', 2023, '2023-02-28', '2023-02-28'],
+  ['an end that is still to come: today', '2024-10-01', '2024-12-31', 2026, '2026-10-01', '2026-12-24'],
+  ['only days still to come: the last weeks', '2024-12-26', '2024-12-31', 2026, '2026-10-01', '2026-12-24'],
+  ['before the first season', '2024-12-01', '2025-01-31', 2015, '2015-01-01', '2015-01-31'],
+])('a range moves to another season: %s', (_, start, end, season, newStart, newEnd) => {
+  expect(moveToSeason({ start, end }, season, new Date(2026, 11, 24))).toEqual({ start: newStart, end: newEnd })
 })
 
 test('days are shown day first', () => {

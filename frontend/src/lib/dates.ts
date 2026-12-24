@@ -50,6 +50,27 @@ export function rangeOf(choice: DateChoice, season?: number, today = new Date())
   return lastWeeks(choice.weeks, isOver ? new Date(season, 11, 31) : today)
 }
 
+/**
+ * The same days and months in the year of another season; the end decides the year of a range across New Year.
+ * It never ends after today. When all its days are still to come, it is the last weeks instead.
+ */
+export function moveToSeason(range: DateRange, season: number, today = new Date()): DateRange {
+  const years = season - Number(range.end.slice(0, 4))
+  if (years === 0) return range
+  const start = addYears(range.start, years)
+  const end = addYears(range.end, years)
+  const lastDay = isoDay(today)
+  if (start > lastDay) return rangeOf({ weeks: MAX_WEEKS }, season, today)
+  return { start: start < FIRST_DAY ? FIRST_DAY : start, end: end > lastDay ? lastDay : end }
+}
+
+/** 29 February becomes the 28th in a year without it. */
+function addYears(day: string, years: number): string {
+  const month = `${Number(day.slice(0, 4)) + years}${day.slice(4, 8)}`
+  const moved = month + day.slice(8)
+  return isDay(moved) ? moved : `${month}28`
+}
+
 /** Checks a choice that was read from the browser's storage. */
 export function isDateChoice(value: unknown): value is DateChoice {
   if (typeof value !== 'object' || value === null) return false
