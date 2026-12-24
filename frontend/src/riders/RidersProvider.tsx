@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useReducer, useState, type ReactNode } from 'react'
-import { getRiders, getTeams } from '../api'
+import { getRiderClasses, getRiders, getTeams, type RiderClassKey } from '../api'
 import { isDateChoice, MAX_WEEKS, rangeOf, type DateChoice } from '../lib/dates'
 import { load } from '../lib/load'
 import { useStored } from '../lib/useStored'
@@ -10,10 +10,11 @@ const DEFAULT_DATES: DateChoice = { weeks: MAX_WEEKS }
 
 /** Loads teams and rosters, and holds what is chosen. It sits above the pages, so switching pages keeps the choice. */
 export function RidersProvider({ children }: { children: ReactNode }) {
-  const [{ attempt, ...state }, dispatch] = useReducer(ridersReducer, INITIAL_STATE)
+  const [{ attempt, classesAttempt, ...state }, dispatch] = useReducer(ridersReducer, INITIAL_STATE)
   const [dateChoice, setDateChoice] = useStored('velodrome.dates', DEFAULT_DATES, isDateChoice)
   const dates = useMemo(() => rangeOf(dateChoice), [dateChoice])
   const [sortOrder, setSortOrder] = useState<SortOrder>('name-asc')
+  const [classFilter, setClassFilter] = useState<RiderClassKey | null>(null)
   const [isPanelOpen, setPanelOpen] = useState(true)
 
   const hasTeams = state.teams !== null
@@ -34,6 +35,16 @@ export function RidersProvider({ children }: { children: ReactNode }) {
     )
   }, [team, season, dates, attempt])
 
+  // On their own: the list doesn't wait for the classes, and works without them.
+  useEffect(() => {
+    if (team === undefined || season === undefined) return
+    return load(
+      (signal) => getRiderClasses(team, season, dates, signal),
+      (classes) => dispatch({ type: 'classesLoaded', classes, dates }),
+      (message) => dispatch({ type: 'classesFailed', message }),
+    )
+  }, [team, season, dates, attempt, classesAttempt])
+
   function loadFailed(message: string) {
     dispatch({ type: 'loadFailed', message })
   }
@@ -45,13 +56,16 @@ export function RidersProvider({ children }: { children: ReactNode }) {
         dates,
         dateChoice,
         sortOrder,
+        classFilter,
         isPanelOpen,
         pickRoster: (team, season) => dispatch({ type: 'rosterPicked', team, season }),
         toggleRider: (riderId) => dispatch({ type: 'riderToggled', riderId }),
         setDateChoice,
         setSortOrder,
+        setClassFilter,
         setPanelOpen,
         retry: () => dispatch({ type: 'retried' }),
+        retryClasses: () => dispatch({ type: 'classesRetried' }),
       }}
     >
       {children}

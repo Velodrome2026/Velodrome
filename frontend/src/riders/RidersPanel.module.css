@@ -52,10 +52,13 @@
   list-style: none;
 }
 
-/* --- Pins --- */
-.problem {
+/* --- Messages above the list --- */
+.problems {
   position: sticky; /* seen from anywhere in a long list */
   top: 0;
+}
+
+.problem {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -66,6 +69,14 @@
   font-size: var(--text-xs);
 }
 
+.noMatch {
+  margin: 0;
+  padding-bottom: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+/* --- Pins --- */
 .row {
   display: flex;
   align-items: center;
@@ -125,6 +136,21 @@
   color: var(--color-text-subtle);
 }
 
+/* Greyed: another class was chosen in the menu. */
+.rider[aria-disabled] {
+  background: var(--color-bg);
+  color: var(--color-text-subtle);
+  cursor: not-allowed;
+}
+
+.rider[aria-disabled]:hover {
+  border-color: var(--color-border);
+}
+
+.rider[aria-disabled] .badge {
+  background: var(--color-text-subtle);
+}
+
 /* After no-data: a selected rider looks selected either way. */
 .rider[aria-pressed='true'] {
   background: var(--color-ink);
@@ -142,6 +168,45 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* A circle for one letter, a pill for TT. */
+.badge {
+  display: grid;
+  flex-shrink: 0;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 var(--space-1);
+  place-items: center;
+  border-radius: var(--radius-full);
+  color: var(--color-on-class);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+}
+
+.badge[data-class='sprinter'] {
+  background: var(--class-sprinter);
+}
+
+.badge[data-class='puncher'] {
+  background: var(--class-puncher);
+}
+
+.badge[data-class='climber'] {
+  background: var(--class-climber);
+}
+
+.badge[data-class='time_trialist'] {
+  background: var(--class-time-trialist);
+}
+
+.badge[data-class='all_rounder'] {
+  background: var(--class-all-rounder);
+}
+
+.badge[data-class='domestique'] {
+  background: var(--class-domestique);
 }
 
 .noData {
