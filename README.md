@@ -126,4 +126,4 @@ CLAUDE.md            Project context and rules for Claude Code
 
 ## Team
 
-Roii Agassi and Hillel, Ben-Gurion University of the Negev, with the NSN Cycling Team.
+Roii, Hillel, Yuval, Tomer - Ben-Gurion University of the Negev, with the NSN Cycling Team.
