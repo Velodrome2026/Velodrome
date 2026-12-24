@@ -1,0 +1,174 @@
+import { beforeEach, expect, test, vi } from 'vitest'
+import { ADA, BEN, climb, result } from '../../test/chartData'
+import type { ChartData } from '../chartData'
+import '../EChart' // registers the parts of ECharts
+import { downloadChart, printChart, zoomedHeading, type Format, type ShownChart } from './exportChart'
+import { toPdf } from './pdf'
+import { buildTable } from './table'
+import { crc32 } from './xlsx'
+
+const DAYS = ['2026-03-01', '2026-03-02', '2026-03-03', '2026-03-04']
+const DATA = climb(DAYS, result(1, 0, [100.123, null, 300, 0]), result(2, 0, [50, 60, 70, 80]))
+const CHART: ShownChart = {
+  heading: { title: 'Climb: Trend', subtitle: 'Daily climb · m', dates: { start: '2026-03-01', end: '2026-03-04' } },
+  data: DATA,
+  riders: [ADA, BEN],
+  settings: { showAverage: false, groupBy: 'metrics' },
+  zoom: [],
+}
+const zoomTo = (startValue: number, endValue: number) => [{ dataZoomId: 'toolbox-dataZoom_xAxis0', startValue, endValue }]
+const TOTALS: ChartData = {
+  kind: 'bars',
+  metrics: [{ name: 'Distance', unit: 'km' }, { name: 'TSS', unit: 'TSS' }],
+  summary: { periods: ['2026-03-01'], results: [result(1, 0, [500]), result(1, 1, [null])] },
+}
+
+const saved: { name: string; blob: Blob }[] = []
+const fetch = vi.fn()
+
+beforeEach(() => {
+  saved.length = 0
+  fetch.mockClear()
+  vi.stubGlobal('fetch', fetch)
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null) // text is measured without it
+  let blob: Blob
+  URL.createObjectURL = (made) => {
+    blob = made as Blob
+    return 'blob:test'
+  }
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+    saved.push({ name: this.download, blob })
+  })
+  return () => vi.restoreAllMocks()
+})
+
+/** Keeps the mark at the start of a CSV. */
+const decode = (bytes: Uint8Array) => new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes)
+
+async function download(format: Format, chart: Partial<ShownChart> = {}) {
+  await downloadChart({ ...CHART, ...chart }, format)
+  const { name, blob } = saved.at(-1)!
+  const bytes = new Uint8Array(await blob.arrayBuffer())
+  return { name, bytes, text: decode(bytes) }
+}
+
+/** The files in a zip, each checked against its checksum. */
+function unzip(zip: Uint8Array): Record<string, string> {
+  const view = new DataView(zip.buffer)
+  const files: Record<string, string> = {}
+  let at = 0
+  while (view.getUint32(at, true) === 0x04034b50) {
+    const size = view.getUint32(at + 18, true)
+    const nameEnd = at + 30 + view.getUint16(at + 26, true)
+    const content = zip.slice(nameEnd, nameEnd + size)
+    expect(view.getUint32(at + 14, true)).toBe(crc32(content))
+    files[decode(zip.slice(at + 30, nameEnd))] = decode(content)
+    at = nameEnd + size
+  }
+  const end = zip.length - 22
+  expect(view.getUint32(end, true)).toBe(0x06054b50)
+  expect(view.getUint32(end + 16, true)).toBe(at) // where the directory starts
+  return files
+}
+
+test('the checksum is the one zip files use', () => {
+  expect(crc32(new TextEncoder().encode('123456789'))).toBe(0xcbf43926) // the published check value
+})
+
+test('CSV has the title, dates, riders and units; missing is empty and zero is 0', async () => {
+  const { name, text } = await download('csv')
+  expect(name).toBe('Climb- Trend 2026-03-01 to 2026-03-04.csv')
+  expect(text).toBe(
+    '\uFEFFClimb: Trend\r\nDaily climb · m\r\nDates: 01/03/2026 to 04/03/2026\r\n\r\n' +
+      'Day,Ada [m],Ben [m]\r\n2026-03-01,100.123,50\r\n2026-03-02,,60\r\n2026-03-03,300,70\r\n2026-03-04,0,80\r\n',
+  )
+})
+
+test('CSV text with a comma or quotes stays one cell, and is never a formula', async () => {
+  const { text } = await download('csv', { data: TOTALS, riders: [{ ...ADA, name: '=Ada, "A"' }] })
+  expect(text).toContain('\r\n"\'=Ada, ""A""",500,\r\n')
+})
+
+test('Excel gets real dates and numbers, and names are safe in XML', async () => {
+  const { name, bytes } = await download('xlsx', { riders: [{ ...ADA, name: 'Ada & <Co>' }] })
+  expect(name).toMatch(/\.xlsx$/)
+  const files = unzip(bytes)
+  for (const xml of Object.values(files)) {
+    expect(new DOMParser().parseFromString(xml, 'application/xml').querySelector('parsererror')).toBeNull()
+  }
+  const sheet = files['xl/worksheets/sheet1.xml']
+  expect(sheet).toContain('Ada &amp; &lt;Co&gt; [m]')
+  expect(sheet).toContain('Dates: 01/03/2026 to 04/03/2026')
+  expect(sheet).toContain('<row><c s="2"><v>46082</v></c><c><v>100.123</v></c></row>') // 1 March 2026
+  expect(sheet).toContain('<row><c s="2"><v>46083</v></c><c/></row>')
+})
+
+test('a table has a column for the lowest, the highest and the dots, and totals have a row per rider', () => {
+  const data: ChartData = {
+    ...climb(['2026-03-02'], result(1, 0, [20], [15], [25]), result(1, 1, [68])),
+    kind: 'line',
+    granularity: 'week',
+    metric: { name: 'Temperature', unit: '°C' },
+    dots: { name: 'Weight', unit: 'kg' },
+  } as ChartData
+  expect(buildTable(data, [ADA])).toEqual({
+    columns: ['Week starting', 'Ada [°C]', 'Ada lowest [°C]', 'Ada highest [°C]', 'Ada weight [kg]'],
+    rows: [[{ day: '2026-03-02', granularity: 'week' }, 20, 15, 25, 68]],
+  })
+  expect(buildTable(TOTALS, [ADA])).toEqual({ columns: ['Rider', 'Distance [km]', 'TSS'], rows: [['Ada', 500, null]] })
+})
+
+test('SVG is one valid picture with the title, dates, units and only the shown riders', async () => {
+  const { text } = await download('svg', { riders: [{ ...BEN, name: 'Ben & Co' }] })
+  const svg = new DOMParser().parseFromString(text, 'image/svg+xml')
+  expect(svg.querySelector('parsererror')).toBeNull()
+  const words = [...svg.querySelectorAll('text')].map((t) => t.textContent)
+  expect(words).toEqual(expect.arrayContaining(['Climb: Trend', 'Daily climb · m', '01/03/2026 to 04/03/2026 · Units: m', 'Ben & Co']))
+  expect(words).not.toContain('Ada')
+  expect(text).not.toMatch(/var\(--|(href|src)="(?!#)|url\((?!#)/) // nothing from outside the file
+})
+
+test('a zoomed picture shows and names the zoomed dates; the numbers have them all', async () => {
+  const zoom = zoomTo(1, 2)
+  const picture = await download('svg', { zoom })
+  expect(picture.name).toBe('Climb- Trend 2026-03-02 to 2026-03-03.svg')
+  expect(picture.text).toContain('02/03/2026 to 03/03/2026')
+  expect(picture.text).not.toBe((await download('svg')).text)
+  expect((await download('csv', { zoom })).name).toContain('2026-03-01 to 2026-03-04')
+})
+
+test('a zoom that reaches the last week ends on the last day that was asked for', () => {
+  const data = { ...DATA, granularity: 'week', summary: { periods: ['2026-02-23', '2026-03-02'], results: [] } } as ChartData
+  const dates = (from: number, to: number) => zoomedHeading({ ...CHART, data, zoom: zoomTo(from, to) }).dates
+  expect(dates(0, 0)).toEqual({ start: '2026-03-01', end: '2026-03-01' })
+  expect(dates(1, 1)).toEqual({ start: '2026-03-02', end: '2026-03-04' })
+})
+
+test('every part of the PDF is where its table says', async () => {
+  const jpeg = new Blob([new Uint8Array([0xff, 0xd8, 1, 2, 0xff, 0xd9])])
+  // One character per byte, so positions in the text are positions in the file.
+  const pdf = String.fromCharCode(...new Uint8Array(await toPdf(jpeg, 960, 600).arrayBuffer()))
+  const table = Number(/startxref\n(\d+)/.exec(pdf)![1])
+  expect(pdf.slice(table, table + 4)).toBe('xref')
+  const starts = [...pdf.slice(table).matchAll(/(\d{10}) 00000 n/g)].map((m) => Number(m[1]))
+  expect(starts.map((s) => pdf.slice(s, s + 7))).toEqual([1, 2, 3, 4, 5].map((n) => `${n} 0 obj`))
+})
+
+test('print opens only the chart, and cleans up after', () => {
+  printChart(CHART)
+  const frame = document.querySelector('iframe')!
+  expect(frame.srcdoc).toContain('Climb: Trend')
+  const print = vi.fn()
+  frame.contentWindow!.print = print
+  frame.onload!(new Event('load'))
+  expect(print).toHaveBeenCalledOnce()
+  frame.contentWindow!.onafterprint!(new Event('afterprint'))
+  expect(document.querySelector('iframe')).toBeNull()
+})
+
+test('no export sends a request', async () => {
+  await download('csv')
+  await download('xlsx')
+  await download('svg')
+  expect(fetch).not.toHaveBeenCalled()
+})

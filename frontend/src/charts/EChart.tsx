@@ -3,7 +3,7 @@ import { DataZoomInsideComponent, GridComponent, MarkLineComponent, PolarCompone
 import { init, use as register, type ECharts, type EChartsCoreOption } from 'echarts/core'
 import { LabelLayout } from 'echarts/features'
 import { SVGRenderer } from 'echarts/renderers'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import { Button } from '../components/Button'
 import styles from './EChart.module.css'
 
@@ -23,9 +23,13 @@ register([
 ])
 
 /** One axis of the zoomed box. After a reset it has `start` and `end` instead of values. */
-type ZoomRange = { dataZoomId: string; startValue?: number; endValue?: number }
+export type ZoomRange = { dataZoomId: string; startValue?: number; endValue?: number }
+
+/** What the chart is zoomed in on now. Empty: it shows everything. */
+export type EChartHandle = { zoom: () => ZoomRange[] }
 
 type Props = {
+  ref?: Ref<EChartHandle>
   /** Memoised: a new object redraws the chart. */
   option: EChartsCoreOption
   /** What the chart shows, for screen readers. */
@@ -35,12 +39,13 @@ type Props = {
 }
 
 /** Draws an ECharts option and fills its parent. Dragging a box zooms in on it. */
-export function EChart({ option, label, zoomKey }: Props) {
+export function EChart({ ref, option, label, zoomKey }: Props) {
   const frame = useRef<HTMLDivElement>(null)
   const element = useRef<HTMLDivElement>(null)
   const chartRef = useRef<ECharts | null>(null)
   const zoom = useRef<{ key: string | null; ranges: ZoomRange[] }>({ key: null, ranges: [] })
   const [isZoomed, setZoomed] = useState(false)
+  useImperativeHandle(ref, () => ({ zoom: () => zoom.current.ranges }), [])
 
   useEffect(() => {
     const chart = init(element.current, null, { renderer: 'svg' })

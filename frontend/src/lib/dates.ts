@@ -65,7 +65,7 @@ export function axisLabel(day: string, granularity: Granularity, periods: string
   return crossesNewYear ? `${date}/${month}\n${year}` : `${date}/${month}`
 }
 
-function addDays(day: string, count: number): string {
+export function addDays(day: string, count: number): string {
   const [year, month, date] = day.split('-').map(Number)
   return isoDay(new Date(year, month - 1, date + count))
 }

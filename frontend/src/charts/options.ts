@@ -315,7 +315,7 @@ const share = (value: number | null, top: number) => (value === null ? null : to
 type Theme = ReturnType<typeof readTheme>
 
 /** ECharts can't read CSS variables, so their values are read here. */
-function readTheme() {
+export function readTheme() {
   const style = getComputedStyle(document.documentElement)
   const token = (name: string) => style.getPropertyValue(name).trim()
   return {

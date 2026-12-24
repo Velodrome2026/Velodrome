@@ -121,6 +121,12 @@ export const ExitFullScreenIcon = () => (
   </Icon>
 )
 
+export const DownloadIcon = () => (
+  <Icon>
+    <path d="M12 4v11M7 10.5l5 5 5-5M4 20h16" />
+  </Icon>
+)
+
 export const ChevronDownIcon = () => (
   <Icon>
     <path d="M6 9l6 6 6-6" />
