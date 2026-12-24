@@ -51,6 +51,7 @@ def test_weight_is_the_mean_of_the_last_three_weigh_ins_of_four_weeks_then_an_ol
     assert weight_at(RIDE_DAY, [(datetime(2023, 1, 1), 68.0)], 65) == (68.0, "older weigh-in")
     assert weight_at(RIDE_DAY, [(datetime(2024, 6, 1), 68.0), (datetime(2024, 5, 30), 7.0)], 65) == (65.0, "profile")
     assert weight_at(RIDE_DAY, [], None) == (None, "none")
+    assert weight_at(RIDE_DAY, [], 41.0) == (None, "none")  # impossible
 
 
 @pytest.mark.parametrize(("watts", "wkg", "expected"), [
@@ -68,3 +69,11 @@ def test_an_impossible_temperature_is_left_out_of_the_report():
                            "power_5_minutes", "power_20_minutes"))
     rides = [row(temp_avg=value, **empty) for value in (-21.0, 12.0, 30.0, 60.0)]
     assert "Ride temperature (C)    lowest ride 12.0, highest ride 30.0" in rider_report(rides, [], None)
+
+
+def test_an_impossible_best_power_is_left_out_by_the_limit_of_its_duration():
+    values = dict.fromkeys(("distance", "elevation_gain", "tss_actual", "temp_avg", "power_1_minute",
+                            "power_5_minutes"))
+    report = rider_report([row(power_5_seconds=900.0, power_20_minutes=900.0, **values)], [], None)
+    assert any(line.startswith("Best 5 s ") and "900 W" in line for line in report)
+    assert any(line.startswith("Best 20 min ") and line.endswith("no data") for line in report)

@@ -55,8 +55,8 @@ def test_the_endpoint_gives_the_answer_keys_totals(client, rollback_conn, period
             _total(max, [key.in_range(r["elevation_gain"], key.MAX_CLIMB_M, zero_counts=True) for r in rides]),
             _total(max, tss),
             _total(sum, [key.in_range(r["total_time"], key.MAX_HOURS) for r in rides]),
-            _total(max, [key.in_range(r["power_5_seconds"], key.MAX_WATTS) for r in rides]),
-            _total(max, [key.in_range(r["power_20_minutes"], key.MAX_WATTS) for r in rides]),
+            _total(max, [key.in_range(r["power_5_seconds"], key.MAX_WATTS["5 s"]) for r in rides]),
+            _total(max, [key.in_range(r["power_20_minutes"], key.MAX_WATTS["20 min"]) for r in rides]),
         ]
         got = [totals[rider, i][0] for i in range(len(expected))]
         same = [g == pytest.approx(e) for g, e in zip(got, expected, strict=True)]
@@ -65,6 +65,28 @@ def test_the_endpoint_gives_the_answer_keys_totals(client, rollback_conn, period
         same = [v == pytest.approx(by_week.get(datetime.fromisoformat(w).date()))
                 for w, v in zip(weeks, weekly[rider, 0], strict=True)]
         assert all(same), "TSS per week"
+
+
+def test_best_w_per_kg_matches_the_answer_key_and_is_the_same_in_every_granularity(client, rollback_conn):
+    metrics = {"power_5s_wkg": "power_5_seconds", "power_1min_wkg": "power_1_minute",
+               "power_5min_wkg": "power_5_minutes", "power_20min_wkg": "power_20_minutes"}
+    riders = {"riders": list(key.RIDERS)}
+    weigh_ins = {r: [] for r in key.RIDERS}
+    for row in rollback_conn.execute(key.WEIGHTS_SQL, riders).mappings():
+        weigh_ins[row["cyclist_id"]].append((row["date_time"], float(row["kg"])))
+    profiles = {r["cyclist_id"]: r["kg"] for r in rollback_conn.execute(key.PROFILE_SQL, riders).mappings()}
+    for _, start, end in key.PERIODS:
+        all_rides = _expected_rides(rollback_conn, start, end)
+        answers = [_ask(client, start, end, granularity, *((m, "max") for m in metrics))[1]
+                   for granularity in ("range", "month", "week", "day")]
+        for rider in key.RIDERS:
+            rides = [(r, key.weight_at(r["workout_datetime"], weigh_ins[rider], profiles.get(rider))[0])
+                     for r in all_rides if r["cyclist_id"] == rider]
+            for i, (label, column) in enumerate(zip(key.MAX_WATTS, metrics.values(), strict=True)):
+                watts = [(key.in_range(r[column], key.MAX_WATTS[label]), kg) for r, kg in rides]
+                expected = _total(max, [w / kg if w and kg else None for w, kg in watts])
+                same = [_total(max, answer[rider, i]) == pytest.approx(expected) for answer in answers]
+                assert all(same), f"best {label}"
 
 
 def _total(combine, values):

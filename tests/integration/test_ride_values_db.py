@@ -126,12 +126,29 @@ def test_a_value_is_converted_or_left_out_and_the_ride_stays(add_ride, read, col
 
 
 def test_power_limits_and_the_variability_index(add_ride, read):
-    add_ride(power={"power_average": 200.0, "normalized_power": 250.0, "power_5_seconds": 2501.0,
-                    "power_3_hours": 220.0})
+    add_ride(power={"power_average": 200.0, "normalized_power": 250.0, "power_5_seconds": 2100.0,
+                    "power_3_hours": 431.0})
     add_ride(tp_id=TP_ID + 1, power={"power_average": 601.0, "normalized_power": 250.0})
     good, bad = read("variability_index", "power_average_w", "power_5s_w", "power_180min_w")
-    assert (good["variability_index"], good["power_5s_w"], good["power_180min_w"]) == (1.25, None, 220.0)
+    assert (good["variability_index"], good["power_5s_w"], good["power_180min_w"]) == (1.25, 2100.0, None)
     assert (bad["variability_index"], bad["power_average_w"]) == (None, None)
+
+
+def test_w_per_kg_uses_the_stored_weigh_ins_then_the_profile_weight(add_ride, read, rollback_conn, test_cyclist):
+    rollback_conn.execute(
+        text("UPDATE dbo.cyclists SET pcs_weight = 64 WHERE cyclist_id = :rider"), {"rider": test_cyclist}
+    )
+    for day, kg in ((8, 79.0), (9, 81.0)):
+        rollback_conn.execute(
+            text("INSERT INTO dbo.metrics (athlete_id, date_time, weight_in_kilograms) VALUES (:rider, :at, :kg)"),
+            {"rider": test_cyclist, "at": datetime(2031, 5, day, 7), "kg": kg},
+        )
+    add_ride(at=datetime(2031, 5, 7, 9), power={"power_5_seconds": 800.0})
+    add_ride(tp_id=TP_ID + 1, power={"power_5_seconds": 1000.0})  # 10 May
+    rides = read("power_5s_wkg", "ride_weight_kg")
+    assert [(r["power_5s_wkg"], r["ride_weight_kg"], r["is_profile_weight"]) for r in rides] == [
+        (12.5, 64.0, True), (12.5, 80.0, False),
+    ]
 
 
 def test_a_metric_that_is_not_stored_with_the_ride_is_refused(read):

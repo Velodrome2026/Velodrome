@@ -7,12 +7,10 @@ Found in the data (2026-11-10, and 2026-12-24 for the copies, temperature, calor
   the time, distance and TSS, and 35 of the 52 have their copies on different days.
 - Distance is in metres up to 2022, mixed in 2023, and in km from 2024.
 - Sensor and typing errors: rides far above 12 h, TSS up to 6,790, climbs above 10,000 m, a highest temperature of
-  100 degrees, energy up to 117 million kJ.
+  100 degrees, energy up to 117 million kJ, a 3-hour best of 997 W.
 """
 
 from __future__ import annotations
-
-from velodrome.data.metrics import POWER_DURATIONS
 
 # The highest value that can be real, per ride. A value above it is left out; the ride's other values stay.
 MAX_RIDE_HOURS = 12
@@ -21,25 +19,31 @@ MAX_ELEVATION_GAIN_M = 8000
 MAX_INTENSITY_FACTOR = 1.6
 MAX_AVG_POWER_W = 600
 MAX_NORMALIZED_POWER_W = 700
-MAX_BEST_POWER_W = 2500
 MAX_CALORIES_KCAL = 12_000
 MAX_ENERGY_KJ = 12_000
 TEMPERATURE_RANGE_C = (-20, 50)
 DISTANCE_METRES_ABOVE = 1000  # a ride longer than 1,000 km doesn't exist, so such a value is metres
 
-# dbo.workouts_powers column of each best-power duration (keys of POWER_DURATIONS)
-BEST_POWER_COLUMNS: dict[str, str] = dict(
-    zip(
-        POWER_DURATIONS,
-        (
-            "power_5_seconds", "power_10_seconds", "power_12_seconds", "power_20_seconds", "power_30_seconds",
-            "power_1_minute", "power_2_minutes", "power_5_minutes", "power_6_minutes", "power_10_minutes",
-            "power_12_minutes", "power_20_minutes", "power_30_minutes", "power_1_hour", "power_90_minutes",
-            "power_3_hours",
-        ),
-        strict=True,
-    )
-)
+# Best power per duration (keys of POWER_DURATIONS): the dbo.workouts_powers column, and the highest value that can be
+# real in watts, about 25% above the team's 99.9th percentile. They leave out values of 11 rides since 2020.
+BEST_POWERS: dict[str, tuple[str, int]] = {
+    "5s": ("power_5_seconds", 2100),
+    "10s": ("power_10_seconds", 1850),
+    "12s": ("power_12_seconds", 1750),
+    "20s": ("power_20_seconds", 1500),
+    "30s": ("power_30_seconds", 1300),
+    "1min": ("power_1_minute", 1050),
+    "2min": ("power_2_minutes", 800),
+    "5min": ("power_5_minutes", 670),
+    "6min": ("power_6_minutes", 640),
+    "10min": ("power_10_minutes", 600),
+    "12min": ("power_12_minutes", 580),
+    "20min": ("power_20_minutes", 560),
+    "30min": ("power_30_minutes", 540),
+    "60min": ("power_1_hour", 480),
+    "90min": ("power_90_minutes", 460),
+    "180min": ("power_3_hours", 430),
+}
 
 
 def ride_happened_sql(alias: str) -> str:
@@ -90,7 +94,7 @@ def clean_rides_cte(where: str) -> str:
     average = _up_to("p.power_average", MAX_AVG_POWER_W)
     normalized = _up_to("p.normalized_power", MAX_NORMALIZED_POWER_W)
     best_powers = ",\n            ".join(
-        f"{_up_to(f'p.{column}', MAX_BEST_POWER_W)} AS power_{key}_w" for key, column in BEST_POWER_COLUMNS.items()
+        f"{_up_to(f'p.{column}', highest)} AS power_{key}_w" for key, (column, highest) in BEST_POWERS.items()
     )
     return f"""
         SELECT

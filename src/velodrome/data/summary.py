@@ -14,6 +14,7 @@ from statistics import fmean
 from typing import Any, Literal
 
 from velodrome.data.periods import Granularity, period_start
+from velodrome.data.weight import WeighIn
 
 Summary = Literal["sum", "mean", "max", "min", "count"]
 
@@ -24,7 +25,7 @@ _COMBINE: dict[Summary, Callable[[list[float]], float]] = {
 
 @dataclass(frozen=True)
 class RideValue:
-    """One ride's value of one metric. `low` and `high` equal it, except for temperature."""
+    """One ride's (or weigh-in's) value of one metric. `low` and `high` equal it, except for temperature."""
 
     day: date
     value: float
@@ -51,6 +52,11 @@ def build_ride_values(rides: Iterable[Mapping[str, Any]], metric: str) -> list[R
             )
         )
     return found
+
+
+def build_weigh_in_values(weigh_ins: Iterable[WeighIn], start: date, end: date) -> list[RideValue]:
+    """The weigh-ins from `start` to `end`, both included, also on days without a ride."""
+    return [RideValue(w.at.date(), w.kg, w.kg, w.kg) for w in weigh_ins if start <= w.at.date() <= end]
 
 
 def summarise_days(values: Iterable[RideValue], summary: Summary) -> dict[date, float]:

@@ -55,7 +55,7 @@ _BEST_POWER = tuple(
 
 _WEIGHT = (
     Metric("weight_kg", "Weight (weigh-ins)", "kg", "weight"),
-    Metric("profile_weight_kg", "Weight (ProCyclingStats profile)", "kg", "weight"),
+    Metric("ride_weight_kg", "Weight used for W/kg", "kg", "weight"),
 )
 
 # The team's daily questionnaire (dbo.gs_rider_responses). Its answers end on 2024-08-14.

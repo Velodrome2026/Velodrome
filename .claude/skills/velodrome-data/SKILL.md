@@ -64,7 +64,7 @@ version (`power_and_hr_columns()`, `is_race_title`) is in the git tag `archive/a
 | Climbing `elevation_gain` only if `>= 0 AND <= 8000` | 130 rides above 10,000 m (old years) |
 | `[IF]` only if `> 0 AND <= 1.6` | 41 rides above 1.6 |
 | Avg power `> 0 AND <= 600`, NP `> 0 AND <= 700`, avg HR `60–210` | a few impossible values |
-| Best power (any duration) only if `> 0 AND <= 2500` W | above it is a sensor error |
+| Best power only up to the limit of its duration (`BEST_POWERS` in `data/rules.py`: 5 s 2,100 W, 20 min 560 W, 3 h 430 W) | sensor errors, such as 997 W for 3 hours; 11 rides since 2020 |
 | `temp_avg`, `temp_min`, `temp_max` only if `-20 to 50` | a highest temperature of up to 100, also in 2025 and 2026 |
 | `calories` and `energy` only if `> 0 AND <= 12,000` | energy up to 117 million kJ |
 | A ride is a race only if its title says so (`is_race_title`) | no race flag: tags stop in 2022, 6 rides link to a stage; "pre race activation" is training |
