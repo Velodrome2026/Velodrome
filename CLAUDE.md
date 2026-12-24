@@ -4,7 +4,8 @@
 Velodrome is an analytics web app for the NSN cycling team (formerly Israel–Premier Tech). It brings
 together training data from TrainingPeaks (TP), team forms from Google Sheets, and race/roster data.
 
-This repo is a **new project**. The old Velodrome (velodrome-master on the VM) is not in use.
+This repo is a **new project**. The old Velodrome (velodrome-master on the VM) has served the public site again
+since 2026-12-06, as a temporary step back until the new app is ready.
 **The only thing kept from the old system is the database** `NewVelodromeDatabase`
 (SQL Server Express on the VM `ISE-NODEJS-W15\SQLEXPRESS`), with its existing tables and data.
 
@@ -67,8 +68,9 @@ lists every variable with comments. `.env` is never committed; `.env.example` is
   must insert-or-update on `workout_tp_id` ([docs/data/database.md](docs/data/database.md)).
 - **`C:\VelodromeApp` (the live app) changes only through [deploy.md](docs/operations/deploy.md)**: a release
   tag, a `deploy.bat` rollback, or its documented fixes. `C:\Velodrome` is a free work area.
-- **The old system's daily import still runs** (`updateworkouts`, `C:\Velodrome Project`); leave it. Never
-  start the stopped `ApacheHTTPServer` service, because it fights `Apache2.4` for ports 80/443.
+- **The old system's daily import is disabled** (task `updateworkouts`, `C:\Velodrome Project`, checked 2026-12-08);
+  leave it. The new importer fills the TrainingPeaks tables; nothing fills the `gs_*` tables. Never enable or start
+  the disabled `ApacheHTTPServer` service, because it fights `Apache2.4` for ports 80/443.
 - **`docs/legacy-review/` is background only.** Where it conflicts with `docs/data/` or the skill, those win.
   For example, it dates the switch of `distance` to km at Apr 2023, while the skill says mixed in 2023.
 

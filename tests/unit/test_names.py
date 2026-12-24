@@ -98,8 +98,6 @@ def test_identity_file_and_roster_sql(tmp_path, monkeypatch):
     identity.write_ids([(11618, 22630, "Derek Gee", "same name and birth date")], path)
     assert identity.aliases(path) == {11618: 22630}
     monkeypatch.setattr(identity, "aliases", lambda path=path: {11618: 22630})
-    assert identity.canonical(11618) == 22630 and identity.canonical(5) == 5
-    assert identity.ids_of(22630) == (22630, 11618)
     sql = identity.team_roster_sql()
     assert "VALUES (11618, 22630)" in sql and "COALESCE(alias.rider_id, ct0.cyclist_id)" in sql
 

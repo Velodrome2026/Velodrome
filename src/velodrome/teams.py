@@ -6,10 +6,6 @@ Source: docs/data/database.md. The team has changed name over the years; each na
 
 from __future__ import annotations
 
-from typing import Literal
-
-TeamRole = Literal["main", "development"]
-
 MAIN_TEAM_IDS: tuple[int, ...] = (
     2523,  # Israel - Premier Tech, 2022–2025
     2525,  # Israel Start-Up Nation, 2020–2021
@@ -25,14 +21,6 @@ DEVELOPMENT_TEAM_IDS: tuple[int, ...] = (
 )
 
 ALL_TEAM_IDS: tuple[int, ...] = MAIN_TEAM_IDS + DEVELOPMENT_TEAM_IDS
-
-
-def team_role(team_id: int) -> TeamRole:
-    if team_id in MAIN_TEAM_IDS:
-        return "main"
-    if team_id in DEVELOPMENT_TEAM_IDS:
-        return "development"
-    raise ValueError(f"team_id {team_id} is not one of our teams")
 
 
 def sql_id_list(ids: tuple[int, ...]) -> str:
