@@ -2,7 +2,8 @@
 
 > Code names below (`velodrome.data.*` functions, `src/velodrome/api/*`, `/api/...` addresses) point to the
 > first version of the app, removed on 2026-12-24 and kept in the git tag `archive/app-v1-2026-12-24`.
-> The definitions and rules still hold. `velodrome.data.names` and `velodrome.data.identity` still exist.
+> The definitions and rules still hold. `velodrome.data.names` and `velodrome.data.identity` still exist, and
+> `velodrome.data.rules`, `ride_values`, `weight` and `summary` are the new app's.
 
 All ride metrics use the cleaned rides (the rules in SKILL.md).
 A season is the calendar year.
@@ -45,20 +46,19 @@ A season is the calendar year.
 
 ### Power curve (season bests)
 - Per ride, keep a best-power value only if it is under the duration's ceiling
-  (`velodrome.data.power.MAX_BEST_W`, ~25% above the team's 99.9th percentile) and not more than 2%
-  above the last kept shorter duration (`clean_curve`): 7% of rides break the mean-max rule.
+  (`BEST_POWERS` in `velodrome.data.rules`, ~25% above the team's 99.9th percentile). The first app also
+  dropped a value more than 2% above the last kept shorter duration (7% of rides); the new app doesn't.
 - Season best per duration = the highest kept value across the season's rides, with its ride and date.
 - Team band: each roster rider's season best W/kg per duration, then p25/p50/p75 across riders
   (at least 5 riders).
 
 ### W/kg
-- Power ÷ a TrainingPeaks weigh-in (`measured`; `metrics.weight_in_kilograms`, from 2021, 45–100 kg,
-  same-day readings averaged; `Weights.at`, `make_weights` in `data/power.py`): the one nearest the
-  ride within 60 days before or after, else the latest one in the 180 days before the ride. Never one
-  from more than 60 days after the ride. Riders log weight in bursts (a median of 6–7 days a season),
-  so this covers about 77–79% of 2023–2024 power rides.
-- Else `profile`: `cyclists.pcs_weight` (ProCyclingStats, scraped once, often a few kg off). Every team
-  rider since 2019 has one. Say which source was used.
+- Power ÷ the rider's weight for that ride (`RiderWeights.for_ride()` in `data/weight.py`; the old app's rule): the
+  mean of the last three TrainingPeaks weigh-ins (`metrics.weight_in_kilograms`, 45–100 kg) in the four weeks before
+  the ride, else the latest one before it, of any age.
+- Else the profile weight, `cyclists.pcs_weight` (ProCyclingStats, copied once, often a few kg off). Say so when it was
+  used. A rider without any weight has no W/kg: 10% of the 2026 rides with power on the VM (2026-12-24).
+- Take W/kg from `velodrome.data.ride_values.read_rides()`; don't divide yourself.
 - Not used: the body-composition sheet (`gs_rider_weights`). Surname-only names and filled-down test
   dates mean a test can't be tied to a rider reliably.
 
@@ -79,5 +79,5 @@ A season is the calendar year.
   power in the window. Peak fitness = the highest fitness inside the window, built up from the
   120 days before it (`build_training_load(..., period=)`), also when the window itself has no rides.
   Weight = the latest TrainingPeaks weigh-in up to the window's end, at most 180 days before it starts
-  (`Weights.latest`: the same cleaned weigh-ins as W/kg, never the profile weight), shown with its date.
+  (`Weights.latest` of the first app: weigh-ins of 45–100 kg, never the profile weight), shown with its date.
   Coach ratings count by the day they were given (once a week, almost always the Monday).

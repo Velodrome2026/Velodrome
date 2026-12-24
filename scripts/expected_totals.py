@@ -37,7 +37,7 @@ MAX_HOURS = 12
 MAX_TSS = 1000
 MAX_CLIMB_M = 8000
 METRES_ABOVE = 1000  # no ride is longer than 1,000 km, so a larger distance is in metres
-MAX_WATTS = 2500
+MAX_WATTS = {"5 s": 2100, "1 min": 1050, "5 min": 670, "20 min": 560}
 TEMPERATURE_RANGE_C = (-20, 50)
 WEIGHT_RANGE_KG = (45, 100)
 POWER_COLUMNS = {
@@ -140,7 +140,7 @@ def weight_at(
         return fmean(recent), "weigh-ins"
     if before:
         return before[-1][1], "older weigh-in"
-    return (float(profile), "profile") if profile else (None, "none")
+    return (float(profile), "profile") if profile and low <= profile <= high else (None, "none")
 
 
 def rider_class(best_w: Mapping[str, float], best_wkg: Mapping[str, float]) -> str:
@@ -185,7 +185,7 @@ def rider_report(rides: list[dict], weigh_ins: list[tuple[datetime, float]], pro
     best_w: dict[str, float] = {}
     best_wkg: dict[str, float] = {}
     for label, column in POWER_COLUMNS.items():
-        watts = [(in_range(r[column], MAX_WATTS), r) for r in rides]
+        watts = [(in_range(r[column], MAX_WATTS[label]), r) for r in rides]
         watts = [(w, r) for w, r in watts if w is not None]
         if not watts:
             lines.append(f"Best {label:<18} no data")

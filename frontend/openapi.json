@@ -1872,7 +1872,7 @@
           "power_90min_wkg",
           "power_180min_wkg",
           "weight_kg",
-          "profile_weight_kg",
+          "ride_weight_kg",
           "sleep_hours",
           "sleep_quality",
           "fatigue_sleep_more",

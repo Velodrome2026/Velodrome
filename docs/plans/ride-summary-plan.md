@@ -47,7 +47,7 @@ Average is day `mean`, then period `mean`.
 | Value | Limit | From |
 |---|---|---|
 | Time, TSS, climb, IF, average power, normalized power | 12 h, 1,000, 8,000 m, 1.6, 600 W, 700 W | The skill and the archive |
-| Best power | 2,500 W | The skill. #30 may make it stricter. |
+| Best power | 2,500 W | The skill. #30 replaced it with a limit per duration. |
 | Temperature | -20 to 50 °C | **New.** 118 rides have a highest temperature above 50, up to 100 (measured) |
 | Calories, energy | above 0, up to 12,000 kcal or kJ | **New.** 21 and 31 rides are above it; the highest energy is 117 million kJ (measured) |
 
@@ -74,14 +74,14 @@ Average is day `mean`, then period `mean`.
 | Training: distance, climb, time, TSS, IF, calories, energy, temperature | 8 | Real |
 | Average and normalized power, variability index | 3 | Real |
 | Best power in watts | 16 | Real |
-| Best power in W/kg, and the two weight metrics | 18 | #30 (Hillel) |
+| Best power in W/kg, and the two weight metrics | 18 | #30 (Roii) |
 | Questionnaire | 9 | #40 |
 
 **Until #30 and #40 are done, a request for one of those 27 metrics gets error 501 with "This metric is not available yet."**
 Made-up values next to real ones would be worse. 501 is new, so it is added to the contract page.
 
-**Hillel's #30 plugs in at one place:** it adds a function that gives each ride its W/kg values, and steps 2 to 4 stay the
-same. He can start before this is merged, because only step 1 of this plan matters to him.
+**#30 plugs in at one place:** it adds a function that gives each ride its W/kg values, and steps 2 to 4 stay the
+same.
 
 ## Files
 
@@ -126,4 +126,4 @@ Each step ends with a short report, and waits for approval before the next.
 | The answer key and the endpoint share a mistake | They share no code for cleaning or grouping |
 | Laptops have rides only up to 2024 | The rules are tested with made-up rides. The plan was checked on the VM; a read-only check of the results can follow before the release. |
 | Without a login anyone can call it | True for every endpoint until #24. Nothing is released before that. |
-| #30 changes the same file | #30 needs only `ride_values.py`. Agree on it with Hillel after step 1. |
+| #30 changes the same file | #30 needs only `ride_values.py`. |
