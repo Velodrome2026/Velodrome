@@ -54,6 +54,14 @@ export function average(values: (number | null)[]): number | null {
   return present.length === 0 ? null : present.reduce((sum, v) => sum + v, 0) / present.length
 }
 
+/** Beside a rider's name in a legend: that they are loading or have no data, or the value of their average line. */
+export function legendNote(data: ChartData, riderId: number, showAverage: boolean): string | null {
+  if (!isLoaded(data, riderId)) return 'Loading'
+  if (!hasData(data, riderId)) return 'No data'
+  if (!showAverage || !isTimeData(data)) return null
+  return `avg ${formatValue(average(timeSeries(data, riderId).values)!, data.metric.unit)}`
+}
+
 /** "5,092 km", "21.4 °C", "0.85". Small values keep more decimals. */
 export function formatValue(value: number, unit = ''): string {
   const size = Math.abs(value)
