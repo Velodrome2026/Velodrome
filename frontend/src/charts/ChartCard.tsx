@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Button } from '../components/Button'
 import { IconButton } from '../components/IconButton'
 import { ChartIcon, ConfigureIcon, ExitFullScreenIcon, FullScreenIcon } from '../components/icons'
@@ -36,12 +36,14 @@ type Props = {
   error?: string | null
   onRetry?: () => void
   settings?: ChartSetting[]
+  /** Shown under the legend, only when there is data: a table of the same values. */
+  children?: ReactNode
 }
 
 const KIND_NAMES = { line: 'Line chart', scatter: 'Scatter chart', bars: 'Bar chart', radar: 'Radar chart' }
 
 /** One chart with its title, settings, legend and full-screen view. Every chart in the app is one of these. */
-export function ChartCard({ title, subtitle, kind, riders, data, error, onRetry, settings = [] }: Props) {
+export function ChartCard({ title, subtitle, kind, riders, data, error, onRetry, settings = [], children }: Props) {
   const titleId = useId()
   const card = useRef<HTMLElement>(null)
   const isFullScreen = useIsFullScreen(card)
@@ -68,7 +70,7 @@ export function ChartCard({ title, subtitle, kind, riders, data, error, onRetry,
   }
 
   return (
-    <section ref={card} className={styles.card} aria-labelledby={titleId}>
+    <section ref={card} className={styles.card} data-kind={kind} aria-labelledby={titleId}>
       <div className={styles.top}>
         <div className={styles.titles}>
           <h2 id={titleId} className={styles.title}>
@@ -156,6 +158,17 @@ export function ChartCard({ title, subtitle, kind, riders, data, error, onRetry,
                 </li>
               ))}
             </ul>
+            {data.kind === 'radar' && data.levels && (
+              <ul className={styles.levels} aria-label="Benchmark percentiles">
+                {data.levels.map(({ name }, i) => (
+                  <li key={name}>
+                    <span className={styles.swatch} style={{ background: `var(--benchmark-${i + 1})` }} />
+                    {name}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {children}
           </>
         )}
       </div>

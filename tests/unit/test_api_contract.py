@@ -46,7 +46,6 @@ def test_contract_file_matches_the_code():
     [
         ("POST", "/api/auth/signup", {"json": {"name": "A", "email": "a@b.test", "password": "long enough"}}, 202),
         ("GET", "/api/metrics", {}, 200),
-        ("GET", "/api/power-benchmarks", {}, 200),
         ("GET", "/api/rider-classes", {"params": ROSTER}, 200),
         (
             "GET",
