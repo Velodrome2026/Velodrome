@@ -2,7 +2,8 @@
 
 > Code names below (`velodrome.data.*` functions, `src/velodrome/api/*`, `/api/...` addresses) point to the
 > first version of the app, removed on 2026-12-24 and kept in the git tag `archive/app-v1-2026-12-24`.
-> The definitions and rules still hold. `velodrome.data.names` and `velodrome.data.identity` still exist.
+> The definitions and rules still hold. `velodrome.data.names` and `velodrome.data.identity` still exist, and
+> `velodrome.data.rules.clean_rides_cte()` is back, with a column per ride metric (`duration_h`, `distance_km`, `tss`).
 
 ## dbo.workouts
 - **Grain**: one row per ride (bike only). **Business key**: `workout_tp_id` (not unique: 52 stored
@@ -43,7 +44,7 @@
 -- A rider's season totals, cleaned
 WITH rides AS (/* velodrome.data.rules.clean_rides_cte(
     "w.cyclist_id = :id AND w.workout_datetime >= :start AND w.workout_datetime < :end") */)
-SELECT COUNT(*) AS rides, SUM(hours) AS hours, SUM(tss) AS tss, SUM(distance_km) AS km FROM rides;
+SELECT COUNT(*) AS rides, SUM(duration_h) AS hours, SUM(tss) AS tss, SUM(distance_km) AS km FROM rides;
 
 -- Season best 20-minute power per rider
 SELECT w.cyclist_id, MAX(p.power_20_minutes) AS best_20min

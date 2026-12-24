@@ -325,6 +325,16 @@
               }
             }
           },
+          "501": {
+            "description": "A metric that isn't built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {

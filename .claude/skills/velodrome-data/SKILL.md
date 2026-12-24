@@ -46,14 +46,14 @@ Details: [references/entities.md](references/entities.md).
 
 ## Standard rules (apply unless told otherwise)
 
-Apply all of these to rides. The first version of the app implemented them as
-`velodrome.data.rules.clean_rides_cte(where)` (with `power_and_hr_columns()` and `is_race_title`); that code
-was removed on 2026-12-24 and is kept in the git tag `archive/app-v1-2026-12-24`. The rules themselves still hold.
-Back in the code so far: "a ride needs a time, power or minute data", as `velodrome.data.rules.ride_happened_sql(alias)`.
+Apply all of these to rides. For ride and power values, use `velodrome.data.ride_values.read_rides()`, or
+`velodrome.data.rules.clean_rides_cte(where)` inside your own SQL: they apply the rules for copies, planned workouts,
+units and impossible values. Heart rate, race titles and the `nation` fix are not back in the code yet; their first
+version (`power_and_hr_columns()`, `is_race_title`) is in the git tag `archive/app-v1-2026-12-24`.
 
 | Rule | Why |
 |---|---|
-| One row per `workout_tp_id` (keep lowest `workout_id`) | 55 duplicate rows |
+| One row per `workout_tp_id` (keep the copy with a ride time, then with power, then the lowest `workout_id`; copies can be on different days) | 55 duplicate rows |
 | A ride needs a time, power or minute data | ~8% of rows are planned workouts never ridden (2,285 in 2022–2024) |
 | `total_time` (hours) only if `> 0 AND <= 12` | a few impossible values |
 | `tss_actual` only if `> 0 AND <= 1000` | values up to 6,790 |
@@ -63,7 +63,10 @@ Back in the code so far: "a ride needs a time, power or minute data", as `velodr
 | `nation` "Great Britian" → "Great Britain" | typo in `cyclists` (2 riders) |
 | Climbing `elevation_gain` only if `>= 0 AND <= 8000` | 130 rides above 10,000 m (old years) |
 | `[IF]` only if `> 0 AND <= 1.6` | 41 rides above 1.6 |
-| Avg power `> 0 AND <= 600`, NP `> 0 AND <= 700`, avg HR `60–210` | a few impossible values (`power_and_hr_columns()`) |
+| Avg power `> 0 AND <= 600`, NP `> 0 AND <= 700`, avg HR `60–210` | a few impossible values |
+| Best power (any duration) only if `> 0 AND <= 2500` W | above it is a sensor error |
+| `temp_avg`, `temp_min`, `temp_max` only if `-20 to 50` | a highest temperature of up to 100, also in 2025 and 2026 |
+| `calories` and `energy` only if `> 0 AND <= 12,000` | energy up to 117 million kJ |
 | A ride is a race only if its title says so (`is_race_title`) | no race flag: tags stop in 2022, 6 rides link to a stage; "pre race activation" is training |
 
 Missing is not zero: return `NULL`/`None` and show "–" or "No data", never 0.

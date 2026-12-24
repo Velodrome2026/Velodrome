@@ -6,7 +6,9 @@ from statistics import fmean
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
-from expected_totals import by_day, distance_km, real_rides, rider_class, weekly_mean, weight_at  # noqa: E402
+from expected_totals import (  # noqa: E402
+    by_day, distance_km, real_rides, rider_class, rider_report, weekly_mean, weight_at,
+)
 
 RIDE_DAY = datetime(2024, 5, 31, 9)
 
@@ -19,6 +21,12 @@ def row(**over):
 def test_a_ride_stored_twice_counts_once():
     rides, copies = real_rides([row(), row(workout_id=2), row(workout_id=3, workout_tp_id=11)])
     assert ([r["workout_id"] for r in rides], copies) == ([1, 3], 1)
+
+
+def test_the_copy_with_a_time_counts_then_the_one_with_power():
+    minutes_only = row(total_time=None, minutes=60)
+    rides, copies = real_rides([minutes_only, row(workout_id=2), row(workout_id=3, power_average=200.0)])
+    assert ([r["workout_id"] for r in rides], copies) == ([3], 2)
 
 
 def test_a_planned_workout_is_not_a_ride_but_one_without_power_is():
@@ -53,3 +61,10 @@ def test_weight_is_the_mean_of_the_last_three_weigh_ins_of_four_weeks_then_an_ol
 ])
 def test_rider_class_limits(watts, wkg, expected):
     assert rider_class(watts, wkg) == expected
+
+
+def test_an_impossible_temperature_is_left_out_of_the_report():
+    empty = dict.fromkeys(("distance", "elevation_gain", "tss_actual", "power_5_seconds", "power_1_minute",
+                           "power_5_minutes", "power_20_minutes"))
+    rides = [row(temp_avg=value, **empty) for value in (-21.0, 12.0, 30.0, 60.0)]
+    assert "Ride temperature (C)    lowest ride 12.0, highest ride 30.0" in rider_report(rides, [], None)
