@@ -160,6 +160,7 @@ Compare with `scripts/expected_totals.py` for the three riders, in periods A, B 
 | 7.12 | Start another new graph | The form is empty (**fix**) | 40 | #45 |
 | 7.13 | Open the graph drawer | My Graphs and Basic Graphs, with a tick box and details for each | 35 | #46 |
 | 7.14 | Delete a graph that a saved view uses | It asks first (**fix**); the view still opens | 39 | #46 |
+| 7.15 | Choose the summary type of a power metric | Average, Maximum, Minimum and Count, but no Sum: watts don't add up (**fix**). Distance does offer Sum. | 39 | #44, #45 |
 
 ## 8. Saved views
 

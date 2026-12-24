@@ -1292,6 +1292,9 @@
     "schemas": {
       "BarTimeGraph": {
         "properties": {
+          "series": {
+            "$ref": "#/components/schemas/GraphSeries"
+          },
           "granularity": {
             "type": "string",
             "enum": [
@@ -1322,17 +1325,14 @@
             "type": "string",
             "const": "bar_time",
             "title": "Type"
-          },
-          "series": {
-            "$ref": "#/components/schemas/GraphSeries"
           }
         },
         "type": "object",
         "required": [
+          "series",
           "granularity",
           "period_summary",
-          "type",
-          "series"
+          "type"
         ],
         "title": "BarTimeGraph"
       },
@@ -1647,6 +1647,15 @@
       },
       "LineGraph": {
         "properties": {
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/LineSeries"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Series"
+          },
           "granularity": {
             "type": "string",
             "enum": [
@@ -1678,15 +1687,6 @@
             "const": "line",
             "title": "Type"
           },
-          "series": {
-            "items": {
-              "$ref": "#/components/schemas/LineSeries"
-            },
-            "type": "array",
-            "maxItems": 4,
-            "minItems": 1,
-            "title": "Series"
-          },
           "compare": {
             "items": {
               "$ref": "#/components/schemas/ComparePeriod"
@@ -1699,10 +1699,10 @@
         },
         "type": "object",
         "required": [
+          "series",
           "granularity",
           "period_summary",
-          "type",
-          "series"
+          "type"
         ],
         "title": "LineGraph"
       },
@@ -1803,6 +1803,20 @@
             ],
             "title": "Group"
           },
+          "summaries": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "sum",
+                "mean",
+                "max",
+                "min",
+                "count"
+              ]
+            },
+            "type": "array",
+            "title": "Summaries"
+          },
           "data_until": {
             "anyOf": [
               {
@@ -1822,6 +1836,7 @@
           "name",
           "unit",
           "group",
+          "summaries",
           "data_until"
         ],
         "title": "MetricInfo"
@@ -2111,6 +2126,9 @@
       },
       "ScatterGraph": {
         "properties": {
+          "series": {
+            "$ref": "#/components/schemas/GraphSeries"
+          },
           "granularity": {
             "type": "string",
             "enum": [
@@ -2142,9 +2160,6 @@
             "const": "scatter",
             "title": "Type"
           },
-          "series": {
-            "$ref": "#/components/schemas/GraphSeries"
-          },
           "threshold_pct": {
             "type": "number",
             "maximum": 100.0,
@@ -2160,10 +2175,10 @@
         },
         "type": "object",
         "required": [
+          "series",
           "granularity",
           "period_summary",
-          "type",
-          "series"
+          "type"
         ],
         "title": "ScatterGraph"
       },

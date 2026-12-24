@@ -62,6 +62,10 @@ WEIGH_INS_SQL = text(
     """
 ).bindparams(bindparam("rider_ids", expanding=True))
 
+LAST_WEIGH_IN_SQL = text(
+    f"SELECT MAX(m.date_time) FROM dbo.metrics AS m WHERE m.weight_in_kilograms BETWEEN {_LOW} AND {_HIGH}"
+)
+
 PROFILES_SQL = text(
     f"""
     SELECT c.cyclist_id, c.pcs_weight AS kg

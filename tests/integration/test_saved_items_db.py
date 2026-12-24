@@ -174,20 +174,32 @@ def test_a_name_that_does_not_fit_the_column_is_refused_and_not_a_database_error
     anna.save(kind, body | {"name": bicycle * 50})
 
 
+CLIMBED = {"metric": "elevation_gain_m", "day_summary": "max"}
+
+
 @pytest.mark.parametrize(
-    "definition",
+    ("definition", "new_series"),
     [
-        {"type": "line", "series": [TSS | {"band": False}], "compare": [{"amount": 1, "unit": "year"}], **TIME},
-        {"type": "bar_total", "series": [{"metric": "tss", "summary": "top3"}]},
-        {"type": "bar_time", "series": TSS, **TIME},
-        SCATTER,
+        (
+            {"type": "line", "series": [TSS | {"band": False}], "compare": [{"amount": 1, "unit": "year"}], **TIME},
+            [CLIMBED | {"band": False}],
+        ),
+        (
+            {"type": "bar_total", "series": [{"metric": "power_5s_w", "summary": "top3"}]},
+            [{"metric": "tss", "summary": "sum"}],
+        ),
+        ({"type": "bar_time", "series": TSS, **TIME}, CLIMBED),
+        (SCATTER, CLIMBED),
     ],
-    ids=lambda definition: definition["type"],
+    ids=["line", "bar_total", "bar_time", "scatter"],
 )
-def test_each_graph_type_is_stored_and_read_back(anna, definition):
+def test_each_graph_type_is_stored_and_keeps_its_type_when_edited(anna, definition, new_series):
     body = {"name": "G", "definition": definition}
     graph_id = anna.save("graphs", body)
     assert anna.get("graphs") == [body | {"graph_id": graph_id}]
+    edited = {"name": "G", "definition": definition | {"series": new_series}}
+    assert anna.send("PUT", f"graphs/{graph_id}", edited).status_code == 200
+    assert anna.get("graphs") == [edited | {"graph_id": graph_id}]
 
 
 # --- Pins

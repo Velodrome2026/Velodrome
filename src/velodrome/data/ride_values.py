@@ -15,6 +15,8 @@ from velodrome.data.weight import read_weights
 
 # The metrics that belong to a ride. The others are weigh-ins (`weight_kg`) and the questionnaire (#40).
 RIDE_METRICS = frozenset(m.key for m in METRICS.values() if m.group in ("training", "power")) | {"ride_weight_kg"}
+WATTS_OF = {m: m.removesuffix("kg") for m in RIDE_METRICS if m.endswith("_wkg")}  # power_5s_wkg -> power_5s_w
+RIDE_COLUMNS = RIDE_METRICS - set(WATTS_OF) - {"ride_weight_kg"}  # the ones clean_rides_cte() has
 
 
 def read_rides(
@@ -28,9 +30,9 @@ def read_rides(
     unknown = set(metrics) - RIDE_METRICS
     if unknown:
         raise ValueError(f"not ride metrics: {', '.join(sorted(unknown))}")
-    per_kg = {m: m.removesuffix("kg") for m in metrics if m.endswith("_wkg")}  # power_5s_wkg -> power_5s_w
+    per_kg = {m: WATTS_OF[m] for m in metrics if m in WATTS_OF}
     needs_weight = bool(per_kg) or "ride_weight_kg" in metrics
-    columns = sorted((set(metrics) | set(per_kg.values())) - set(per_kg) - {"ride_weight_kg"})
+    columns = sorted((set(metrics) | set(per_kg.values())) & RIDE_COLUMNS)
     if "temperature_c" in columns:
         columns += ["temperature_low_c", "temperature_high_c"]
     rides = clean_rides_cte("w.cyclist_id IN :rider_ids AND w.workout_datetime >= :start AND w.workout_datetime < :end")
