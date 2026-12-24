@@ -1,5 +1,11 @@
 # Deploying to the VM
 
+> **Paused, 2026-12-24: don't push a `v*` tag.** The new app is being rebuilt from zero; its API and web app were
+> removed (archived as the tag `archive/app-v1-2026-12-24`). The deploy's smoke checks need `/api/health`,
+> `/api/seasons` and the web app, so a release without them fails and rolls back. The VM keeps running the last
+> release, and the TrainingPeaks importer runs from it ([importer.md](importer.md)). Resume releases once the new
+> app has an API again.
+
 Velodrome runs on the university VM (`ISE-NODEJS-W15`) in two copies:
 
 | | Address | Port | Who can open it |

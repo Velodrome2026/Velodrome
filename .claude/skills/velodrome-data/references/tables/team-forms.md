@@ -1,5 +1,9 @@
 # Team forms (gs_* tables, from the "BGU Data" Google Sheet)
 
+> Code names below (`velodrome.data.*` functions, `src/velodrome/api/*`, `/api/...` addresses) point to the
+> first version of the app, removed on 2026-12-24 and kept in the git tag `archive/app-v1-2026-12-24`.
+> The definitions and rules still hold. `velodrome.data.names` and `velodrome.data.identity` still exist.
+
 **All gs_* tables identify riders by typed name, not by id.** 90–125 distinct spellings for about
 55 riders. Never join to `cyclists` by name: use `velodrome.data.names.name_map()` (the reviewed
 `rider_names.csv`, statuses auto and confirmed). In `rider_names.csv` the `tables` column names each

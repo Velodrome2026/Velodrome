@@ -1,6 +1,10 @@
 # Metrics
 
-All ride metrics use the cleaned rides from `velodrome.data.rules.clean_rides_cte` (see SKILL.md).
+> Code names below (`velodrome.data.*` functions, `src/velodrome/api/*`, `/api/...` addresses) point to the
+> first version of the app, removed on 2026-12-24 and kept in the git tag `archive/app-v1-2026-12-24`.
+> The definitions and rules still hold. `velodrome.data.names` and `velodrome.data.identity` still exist.
+
+All ride metrics use the cleaned rides (the rules in SKILL.md).
 A season is the calendar year.
 
 ### Rides

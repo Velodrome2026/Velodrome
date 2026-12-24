@@ -6,11 +6,9 @@ Start with the task you have. Each guide says at the top who it's for and when t
 
 | Task | Read |
 |---|---|
-| Set up my laptop (local database, app) | [setup/local-db.md](setup/local-db.md) (Windows) or [setup/local-db-mac.md](setup/local-db-mac.md) (Mac) |
-| Write or review code: principles (YAGNI, SOLID), Python and TypeScript conventions, tests | [ENGINEERING_STANDARTS.md](ENGINEERING_STANDARTS.md) |
-| Understand the overall design before building a feature | [design/velodrome-2.0-framework.md](design/velodrome-2.0-framework.md) |
-| Add or change a page or component in the web app | [design/design-system.md](design/design-system.md) |
-| Write SQL, a model, a migration or an API endpoint | [data/database.md](data/database.md), then the [velodrome-data skill](../.claude/skills/velodrome-data/SKILL.md) |
+| Set up my laptop (local database) | [setup/local-db.md](setup/local-db.md) (Windows) or [setup/local-db-mac.md](setup/local-db-mac.md) (Mac) |
+| Write or review code: principles (YAGNI, SOLID), Python conventions, tests | [ENGINEERING_STANDARTS.md](ENGINEERING_STANDARTS.md) |
+| Write SQL, a model, a migration or code that reads the data | [data/database.md](data/database.md), then the [velodrome-data skill](../.claude/skills/velodrome-data/SKILL.md) |
 | Know what data exists per table, year and column | [data/data-inventory.md](data/data-inventory.md) (generated) |
 | Change the database schema, or set up migrations on a database | [data/migrations.md](data/migrations.md) |
 | Link team-form names (`gs_*` tables) to riders | [data/rider-names.md](data/rider-names.md) |
@@ -28,7 +26,6 @@ Start with the task you have. Each guide says at the top who it's for and when t
 | Folder | What's in it |
 |---|---|
 | [setup/](setup/) | Getting a working development environment: local SQL Server in Docker, restoring the team backup. |
-| [design/](design/) | How the system and the UI are designed: components, data model, AI plans, UI tokens and rules. |
 | [data/](data/) | The database and the data in it: tables and known problems, what exists per year, rider name matching, the TrainingPeaks import. |
 | [operations/](operations/) | Running Velodrome on the university VM: what's on it, releases and rollback, the public site (Apache, login, certificate), SSH access, the dev backup. |
 | [legacy-review/](legacy-review/) | Review of the old Velodrome (2021–2025). Background only; nothing here describes the new system. |
