@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-from typing import Annotated
-
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter
 from pydantic import BaseModel
-from sqlalchemy import Connection, text
+from sqlalchemy import text
 
-from velodrome.api.deps import get_connection
+from velodrome.api.deps import ReadConnection
 
 router = APIRouter(prefix="/api", tags=["health"])
 
@@ -22,5 +20,5 @@ DATABASE_SQL = text("SELECT DB_NAME()")
 
 
 @router.get("/health", response_model=Health, summary="API and database status")
-def health(conn: Annotated[Connection, Depends(get_connection)]) -> Health:
+def health(conn: ReadConnection) -> Health:
     return Health(status="ok", database=conn.execute(DATABASE_SQL).scalar_one())

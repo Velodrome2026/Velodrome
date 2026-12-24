@@ -11,8 +11,8 @@ exact fields are in the code and on the docs page: run `python -m velodrome.api`
 | Endpoint | What it gives | File in `src/velodrome/api/` | Real code |
 |---|---|---|---|
 | `GET /api/health` | API and database status | `health.py` | done |
-| `POST /api/auth/login` | Token and user | `auth.py` | #23 |
-| `GET /api/auth/me` | The signed-in user | `auth.py` | #23 |
+| `POST /api/auth/login` | Token and user | `auth.py` | done |
+| `GET /api/auth/me` | The signed-in user | `auth.py` | done |
 | `POST /api/auth/signup` | Saves a pending account | `auth.py` | #50 |
 | `GET /api/teams` | Teams and their seasons | `roster.py` | done |
 | `GET /api/riders` | Roster of a team and season | `roster.py` | done |

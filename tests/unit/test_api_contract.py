@@ -44,8 +44,6 @@ def test_contract_file_matches_the_code():
 @pytest.mark.parametrize(
     ("method", "path", "args", "status"),
     [
-        ("POST", "/api/auth/login", {"json": {"email": "a@b.test", "password": "x"}}, 200),
-        ("GET", "/api/auth/me", {}, 200),
         ("POST", "/api/auth/signup", {"json": {"name": "A", "email": "a@b.test", "password": "long enough"}}, 202),
         ("GET", "/api/metrics", {}, 200),
         ("POST", "/api/summary", {"json": SUMMARY}, 200),

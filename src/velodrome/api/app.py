@@ -7,10 +7,12 @@ import os
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import SQLAlchemyError
 
+from velodrome.accounts.limiter import LoginLimiter
 from velodrome.api import auth, health, maps, metrics, power_profile, roster, saved_items
 from velodrome.db.check import one_line
 from velodrome.db.config import ConfigError
@@ -24,6 +26,7 @@ WEB_DIST_VAR = "WEB_DIST_DIR"
 def create_app(web_dist_dir: str | Path | None = None) -> FastAPI:
     """Build the app. `web_dist_dir` defaults to the WEB_DIST_DIR environment variable."""
     app = FastAPI(title="Velodrome API")
+    app.state.login_limiter = LoginLimiter()
     for module in (health, auth, roster, metrics, power_profile, saved_items, maps):
         app.include_router(module.router)
 
@@ -36,6 +39,12 @@ def create_app(web_dist_dir: str | Path | None = None) -> FastAPI:
     async def database_error(request: Request, exc: SQLAlchemyError) -> JSONResponse:
         log.error("Database error on %s: %s", request.url.path, one_line(exc))
         return JSONResponse(status_code=503, content={"detail": "Database unavailable"})
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid_request(request: Request, exc: RequestValidationError) -> JSONResponse:
+        # FastAPI's own reply repeats the submitted input, which can hold a password.
+        problems = [{"type": e["type"], "loc": e["loc"], "msg": e["msg"]} for e in exc.errors()]
+        return JSONResponse(status_code=422, content={"detail": problems})
 
     dist = web_dist_dir if web_dist_dir is not None else (os.environ.get(WEB_DIST_VAR) or "").strip()
     if dist:
