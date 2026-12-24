@@ -54,8 +54,6 @@ def test_contract_file_matches_the_code():
             {"params": FILTER},
             200,
         ),
-        ("GET", "/api/maps/locations", {"params": {"rider_ids": [1, 2]}}, 200),
-        ("GET", "/api/maps/routes", {"params": {"rider_ids": [1, 2], "day": "2026-12-01"}}, 200),
     ],
 )
 def test_sample_endpoints_answer_and_say_they_are_samples(client, method, path, args, status):

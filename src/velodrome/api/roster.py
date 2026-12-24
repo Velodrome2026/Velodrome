@@ -7,7 +7,7 @@ our teams during the season is on both rosters.
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
-from datetime import date, datetime, time, timedelta
+from datetime import date
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Query
@@ -17,6 +17,7 @@ from sqlalchemy import bindparam, text
 from velodrome.api.contract import RiderId, RosterQuery, TeamKey
 from velodrome.api.deps import ReadConnection
 from velodrome.data.identity import team_roster_sql
+from velodrome.data.periods import day_bounds
 from velodrome.data.rules import ride_happened_sql
 from velodrome.teams import ALL_TEAM_IDS, DEVELOPMENT_TEAM_IDS, MAIN_TEAM_IDS, sql_id_list
 
@@ -144,11 +145,6 @@ def teams(conn: ReadConnection) -> list[Team]:
 @router.get("/riders", response_model=list[Rider], summary="The roster of a team and season, by name")
 def riders(conn: ReadConnection, query: Annotated[RosterQuery, Query()]) -> list[Rider]:
     """An empty list when there is no roster."""
-    last_day = min(query.end_date, date.max - timedelta(days=1))  # the day after date.max doesn't exist
-    params = {
-        "season": query.season,
-        "team_ids": TEAM_IDS[query.team],
-        "start": datetime.combine(query.start_date, time.min),
-        "end": datetime.combine(last_day + timedelta(days=1), time.min),
-    }
+    start, end = day_bounds(query.start_date, query.end_date)
+    params = {"season": query.season, "team_ids": TEAM_IDS[query.team], "start": start, "end": end}
     return build_riders(conn.execute(RIDERS_SQL, params).mappings().all())

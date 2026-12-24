@@ -56,7 +56,7 @@ def ride_happened_sql(alias: str) -> str:
     )"""
 
 
-def _best_copy_sql(alias: str) -> str:
+def best_copy_sql(alias: str) -> str:
     """SQL condition: no better copy of this ride is stored, on any day.
 
     Better: has a ride time, then has power, then the lowest workout_id.
@@ -121,5 +121,5 @@ def clean_rides_cte(where: str) -> str:
         LEFT JOIN dbo.workouts_powers AS p ON p.workout_id = w.workout_id
         WHERE ({where})
           AND {ride_happened_sql("w")}
-          AND {_best_copy_sql("w")}
+          AND {best_copy_sql("w")}
     """
