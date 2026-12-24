@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Literal
 
 Granularity = Literal["day", "week", "month", "year", "range"]
@@ -26,3 +26,9 @@ def build_periods(start: date, end: date, granularity: Granularity) -> list[date
     """
     days = (start + timedelta(days=i) for i in range((end - start).days + 1))
     return list(dict.fromkeys(period_start(day, granularity, start) for day in days))
+
+
+def day_bounds(first_day: date, last_day: date) -> tuple[datetime, datetime]:
+    """Both days included, as the half-open range the queries use: `>= start AND < end`."""
+    last_day = min(last_day, date.max - timedelta(days=1))  # the day after date.max doesn't exist
+    return datetime.combine(first_day, time.min), datetime.combine(last_day + timedelta(days=1), time.min)

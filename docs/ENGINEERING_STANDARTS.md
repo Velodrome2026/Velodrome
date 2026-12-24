@@ -39,7 +39,7 @@ Other rules live elsewhere and win on their own ground:
   - `accounts/seed.py`, which writes test users to a local database only.
 
   API routes read through `ReadConnection` (`api/deps.py`), which never commits, limits how many run at once and stops a query after 30 seconds. A route that writes asks for `Transaction`.
-- **Privacy in code.** Never send birth dates. Hide GPS near the start and end of a ride. Never take MIN/MAX of ids, text or birth dates in reports (`db/inventory.py`). Never log passwords, tokens or connection strings.
+- **Privacy in code.** Never send birth dates. Never take MIN/MAX of ids, text or birth dates in reports (`db/inventory.py`). Never log passwords, tokens or connection strings. Routes are shown in full, start and end included ([acceptance checklist](acceptance-checklist.md), line 9.2, decided 2026-12-24), so GPS must only reach signed-in users who may see rider data (#24).
 
 ## 2. How we work on code
 

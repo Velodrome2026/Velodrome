@@ -36,7 +36,8 @@
 - **Heart rate**: present in the minute rows for ~75% of 2023–2024 rides although `workouts_hrs` has
   none. Use `rules.stream_hr_apply()` (per-ride OUTER APPLY: a team season in ~0.4 s; a grouped CTE
   joined back took 7 s).
-- Privacy: GPS within 1 km of the start and end is removed before it leaves the API.
+- Privacy: routes are shown in full, start and end included (`docs/acceptance-checklist.md`, line 9.2, decided
+  2026-12-24). The first version removed GPS within 1 km of both. Rides often start at home: treat GPS as sensitive.
 
 ## Sample queries
 
