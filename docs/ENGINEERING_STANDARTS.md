@@ -35,6 +35,7 @@ Other rules live elsewhere and win on their own ground:
 - **Writes need a plan and a review.** Tools that only read end with `conn.rollback()`. Besides migrations, only these write to the database:
   - the importer, which inserts or updates on `workout_tp_id`;
   - the login route (`api/auth.py`), which only replaces an old hash in `users.password` with an Argon2id hash of the same password;
+  - the saved-item routes (`api/saved_items.py`), which change only the signed-in user's rows in `user_pinned_cyclists`, `user_views` and `user_charts`;
   - `accounts/seed.py`, which writes test users to a local database only.
 
   API routes read through `ReadConnection` (`api/deps.py`), which never commits, limits how many run at once and stops a query after 30 seconds. A route that writes asks for `Transaction`.
@@ -58,7 +59,7 @@ Git workflow, review and merge rules are in CLAUDE.md and the README. These rule
 |---|---|---|
 | `velodrome/db/` | Config from the environment, engine, connection tools (`check`, `inventory`, `migrate`) | nothing else from `velodrome` |
 | `velodrome/data/` | Domain rules: pure functions, dataclasses, SQL fragment builders (`identity.py`), reviewed CSV mappings | `teams`, other `data` modules |
-| `velodrome/accounts/` | Password hashing, login tokens, the failed-attempt limit, reading accounts, the local-only seed command for test users | `db` |
+| `velodrome/accounts/` | Password hashing, login tokens, the failed-attempt limit, reading accounts, saved items (pins, views, graphs), the local-only seed command for test users | `db` |
 | `velodrome/api/` | The FastAPI app: one module per resource, each with its own `router`, registered in `api/app.py` | `accounts`, `data`, `db`, `teams`, `api/deps.py` |
 | `velodrome/importer/` | The TrainingPeaks import: client, token, mapping, loading, run log | `db`, `data`, `teams` |
 | `velodrome/migrations/` | Alembic environment and revisions | `db` |

@@ -185,7 +185,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/riders": {
@@ -196,6 +201,11 @@
         "summary": "The roster of a team and season, by name",
         "description": "An empty list when there is no roster.",
         "operationId": "riders_api_riders_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "start_date",
@@ -294,7 +304,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/summary": {
@@ -325,6 +340,16 @@
               }
             }
           },
+          "501": {
+            "description": "A metric that isn't built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -335,7 +360,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/power-benchmarks": {
@@ -360,7 +390,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/rider-classes": {
@@ -370,6 +405,11 @@
         ],
         "summary": "Each rider's class in the date range",
         "operationId": "rider_classes_api_rider_classes_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "start_date",
@@ -453,6 +493,11 @@
         ],
         "summary": "Riders who reach a benchmark level",
         "operationId": "power_filter_api_power_filter_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "team",
@@ -580,7 +625,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/pins/{rider_id}": {
@@ -591,6 +641,11 @@
         "summary": "Pin a rider",
         "description": "Pinning a pinned rider changes nothing.",
         "operationId": "pin_api_pins__rider_id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "rider_id",
@@ -598,6 +653,7 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 1,
               "title": "Rider Id"
             }
@@ -636,6 +692,11 @@
         "summary": "Unpin a rider",
         "description": "Unpinning a rider who isn't pinned changes nothing.",
         "operationId": "unpin_api_pins__rider_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "rider_id",
@@ -643,6 +704,7 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 1,
               "title": "Rider Id"
             }
@@ -687,7 +749,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -736,7 +803,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/views/{view_id}": {
@@ -746,6 +818,11 @@
         ],
         "summary": "Rename or change a view",
         "operationId": "update_view_api_views__view_id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "view_id",
@@ -753,6 +830,7 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 1,
               "title": "View Id"
             }
@@ -817,6 +895,11 @@
         ],
         "summary": "Delete a view",
         "operationId": "delete_view_api_views__view_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "view_id",
@@ -824,6 +907,7 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 1,
               "title": "View Id"
             }
@@ -878,7 +962,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -927,7 +1016,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/graphs/{graph_id}": {
@@ -937,6 +1031,11 @@
         ],
         "summary": "Change a graph",
         "operationId": "update_graph_api_graphs__graph_id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "graph_id",
@@ -944,6 +1043,7 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 1,
               "title": "Graph Id"
             }
@@ -1009,6 +1109,11 @@
         "summary": "Delete a graph",
         "description": "Views that use it keep working: a client skips a graph that no longer exists.",
         "operationId": "delete_graph_api_graphs__graph_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "graph_id",
@@ -1016,6 +1121,7 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 1,
               "title": "Graph Id"
             }
@@ -1056,6 +1162,11 @@
         "summary": "Last known position of each rider",
         "description": "One entry per requested rider, in the same order.",
         "operationId": "locations_api_maps_locations_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "rider_ids",
@@ -1112,6 +1223,11 @@
         "summary": "Rides of one day",
         "description": "One entry per ride. A rider without a ride that day has none.",
         "operationId": "routes_api_maps_routes_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "rider_ids",

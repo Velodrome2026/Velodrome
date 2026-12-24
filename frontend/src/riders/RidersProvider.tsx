@@ -1,15 +1,17 @@
-import { useEffect, useReducer, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useReducer, useState, type ReactNode } from 'react'
 import { getRiders, getTeams } from '../api'
-import { lastWeeks } from '../lib/dates'
+import { isDateChoice, MAX_WEEKS, rangeOf, type DateChoice } from '../lib/dates'
+import { useStored } from '../lib/useStored'
 import { RidersContext } from './riders'
 import { INITIAL_STATE, ridersReducer, type SortOrder } from './state'
 
-const DEFAULT_WEEKS = 12
+const DEFAULT_DATES: DateChoice = { weeks: MAX_WEEKS }
 
 /** Loads teams and rosters, and holds what is chosen. It sits above the pages, so switching pages keeps the choice. */
 export function RidersProvider({ children }: { children: ReactNode }) {
   const [{ attempt, ...state }, dispatch] = useReducer(ridersReducer, INITIAL_STATE)
-  const [dates] = useState(() => lastWeeks(DEFAULT_WEEKS)) // #34 lets the user change them
+  const [dateChoice, setDateChoice] = useStored('velodrome.dates', DEFAULT_DATES, isDateChoice)
+  const dates = useMemo(() => rangeOf(dateChoice), [dateChoice])
   const [sortOrder, setSortOrder] = useState<SortOrder>('name-asc')
   const [isPanelOpen, setPanelOpen] = useState(true)
 
@@ -49,10 +51,12 @@ export function RidersProvider({ children }: { children: ReactNode }) {
       value={{
         ...state,
         dates,
+        dateChoice,
         sortOrder,
         isPanelOpen,
         pickRoster: (team, season) => dispatch({ type: 'rosterPicked', team, season }),
         toggleRider: (riderId) => dispatch({ type: 'riderToggled', riderId }),
+        setDateChoice,
         setSortOrder,
         setPanelOpen,
         retry: () => dispatch({ type: 'retried' }),

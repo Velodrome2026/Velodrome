@@ -1,14 +1,22 @@
 import { useState } from 'react'
 import { Button } from '../../components/Button'
 import { ConfigureIcon } from '../../components/icons'
+import { EmptyState } from '../../components/States'
+import { useStored } from '../../lib/useStored'
 import { useRiders } from '../../riders/riders'
 import { ChartArea } from './ChartArea'
+import { chartName, DEFAULT_CHARTS, isChartList, isColumns, toggleChart, type Columns } from './charts'
+import { ConfigurationPanel } from './ConfigurationPanel'
 import styles from './DashboardPage.module.css'
+
+const DEFAULT_COLUMNS: Columns = 2
 
 /** Charts for the selected riders, with the configuration panel above them. */
 export function DashboardPage() {
   const { selected } = useRiders()
   const [configuring, setConfiguring] = useState(false)
+  const [shown, setShown] = useStored('velodrome.charts', DEFAULT_CHARTS, isChartList)
+  const [columns, setColumns] = useStored('velodrome.columns', DEFAULT_COLUMNS, isColumns)
   return (
     <div className={styles.page}>
       <title>Dashboard - Velodrome</title>
@@ -25,15 +33,28 @@ export function DashboardPage() {
         </Button>
       </div>
 
-      {/* The panel's content is #34. */}
       {configuring && (
-        <section className={styles.configuration} aria-label="Configuration">
-          <p>Dates, charts and layout are not ready yet.</p>
-        </section>
+        <ConfigurationPanel
+          shown={shown}
+          onToggleChart={(id) => setShown(toggleChart(shown, id))}
+          columns={columns}
+          onColumnsChange={setColumns}
+        />
       )}
 
-      {/* No charts yet: they come with #34. */}
-      <ChartArea riderCount={selected.length} chartCount={0} />
+      <ChartArea riderCount={selected.length} chartCount={shown.length}>
+        <div className={styles.charts} data-columns={columns}>
+          {/* The chart card is #35, and the charts come from #36 on. */}
+          {shown.map((id) => (
+            <article key={id} className={styles.chart} aria-labelledby={`chart-${id}`}>
+              <h2 id={`chart-${id}`} className={styles.chartTitle}>
+                {chartName(id)}
+              </h2>
+              <EmptyState title="This chart is not ready yet" />
+            </article>
+          ))}
+        </div>
+      </ChartArea>
     </div>
   )
 }

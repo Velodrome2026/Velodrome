@@ -1,4 +1,6 @@
-"""/api/metrics, /api/summary: ride, power, weight and questionnaire values. Real code: #29, #30, #40, #44.
+"""/api/metrics, /api/summary: ride, power, weight and questionnaire values.
+
+Still to come: W/kg and weight (#30), the questionnaire (#40) and the real metric list (#44).
 
 Every chart except the maps is drawn from POST /api/summary. It only reads; it is a POST because the
 request is too long for an address.
@@ -6,17 +8,22 @@ request is too long for an address.
 
 from __future__ import annotations
 
+from collections import defaultdict
+from collections.abc import Iterable, Mapping
 from datetime import date
-from typing import Annotated
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, model_validator
 
-from velodrome.api.contract import MAX_RIDERS, DateRange, MetricKey, RiderId, Summary, sample_data
+from velodrome.api.contract import MAX_RIDERS, DateRange, ErrorBody, MetricKey, RiderId, Summary, sample_data
+from velodrome.api.deps import ReadConnection
 from velodrome.data.metrics import METRICS, MetricGroup
 from velodrome.data.periods import Granularity, build_periods
+from velodrome.data.ride_values import RIDE_METRICS, read_rides
+from velodrome.data.summary import build_band, build_ride_values, summarise_days, summarise_periods, top_days
 
-router = APIRouter(prefix="/api", tags=["metrics"], dependencies=[Depends(sample_data)])
+router = APIRouter(prefix="/api", tags=["metrics"])
 
 # How days are combined into a period when the request doesn't say.
 DEFAULT_PERIOD_SUMMARY: dict[Summary, Summary] = {
@@ -77,7 +84,12 @@ class SummaryResult(BaseModel):
 # --- Endpoints
 
 
-@router.get("/metrics", response_model=list[MetricInfo], summary="Every metric a chart can show")
+@router.get(
+    "/metrics",
+    response_model=list[MetricInfo],
+    summary="Every metric a chart can show",
+    dependencies=[Depends(sample_data)],
+)
 def metrics() -> list[MetricInfo]:
     return [
         MetricInfo(
@@ -91,26 +103,54 @@ def metrics() -> list[MetricInfo]:
     ]
 
 
-@router.post("/summary", response_model=SummaryResult, summary="Values per rider and period")
-def summary(body: SummaryRequest) -> SummaryResult:
+@router.post(
+    "/summary",
+    response_model=SummaryResult,
+    summary="Values per rider and period",
+    responses={501: {"model": ErrorBody, "description": "A metric that isn't built yet"}},
+)
+def summary(body: SummaryRequest, conn: ReadConnection) -> SummaryResult:
+    metrics = {str(s.metric) for s in body.series}
+    if metrics - RIDE_METRICS:
+        raise HTTPException(status_code=501, detail="This metric is not available yet.")
+    return build_summary(body, read_rides(conn, body.rider_ids, body.start_date, body.end_date, metrics))
+
+
+# --- Shaping
+
+
+def build_summary(body: SummaryRequest, rides: Iterable[Mapping[str, Any]]) -> SummaryResult:
     periods = build_periods(body.start_date, body.end_date, body.granularity)
+    rides_of = defaultdict(list)
+    for ride in rides:
+        rides_of[ride["cyclist_id"]].append(ride)
     results = [
-        _sample_result(rider_id, i, series, periods)
+        _build_series(rider_id, i, series, rides_of.get(rider_id, []), periods, body.granularity)
         for rider_id in body.rider_ids
         for i, series in enumerate(body.series)
     ]
     return SummaryResult(periods=periods, results=results)
 
 
-def _sample_result(rider_id: int, index: int, series: SeriesRequest, periods: list[date]) -> SeriesResult:
-    """Repeatable made-up values, with a gap in every fifth period."""
-    values = [None if i % 5 == 4 else 50.0 + (rider_id * 7 + index * 11 + i * 13) % 50 for i in range(len(periods))]
+def _build_series(
+    rider_id: int,
+    index: int,
+    series: SeriesRequest,
+    rides: list[Mapping[str, Any]],
+    periods: list[date],
+    granularity: Granularity,
+) -> SeriesResult:
+    values = build_ride_values(rides, series.metric)
+    days = summarise_days(values, series.day_summary)
+    period_summary = series.period_summary or DEFAULT_PERIOD_SUMMARY[series.day_summary]
+    low, high = build_band(values, periods, granularity) if series.band else (None, None)
+    top = [TopDay(day=day, value=value) for day, value in top_days(days, series.top)] if series.top else None
     return SeriesResult(
         rider_id=rider_id,
         series=index,
-        values=values,
-        low=[v if v is None else v - 5 for v in values] if series.band else None,
-        high=[v if v is None else v + 5 for v in values] if series.band else None,
-        top=[TopDay(day=periods[0], value=99.0 - i) for i in range(series.top)] if series.top else None,
-        uses_profile_weight=False if METRICS[series.metric].unit == "W/kg" else None,
+        values=summarise_periods(days, periods, granularity, period_summary),
+        low=low,
+        high=high,
+        top=top,
+        uses_profile_weight=None,  # W/kg only (#30)
     )

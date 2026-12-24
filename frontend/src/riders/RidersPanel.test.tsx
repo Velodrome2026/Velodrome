@@ -34,7 +34,7 @@ test('opens on the current season with three riders selected', async () => {
   expect(season()).toHaveValue('2026')
   expect(team()).toHaveDisplayValue('NSN Cycling Team')
   expect(selected()).toEqual(['Ada', 'Cleo', 'Dan'])
-  expect(screen.getByText('Select a graph')).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Trainings Total' })).toBeInTheDocument()
 })
 
 test('a click selects or deselects a rider, and the page follows', async () => {

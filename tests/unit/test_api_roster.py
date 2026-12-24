@@ -44,8 +44,8 @@ class FakeConnection:
 
 
 @pytest.fixture
-def get(make_client):
-    return lambda conn, path, **params: make_client(lambda: conn).get(path, params=params)
+def get(make_coach_client):
+    return lambda conn, path, **params: make_coach_client(lambda: conn).get(path, params=params)
 
 
 # --- teams

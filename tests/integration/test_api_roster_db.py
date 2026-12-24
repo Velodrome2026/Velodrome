@@ -3,11 +3,8 @@
 from datetime import date
 
 import pytest
-from fastapi.testclient import TestClient
 from sqlalchemy import text
 
-from velodrome.api.app import create_app
-from velodrome.api.deps import get_connection
 from velodrome.data.identity import aliases
 
 pytestmark = pytest.mark.integration
@@ -17,10 +14,8 @@ MAIN_TEAM = 2523
 
 
 @pytest.fixture
-def client(rollback_conn):
-    app = create_app()
-    app.dependency_overrides[get_connection] = lambda: rollback_conn
-    return TestClient(app)
+def client(coach_client):
+    return coach_client
 
 
 @pytest.fixture

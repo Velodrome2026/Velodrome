@@ -6,20 +6,38 @@
   padding: var(--space-4) var(--space-5);
 }
 
-.bar,
-.configuration {
+.bar {
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--space-2) var(--space-3);
   background: var(--color-surface);
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-md);
 }
 
-.bar {
-  display: flex;
-  justify-content: flex-end;
-  padding: var(--space-2) var(--space-3);
+.charts {
+  display: grid;
+  gap: var(--space-4);
 }
 
-.configuration {
+.charts[data-columns='2'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.charts[data-columns='3'] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.chart {
+  display: flex;
+  flex-direction: column;
+  min-height: 320px;
   padding: var(--space-4);
-  color: var(--color-text-muted);
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.chartTitle {
+  font-size: var(--text-lg);
 }
