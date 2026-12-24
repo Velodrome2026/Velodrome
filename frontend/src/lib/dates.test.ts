@@ -1,10 +1,24 @@
 import { expect, test } from 'vitest'
-import { axisLabel, formatDay, isDateChoice, lastWeeks, parseDay, periodName, rangeOf } from './dates'
+import {
+  axisLabel,
+  formatDay,
+  formatDayTime,
+  isDateChoice,
+  lastWeeks,
+  parseDay,
+  periodName,
+  rangeOf,
+  tomorrow,
+} from './dates'
 
 test('the last weeks end today, on the local day', () => {
   // Just after midnight: in Israel the UTC day is still the day before.
   expect(lastWeeks(12, new Date(2026, 11, 9, 0, 30))).toEqual({ start: '2026-09-16', end: '2026-12-09' })
   expect(lastWeeks(1, new Date(2026, 0, 3, 23, 30))).toEqual({ start: '2025-12-27', end: '2026-01-03' })
+})
+
+test('tomorrow can be in the next year', () => {
+  expect(tomorrow(new Date(2026, 11, 31, 23, 30))).toBe('2027-01-01')
 })
 
 test.each([
@@ -23,6 +37,11 @@ test('chosen days stay the same in every season', () => {
 
 test('days are shown day first', () => {
   expect(formatDay('2026-12-09')).toBe('09/12/2026')
+})
+
+test('a time is shown as it was recorded, without seconds', () => {
+  expect(formatDayTime('2026-12-09T08:51:30')).toBe('09/12/2026 08:51')
+  expect(formatDayTime('2026-12-09T23:05:59.123000')).toBe('09/12/2026 23:05')
 })
 
 test.each([

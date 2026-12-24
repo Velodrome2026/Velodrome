@@ -15,6 +15,9 @@ export type User = Schemas['User']
 export type View = Schemas['View']
 export type ViewInput = Schemas['ViewInput']
 export type Graph = Schemas['Graph']
+export type Position = Schemas['Position']
+export type RiderLocation = Schemas['RiderLocation']
+export type Route = Schemas['Route']
 
 /** Both days are included, as YYYY-MM-DD. */
 export type DateRange = { start: string; end: string }
@@ -91,6 +94,14 @@ export const getRiderClasses = (team: TeamKey, season: number, dates: DateRange,
   getJson<RiderClass[]>(`/api/rider-classes?${rosterQuery(team, season, dates)}`, signal)
 
 export const getBenchmarks = (signal: AbortSignal) => getJson<Benchmark[]>('/api/power-benchmarks', signal)
+
+const ridersQuery = (riderIds: number[]) => riderIds.map((id) => ['rider_ids', String(id)])
+
+export const getLocations = (riderIds: number[], signal: AbortSignal) =>
+  getJson<RiderLocation[]>(`/api/maps/locations?${new URLSearchParams(ridersQuery(riderIds))}`, signal)
+
+export const getRoutes = (riderIds: number[], day: string, signal: AbortSignal) =>
+  getJson<Route[]>(`/api/maps/routes?${new URLSearchParams([...ridersQuery(riderIds), ['day', day]])}`, signal)
 
 export const getSummary = (request: SummaryRequest, signal: AbortSignal) =>
   sendJson<SummaryResult>('POST', '/api/summary', request, signal)

@@ -11,6 +11,7 @@ import type {
   ViewInput,
 } from '../api'
 import { result } from './chartData'
+import { fakeMaps } from './fakeMaps'
 
 /** One account per role. All have the same password. */
 export const ACCOUNTS: Record<User['role'], User> = {
@@ -158,6 +159,7 @@ export function fakeApi({ coachPins = [], adminPins = [], classes = CLASSES, sum
     }
     if (url.pathname === '/api/graphs') return json([])
     if (url.pathname.startsWith('/api/views')) return answerViews(user, url.pathname, init)
+    if (url.pathname.startsWith('/api/maps/')) return json(fakeMaps(url))
     if (url.pathname === '/api/summary') {
       const request = JSON.parse(String(init.body)) as SummaryRequest
       summaries.push(request)
@@ -177,9 +179,11 @@ export function fakeApi({ coachPins = [], adminPins = [], classes = CLASSES, sum
   vi.stubGlobal('fetch', fetch)
   return {
     fetch,
-    /** The addresses asked for so far, without the charts' requests. */
+    /** The addresses asked for so far, without the requests of the charts and the maps. */
     paths: () =>
-      fetch.mock.calls.map(([path]) => path).filter((path) => !['/api/summary', '/api/power-benchmarks'].includes(path)),
+      fetch.mock.calls
+        .map(([path]) => path)
+        .filter((path) => !/^\/api\/(summary$|power-benchmarks$|maps\/)/.test(path)),
     /** The charts' requests so far. */
     summaries,
     /** From now on roster requests wait until release("main 2024"), and their classes until "classes main 2024". */

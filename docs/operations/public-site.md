@@ -40,6 +40,14 @@ The whole site (pages and API) is behind **one shared admin login** until the ap
 - **Add a separate account** for someone: the same command with another user name. **Remove one:**
   `htpasswd.exe -D C:\Apache24\conf\velodrome.htpasswd <name>`.
 
+## Map images
+
+The Maps page loads its background from `https://tile.openstreetmap.org`, straight from the user's browser. It needs
+no key. OpenStreetMap sees which area is viewed, the user's IP address and our site's address, but no names or
+routes. It expects the site's address, which `Referrer-Policy "same-origin"` in `velodrome.conf` hides, so the map
+images set their own policy (`frontend/src/pages/maps/MapView.tsx`). If a `Content-Security-Policy` is ever added,
+allow that address under `img-src`.
+
 ## HTTPS certificate
 
 A Let's Encrypt certificate, renewed by Certbot (`C:\Certbot`) through the scheduled task **Certbot Renew
