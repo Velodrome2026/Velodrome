@@ -1,0 +1,36 @@
+# Design system
+
+**For:** anyone adding a page or a component to the web app. Read it before you start.
+
+The look follows the Dashboard mockup in the spec (p. 19): near-black ink on white and light grey, with NSN
+orange as the accent. The wireframes (p. 25-38) say what each screen contains. Light theme only, for desktop
+screens from 1366 px wide.
+
+## Rules
+
+1. **Use tokens, never raw colours or font sizes.** They are in
+   [tokens.css](../../frontend/src/design/tokens.css). If a value is missing, add a token.
+2. **Orange is for lines and fills, never text.** On white its contrast is about 2.7:1, and text needs 4.5:1.
+3. **Never use colour alone.** The open page in the menu also has a white background, bolder text and
+   `aria-current`.
+4. **One main (ink) button per page.** Every other button is secondary.
+5. **Every control has a name and works with the keyboard.** An icon-only button needs `aria-label` and `title`.
+6. **Missing is not zero.** Show "No data" or a dash.
+7. **Errors say what failed.** Offer "Try again" when trying again can help.
+8. **No UI kit.** Use our own components with CSS Modules.
+
+## What exists
+
+| Part | Use it for |
+|---|---|
+| [Button](../../frontend/src/components/Button.tsx) | Every button with a text label: `primary` or `secondary` |
+| [LoadingState, EmptyState, ErrorState](../../frontend/src/components/States.tsx) | What an area shows instead of its content |
+| [icons](../../frontend/src/components/icons.tsx) | Decorative line icons, always with a label or a named control |
+| [AppShell, Header](../../frontend/src/layout) | The frame around every page. Menu items are in `nav.tsx` |
+| [RidersLayout](../../frontend/src/layout/RidersLayout.tsx) | Pages with the riders panel (Dashboard, Maps). The panel stays mounted between them |
+| [MessagePage](../../frontend/src/pages/MessagePage.tsx) | A page that is only a title and a short message |
+
+A new page needs a route in [App.tsx](../../frontend/src/App.tsx), one `h1`, and a `<title>` of the form
+"Name - Velodrome".
+
+The first version's design system, with chart and metric colours, is at the tag `archive/app-v1-2026-12-24`.

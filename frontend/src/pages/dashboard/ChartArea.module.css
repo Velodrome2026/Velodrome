@@ -1,0 +1,8 @@
+.empty {
+  display: flex;
+  flex: 1;
+  min-height: 320px;
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+}

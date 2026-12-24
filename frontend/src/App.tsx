@@ -1,20 +1,38 @@
-import { useEffect, useState } from 'react'
-import { getHealth } from './api'
+import { Link, Route, Routes } from 'react-router'
+import { AppShell } from './layout/AppShell'
+import { RidersLayout } from './layout/RidersLayout'
+import { DashboardPage } from './pages/dashboard/DashboardPage'
+import { MessagePage } from './pages/MessagePage'
+import { useSession } from './session/session'
 
-/** The empty app: one page that says whether the API and its database answer. */
+const NOT_READY = 'This page is not ready yet.'
+
 export default function App() {
-  const [status, setStatus] = useState('Checking connection…')
-
-  useEffect(() => {
-    getHealth()
-      .then((health) => setStatus(`Connected to ${health.database}`))
-      .catch((error: Error) => setStatus(`Not connected: ${error.message}`))
-  }, [])
-
   return (
-    <main>
-      <h1>Velodrome</h1>
-      <p role="status">{status}</p>
-    </main>
+    <Routes>
+      <Route element={<AppShell />}>
+        <Route element={<RidersLayout />}>
+          <Route index element={<DashboardPage />} />
+          <Route path="maps" element={<MessagePage title="Maps">{NOT_READY}</MessagePage>} />
+        </Route>
+        <Route path="help" element={<MessagePage title="Help">{NOT_READY}</MessagePage>} />
+        <Route path="admin/users" element={<UsersPage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
+  )
+}
+
+// Hiding the page is a convenience, not protection: the server checks the role on every request (#24).
+function UsersPage() {
+  const { user } = useSession()
+  return <MessagePage title="Users">{user?.role === 'admin' ? NOT_READY : 'Only admins can open this page.'}</MessagePage>
+}
+
+function NotFoundPage() {
+  return (
+    <MessagePage title="Page not found">
+      There is no page at this address. Go to the <Link to="/">Dashboard</Link>.
+    </MessagePage>
   )
 }
