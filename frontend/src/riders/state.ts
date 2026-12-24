@@ -1,4 +1,4 @@
-import type { Rider, Team, TeamKey } from '../api'
+import type { DateRange, Rider, RiderClass, Team, TeamKey } from '../api'
 
 /**
  * `color` is the rider's colour number, 0 to 7: --rider-color-1 to -8. Riders who share a colour differ in `shape`,
@@ -15,8 +15,15 @@ export type RidersState = {
   /** In the order they were selected. */
   selected: SelectedRider[]
   error: string | null
+  /** What kind of rider each one is. null: not loaded; the list works without them. */
+  classes: RiderClass[] | null
+  /** The dates `classes` belong to. After new dates are chosen, the old classes stay until the answer arrives. */
+  classesDates: DateRange | null
+  classesError: string | null
   /** Goes up with every "Try again". */
   attempt: number
+  /** The same, for the classes alone. */
+  classesAttempt: number
 }
 
 export type RidersAction =
@@ -24,7 +31,10 @@ export type RidersAction =
   | { type: 'rosterPicked'; team: TeamKey; season: number }
   | { type: 'ridersLoaded'; riders: Rider[] }
   | { type: 'loadFailed'; message: string }
+  | { type: 'classesLoaded'; classes: RiderClass[]; dates: DateRange }
+  | { type: 'classesFailed'; message: string }
   | { type: 'retried' }
+  | { type: 'classesRetried' }
   | { type: 'riderToggled'; riderId: number }
 
 export const INITIAL_STATE: RidersState = {
@@ -33,7 +43,11 @@ export const INITIAL_STATE: RidersState = {
   riders: null,
   selected: [],
   error: null,
+  classes: null,
+  classesDates: null,
+  classesError: null,
   attempt: 0,
+  classesAttempt: 0,
 }
 
 export const RIDER_COLORS = 8
@@ -54,13 +68,27 @@ export function ridersReducer(state: RidersState, action: RidersAction): RidersS
     }
     case 'rosterPicked':
       if (state.roster?.team === action.team && state.roster.season === action.season) return state
-      return { ...state, roster: { team: action.team, season: action.season }, riders: null, error: null }
+      return {
+        ...state,
+        roster: { team: action.team, season: action.season },
+        riders: null,
+        error: null,
+        classes: null,
+        classesDates: null,
+        classesError: null,
+      }
     case 'ridersLoaded':
       return { ...state, riders: action.riders, selected: selectionOn(action.riders, state), error: null }
     case 'loadFailed':
       return { ...state, error: action.message }
+    case 'classesLoaded':
+      return { ...state, classes: action.classes, classesDates: action.dates, classesError: null }
+    case 'classesFailed':
+      return { ...state, classes: null, classesDates: null, classesError: action.message }
     case 'retried':
-      return { ...state, error: null, attempt: state.attempt + 1 }
+      return { ...state, error: null, classesError: null, attempt: state.attempt + 1 }
+    case 'classesRetried':
+      return { ...state, classesError: null, classesAttempt: state.classesAttempt + 1 }
     case 'riderToggled':
       return { ...state, selected: toggle(state.selected, action.riderId) }
   }

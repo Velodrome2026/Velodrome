@@ -2,15 +2,20 @@ import type { Granularity, SummaryResult } from '../api'
 
 export type Metric = { name: string; unit: string }
 
+/** A benchmark level, such as "75th": one value per metric. */
+export type Level = { name: string; values: number[] }
+
 /**
  * What a card draws, straight from POST /api/summary.
  * line, scatter: one metric over time, the first series. A line can have `dots`: the second series, in a row of its
  * own under the line, because its unit is another one.
  * bars, radar: one value per rider and metric. The request had granularity `range` and a series per metric.
+ * A radar can have `levels`, lowest first: shaded areas behind the riders.
  */
 export type ChartData =
   | { kind: 'line' | 'scatter'; summary: SummaryResult; granularity: Granularity; metric: Metric; dots?: Metric }
-  | { kind: 'bars' | 'radar'; summary: SummaryResult; metrics: Metric[] }
+  | { kind: 'bars'; summary: SummaryResult; metrics: Metric[] }
+  | { kind: 'radar'; summary: SummaryResult; metrics: Metric[]; levels?: Level[] }
 
 export type TimeData = Extract<ChartData, { kind: 'line' | 'scatter' }>
 export type TotalsData = Extract<ChartData, { kind: 'bars' | 'radar' }>
@@ -47,6 +52,14 @@ export function hasData(data: ChartData, riderId: number): boolean {
 export function average(values: (number | null)[]): number | null {
   const present = values.filter((v) => v !== null)
   return present.length === 0 ? null : present.reduce((sum, v) => sum + v, 0) / present.length
+}
+
+/** Beside a rider's name in a legend: that they are loading or have no data, or the value of their average line. */
+export function legendNote(data: ChartData, riderId: number, showAverage: boolean): string | null {
+  if (!isLoaded(data, riderId)) return 'Loading'
+  if (!hasData(data, riderId)) return 'No data'
+  if (!showAverage || !isTimeData(data)) return null
+  return `avg ${formatValue(average(timeSeries(data, riderId).values)!, data.metric.unit)}`
 }
 
 /** "5,092 km", "21.4 °C", "0.85". Small values keep more decimals. */

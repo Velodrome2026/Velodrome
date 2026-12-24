@@ -57,6 +57,12 @@ test('choosing the open season again changes nothing', () => {
   expect(run(state, picked(2026))).toBe(state)
 })
 
+test('classes that fail to load for new dates take the old ones away', () => {
+  const dates = { start: '2026-12-01', end: '2026-12-20' }
+  const state = run(START, { type: 'classesLoaded', classes: [], dates }, { type: 'classesFailed', message: 'No.' })
+  expect(state).toMatchObject({ classes: null, classesDates: null, classesError: 'No.' })
+})
+
 test('a rider keeps their colour when others leave, and a new rider takes the free one', () => {
   const state = run(START, loaded(ada, ben, cleo, dan), toggled(1), toggled(4))
   expect(state.selected).toEqual([

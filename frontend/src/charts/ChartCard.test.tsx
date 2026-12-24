@@ -16,7 +16,8 @@ vi.mock('echarts/core', () => ({ init: () => chart, use: vi.fn() }))
 const { ChartCard } = await import('./ChartCard')
 
 const DATA = climb(['2026-03-01', '2026-03-02'], result(1, 0, [100, 300]), result(2, 0, [50, null]))
-const CARD = { title: 'Climb Trend', subtitle: 'Daily climb - m', kind: 'line' as const, riders: [ADA, BEN] }
+const MARCH = { start: '2026-03-01', end: '2026-03-02' }
+const CARD = { title: 'Climb Trend', subtitle: 'Daily climb - m', dates: MARCH, kind: 'line' as const, riders: [ADA, BEN] }
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -111,4 +112,43 @@ test("the caller's settings are offered, and the average only on charts over tim
   expect(screen.queryByRole('switch')).toBeNull()
   await userEvent.selectOptions(screen.getByLabelText('Power'), 'W/kg')
   expect(onChange).toHaveBeenCalledWith('W/kg')
+})
+
+const openMenu = () => userEvent.click(screen.getByRole('button', { name: 'Table, print and download' }))
+
+test('the data table shows the riders in the chart, a dash for a missing value, and closes', async () => {
+  render(<ChartCard {...CARD} data={DATA} />)
+  await userEvent.click(screen.getByRole('button', { name: 'Ada' }))
+  await openMenu()
+  await userEvent.click(screen.getByRole('button', { name: 'View data table' }))
+  const table = screen.getByRole('table')
+  expect([...table.querySelectorAll('tr')].map((row) => [...row.children].map((c) => c.textContent))).toEqual([
+    ['Day', 'Ben [m]'],
+    ['01/03/2026', '50'],
+    ['02/03/2026', '–'],
+  ])
+  await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+  expect(screen.queryByRole('table')).toBeNull()
+})
+
+test('there is nothing to export while loading, after an error, without data, or with every rider hidden', async () => {
+  const menu = () => screen.queryByRole('button', { name: 'Table, print and download' })
+  const { rerender } = render(<ChartCard {...CARD} data={null} />)
+  expect(menu()).toBeNull()
+  rerender(<ChartCard {...CARD} data={DATA} error="The database is not available." />)
+  expect(menu()).toBeNull()
+  rerender(<ChartCard {...CARD} data={climb(['2026-03-01'], result(1, 0, [null]))} />)
+  expect(menu()).toBeNull()
+  rerender(<ChartCard {...CARD} data={DATA} />)
+  expect(menu()).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Ada' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Ben' }))
+  expect(menu()).toBeNull()
+})
+
+test('a download that fails says so', async () => {
+  render(<ChartCard {...CARD} data={DATA} />) // the replaced ECharts can't make a picture
+  await openMenu()
+  await userEvent.click(screen.getByRole('button', { name: 'Download PNG' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('The download failed. Please try again.')
 })

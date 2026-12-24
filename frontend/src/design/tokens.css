@@ -45,6 +45,26 @@
   --rider-color-7: #4f8f2f; /* leaf */
   --rider-color-8: #8f3a2e; /* brick */
 
+  /*
+   * --- Colour: power benchmarks ---
+   * The areas behind a radar, 10th to 90th percentile. Greys, so they are never taken for a rider.
+   */
+  --benchmark-1: #f7f8fa;
+  --benchmark-2: #eceef2;
+  --benchmark-3: #dfe3e9;
+  --benchmark-4: #d1d6de;
+  --benchmark-5: #c1c7d1;
+  --color-above: #f8e3d3; /* a value above the chosen level. Always with an arrow and bold text */
+
+  /* --- Colour: rider classes. The old app's hues, dark enough for the white letter (4.5:1 or more) --- */
+  --class-sprinter: #1d4ed8; /* blue */
+  --class-puncher: #7e22ce; /* purple */
+  --class-climber: #db2777; /* pink */
+  --class-time-trialist: #c2410c; /* orange */
+  --class-all-rounder: #15803d; /* green */
+  --class-domestique: #b91c1c; /* red */
+  --color-on-class: #ffffff;
+
   /* --- Typography --- */
   --font-sans: 'Inter Variable', Inter, system-ui, 'Segoe UI', sans-serif;
   --text-2xs: 0.6875rem; /* 11px: labels inside a control */

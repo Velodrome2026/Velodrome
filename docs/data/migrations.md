@@ -25,8 +25,11 @@ They use the same `DB_*` settings as everything else (`.env`, or the file in `VE
 
 ## Once per existing database
 
-A database restored from the dev backup (or the VM database) already has the baseline schema, but
-Alembic doesn't know that yet. Mark it once, then upgrade:
+Dev backups from 2026-12-24 on, and the VM database, already record their revision (`migrate current`
+shows it): just run `upgrade`. Never `stamp` them, or migrations that already ran would run again.
+
+A database restored from an older dev backup (2026-11-14 or before) has the baseline schema, but Alembic
+doesn't know that yet. Mark it once, then upgrade:
 
 ```powershell
 python -m velodrome.db.migrate stamp 0001_baseline

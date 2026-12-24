@@ -170,7 +170,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Each rider's class in the date range */
+        /**
+         * Each rider's class in the date range
+         * @description Every rider of the roster, by id. An empty list when there is no roster.
+         */
         get: operations["rider_classes_api_rider_classes_get"];
         put?: never;
         post?: never;
@@ -359,6 +362,7 @@ export interface components {
     schemas: {
         /** BarTimeGraph */
         BarTimeGraph: {
+            series: components["schemas"]["GraphSeries"];
             /**
              * Granularity
              * @enum {string}
@@ -379,7 +383,6 @@ export interface components {
              * @enum {string}
              */
             type: "bar_time";
-            series: components["schemas"]["GraphSeries"];
         };
         /** BarTotalGraph */
         BarTotalGraph: {
@@ -477,6 +480,8 @@ export interface components {
         };
         /** LineGraph */
         LineGraph: {
+            /** Series */
+            series: components["schemas"]["LineSeries"][];
             /**
              * Granularity
              * @enum {string}
@@ -497,8 +502,6 @@ export interface components {
              * @enum {string}
              */
             type: "line";
-            /** Series */
-            series: components["schemas"]["LineSeries"][];
             /**
              * Compare
              * @default []
@@ -546,6 +549,8 @@ export interface components {
              * @enum {string}
              */
             group: "training" | "power" | "weight" | "wellness";
+            /** Summaries */
+            summaries: ("sum" | "mean" | "max" | "min" | "count")[];
             /** Data Until */
             data_until: string | null;
         };
@@ -639,6 +644,7 @@ export interface components {
         };
         /** ScatterGraph */
         ScatterGraph: {
+            series: components["schemas"]["GraphSeries"];
             /**
              * Granularity
              * @enum {string}
@@ -659,7 +665,6 @@ export interface components {
              * @enum {string}
              */
             type: "scatter";
-            series: components["schemas"]["GraphSeries"];
             /**
              * Threshold Pct
              * @default 20

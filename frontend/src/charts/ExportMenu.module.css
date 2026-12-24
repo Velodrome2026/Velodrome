@@ -1,8 +1,5 @@
-.order {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
+.item {
+  display: block;
   width: 100%;
   height: var(--control-height-md);
   padding: 0 var(--space-2);
@@ -12,13 +9,10 @@
   color: var(--color-text);
   font: inherit;
   font-size: var(--text-sm);
+  text-align: left;
   cursor: pointer;
 }
 
-.order:hover {
+.item:hover {
   background: var(--color-surface-sunken);
-}
-
-.order[aria-pressed='true'] {
-  font-weight: var(--weight-semibold);
 }

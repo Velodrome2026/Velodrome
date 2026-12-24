@@ -2,12 +2,7 @@ import { useMemo, useState } from 'react'
 import { ChartCard } from '../../charts/ChartCard'
 import { useSummary } from '../../charts/useSummary'
 import { useChartRiders, useRiders } from '../../riders/riders'
-import { hasPowerUnit, toChartData, type PowerUnit, type SummaryChartDefinition } from './summaryCharts'
-
-const POWER_UNITS: { value: PowerUnit; label: string }[] = [
-  { value: 'W/kg', label: 'Relative (W/kg)' },
-  { value: 'W', label: 'Absolute (W)' },
-]
+import { hasPowerUnit, POWER_UNITS, toChartData, type PowerUnit, type SummaryChartDefinition } from './summaryCharts'
 
 type Props = { title: string; definition: SummaryChartDefinition }
 
@@ -24,6 +19,7 @@ export function SummaryChart({ title, definition }: Props) {
     <ChartCard
       title={title}
       subtitle={isPower ? `${definition.subtitle} · ${unit}` : definition.subtitle}
+      dates={dates}
       kind={definition.kind}
       riders={riders}
       data={data}
