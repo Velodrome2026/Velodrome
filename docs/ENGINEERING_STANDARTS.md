@@ -32,7 +32,7 @@ Other rules live elsewhere and win on their own ground:
 ### Other principles
 
 - **Missing is not zero.** A missing measurement is `None`/`null` and shows as "No data" or a dash. Zero is a real value, used only for counts and totals.
-- **Writes need a plan and a review.** Tools that only read end with `conn.rollback()`. Besides migrations, the importer is the only code that writes to the database, and it inserts or updates on `workout_tp_id`.
+- **Writes need a plan and a review.** Tools that only read end with `conn.rollback()`. Besides migrations, the importer is the only code that writes to the database, and it inserts or updates on `workout_tp_id`. The one exception is `accounts/seed.py`, which writes test users to a local database only.
 - **Privacy in code.** Never send birth dates. Hide GPS near the start and end of a ride. Never take MIN/MAX of ids, text or birth dates in reports (`db/inventory.py`). Never log passwords, tokens or connection strings.
 
 ## 2. How we work on code
@@ -53,6 +53,7 @@ Git workflow, review and merge rules are in CLAUDE.md and the README. These rule
 |---|---|---|
 | `velodrome/db/` | Config from the environment, engine, connection tools (`check`, `inventory`, `migrate`) | nothing else from `velodrome` |
 | `velodrome/data/` | Domain rules: pure functions, dataclasses, SQL fragment builders (`identity.py`), reviewed CSV mappings | `teams`, other `data` modules |
+| `velodrome/accounts/` | Password hashing, the local-only seed command for test users | `db` |
 | `velodrome/api/` | The FastAPI app: one module per resource, each with its own `router`, registered in `api/app.py` | `data`, `db`, `teams`, `api/deps.py` |
 | `velodrome/importer/` | The TrainingPeaks import: client, token, mapping, loading, run log | `db`, `data`, `teams` |
 | `velodrome/migrations/` | Alembic environment and revisions | `db` |

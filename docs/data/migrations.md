@@ -51,6 +51,10 @@ migrations run with an admin login, by hand, before the release that needs them 
 ```powershell
 $env:VELODROME_ENV_FILE = "C:\VelodromeApp\.env.migrate"   # admin login, not in git
 $env:PYTHONPATH = "C:\VelodromeApp\prod\current\lib"
-C:\VelodromeApp\python313\python.exe -m velodrome.db.migrate upgrade --sql   # review first
+C:\VelodromeApp\python313\python.exe -m velodrome.db.migrate upgrade --sql   # review first, don't run it
 C:\VelodromeApp\python313\python.exe -m velodrome.db.migrate upgrade
 ```
+
+Run migrations with `migrate upgrade`, not by pasting the `--sql` script into SSMS or sqlcmd. The script
+splits into batches (`GO`), and a guard's `THROW` stops only its own batch there, so the rest would still
+run and mark the database as migrated. `migrate upgrade` runs it all in one transaction.

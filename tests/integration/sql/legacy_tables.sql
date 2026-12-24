@@ -341,3 +341,40 @@ CREATE TABLE dbo.metrics (
     [yesterdays_training] varchar(50) NULL,
     CONSTRAINT PK_test_metrics PRIMARY KEY ([athlete_id], [date_time])
 );
+
+-- The old website's accounts and saved items (columns as in NewVelodromeDatabase, 2026-12-24).
+-- The unique key on email is unnamed on purpose: in the real database its name is generated.
+IF OBJECT_ID(N'dbo.users', N'U') IS NULL
+CREATE TABLE dbo.users (
+    [id] int IDENTITY(1,1) NOT NULL,
+    [username] varchar(80) NULL,
+    [email] varchar(40) NOT NULL UNIQUE,
+    [password] varchar(200) NOT NULL,
+    [created_on] datetime NULL,
+    [role] varchar(200) NOT NULL,
+    CONSTRAINT PK_test_users PRIMARY KEY ([id])
+);
+
+IF OBJECT_ID(N'dbo.charts', N'U') IS NULL
+CREATE TABLE dbo.charts (
+    [id] int IDENTITY(1,1) NOT NULL,
+    [user_id] int NOT NULL REFERENCES dbo.users ([id]),
+    [graph_raw] text NULL,
+    CONSTRAINT PK_test_charts PRIMARY KEY ([id])
+);
+
+IF OBJECT_ID(N'dbo.views', N'U') IS NULL
+CREATE TABLE dbo.views (
+    [id] int IDENTITY(1,1) NOT NULL,
+    [user_id] int NOT NULL REFERENCES dbo.users ([id]),
+    [view_raw] text NULL,
+    CONSTRAINT PK_test_views PRIMARY KEY ([id])
+);
+
+IF OBJECT_ID(N'dbo.pinned_cyclists', N'U') IS NULL
+CREATE TABLE dbo.pinned_cyclists (
+    [id] int IDENTITY(1,1) NOT NULL,
+    [user_id] int NOT NULL REFERENCES dbo.users ([id]),
+    [pinned_ids] text NULL,
+    CONSTRAINT PK_test_pinned_cyclists PRIMARY KEY ([id])
+);

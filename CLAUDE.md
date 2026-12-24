@@ -25,7 +25,7 @@ that talks to TrainingPeaks.
 
 ## Repo layout
 ```
-src/velodrome/      the Python package (api/, db/, data/, importer/, migrations/)
+src/velodrome/      the Python package (accounts/, api/, db/, data/, importer/, migrations/)
 frontend/           React + TypeScript web app (Vite); /api proxied to 127.0.0.1:8000
 scripts/            PowerShell helper scripts
 tests/              unit/ and integration/
@@ -116,6 +116,7 @@ pytest -m integration                 # needs a configured database
 python -m velodrome.db.check          # connection check
 python -m velodrome.db.inventory      # read-only data report -> docs/data/data-inventory.md
 python -m velodrome.db.migrate upgrade # apply schema migrations (first time: stamp 0001_baseline)
+python -m velodrome.accounts.seed     # local test users, one per role (local Docker DB only)
 python -m velodrome.importer backfill --dry-run   # TP import plan (live TP calls only on the VM)
 python -m velodrome.data.match_names  # suggest rider ids for team-form names (then review, docs/data/rider-names.md)
 python -m velodrome.api               # API on http://localhost:8000 (endpoints at /docs)

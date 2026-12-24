@@ -13,7 +13,8 @@ in Docker. Server and database collation: `Hebrew_CI_AS`. Numbers below were che
 | ProCyclingStats (whole peloton) | `cyclists`, `teams`, `cyclists_teams`, `stages`, `stages_results` | All pro riders and teams, rosters since 1946, races 2015–2021 | Not updated since ~2022 |
 | TrainingPeaks (our riders) | `workouts`, `workout_details`, `workouts_powers`, `workouts_hrs`, `workouts_speeds`, `workouts_cadences`, `metrics` | Rides and daily metrics | **Stops at 2024-12-31** (this is the gap to fill) |
 | Google Sheet "BGU Data" (team forms) | `gs_*` (9 tables) | Rider questionnaires, illnesses, injuries, race results | Mostly ends 2024 |
-| The old website | `users`, `views`, `charts`, `pinned_cyclists` | Logins and saved screens | Passwords removed in the dev backup |
+| Accounts | `users`, `user_charts`, `user_views`, `user_pinned_cyclists` | Logins and saved items | See "Accounts and saved items"; passwords removed in the dev backup |
+| The old website | `views`, `charts`, `pinned_cyclists` | Saved items, one JSON list per user | Kept unchanged, replaced by the `user_*` tables |
 | Computed | `normalized_workouts_powers` | Power per kg per ride | Built from `workouts_powers` |
 
 Empty (0 rows, unused): `cyclists_nrs_by_seasons`, `cyclists_stages_results`, `cyclists_stats`,
@@ -61,6 +62,30 @@ the same ids). There are still **no roster rows for the dev team in 2024 or for 
 
 Rides per year: 15,313 in 2020 (peak), 8,750 in 2023, 8,391 in 2024, **0 after 2024** in the dev backup.
 
+## Accounts and saved items
+
+Since migration `0005_accounts_saved_items` (2026-12-24, issue #22).
+
+| Table | One row = | Key columns | Notes |
+|---|---|---|---|
+| `users` | an account | `id`, `email` (unique, `varchar(254)`), `password`, `role`, `status`, `username`, `created_on` | `role`: admin / coach / guest. `status`: pending (signed up, waits for an admin) / active |
+| `user_charts` | a chart the user made | `chart_id`, `user_id`, `name` (unique per user), `definition` (JSON) | `created_at`, `updated_at` in UTC |
+| `user_views` | a saved view (tab) | `view_id`, `user_id`, `name` (unique per user), `definition` (JSON) | `created_at`, `updated_at` in UTC |
+| `user_pinned_cyclists` | a pinned rider | `user_id`, `cyclist_id` (both the key) | `pinned_at` in UTC |
+
+- **One row per item**, so saving one chart, view or pin never rewrites the others. The old tables held one
+  JSON list per user, and saving over an existing row was lost (Feature Review, problem 7).
+- **Passwords** are werkzeug-format hashes. New ones are scrypt (`velodrome.accounts.passwords`). The old
+  app's hashes still verify, including werkzeug's old `sha256$` format that current werkzeug refuses;
+  `needs_rehash()` tells the app to store a scrypt hash after the next sign-in. The dev backup holds only the
+  marker `scrubbed-no-login`; for local test users run `python -m velodrome.accounts.seed`.
+- **Role and status** are compared exactly (binary collation in the checks): `Admin` is refused.
+- **Carried over by the migration:** the role typo `gues` became `guest`, and the pins (rider ids that exist
+  in `cyclists`). Not carried over: the old charts and views, whose JSON follows the old frontend's format.
+  They stay in `charts` and `views` until the new app decides whether to convert them.
+- `definition` must be valid JSON (checked); its shape belongs to the new app.
+- Downgrading `0005` drops the `user_*` tables, so items saved in the new app are lost.
+
 ## How the tables connect
 
 - `cyclists_teams` → `cyclists`, `teams`
@@ -68,6 +93,7 @@ Rides per year: 15,313 in 2020 (peak), 8,750 in 2023, 8,391 in 2024, **0 after 2
 - `metrics` → `cyclists`
 - `stages_results` → `stages`
 - `views`, `charts`, `pinned_cyclists` → `users`
+- `user_charts`, `user_views`, `user_pinned_cyclists` → `users` (deleted with the user); `user_pinned_cyclists` → `cyclists`
 - **No foreign key:** `workouts_hrs` → `workouts`, `normalized_workouts_powers`, `cyclists.coach_id` → `coaches`,
   and all `gs_*` tables (they match riders by **name text**, not by id)
 
