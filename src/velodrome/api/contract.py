@@ -10,6 +10,7 @@ from fastapi import Query, Response
 from pydantic import BaseModel, Field, model_validator
 
 from velodrome.data.metrics import METRICS, RADAR_DURATIONS
+from velodrome.data.summary import Summary as Summary
 
 MAX_RIDERS = 60  # more than the largest roster of one team and season
 MAX_RANGE_DAYS = 12 * 366  # 2015 to today
@@ -17,7 +18,6 @@ SAMPLE_HEADER = "X-Sample-Data"
 
 TeamKey = Literal["main", "development"]
 PowerUnit = Literal["W", "W/kg"]
-Summary = Literal["sum", "mean", "max", "min", "count"]
 MetricKey = StrEnum("MetricKey", {key: key for key in METRICS})
 RadarDuration = StrEnum("RadarDuration", {key: key for key in RADAR_DURATIONS})
 

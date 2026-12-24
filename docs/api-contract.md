@@ -17,7 +17,7 @@ exact fields are in the code and on the docs page: run `python -m velodrome.api`
 | `GET /api/teams` | Teams and their seasons | `roster.py` | done |
 | `GET /api/riders` | Roster of a team and season | `roster.py` | done |
 | `GET /api/metrics` | The 54 metrics: name, unit, last day with data | `metrics.py` | #44 |
-| `POST /api/summary` | Values per rider and period, for every chart | `metrics.py` | #29, #30, #40 |
+| `POST /api/summary` | Values per rider and period, for every chart | `metrics.py` | rides and watts done; W/kg and weight #30, questionnaire #40 |
 | `GET /api/power-benchmarks` | Benchmark levels, W and W/kg | `power_profile.py` | #38 |
 | `GET /api/rider-classes` | Sprinter, climber and so on | `power_profile.py` | #32 |
 | `GET /api/power-filter` | Riders who reach a level | `power_profile.py` | #41 |
@@ -46,6 +46,7 @@ exact fields are in the code and on the docs page: run `python -m velodrome.api`
   | 409 | The name is already taken |
   | 422 | The request breaks the contract. Here `detail` is FastAPI's list of problems, so show a general message instead |
   | 429 | Too many failed logins |
+  | 501 | The metric is in the contract but not built yet: W/kg and weight until #30, the questionnaire until #40. One such metric refuses the whole request, so ask for it separately |
   | 503 | The database is not available |
 
 ## How a chart gets its values
@@ -57,6 +58,11 @@ exact fields are in the code and on the docs page: run `python -m velodrome.api`
    When it is left out, `sum` and `count` are summed, and `mean`, `max` and `min` stay the same.
 
 The answer has one list of `periods`, and each result has exactly one value per period.
+
+- **`count`** as `day_summary` is the number of rides with a value for the metric; as `period_summary`, the number of
+  days with one.
+- **`band`** is the lowest and highest ride of the period. For temperature, the coldest and hottest moment of its rides.
+- **`top`** is the best days, highest first; of equal days, the earlier first. It is shorter when there are fewer days.
 
 | Chart | `granularity` | Series |
 |---|---|---|
