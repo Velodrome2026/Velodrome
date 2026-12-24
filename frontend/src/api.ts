@@ -1,35 +1,80 @@
 import type { components } from './api-types'
 
-export type TeamKey = components['schemas']['Team']['team']
-export type Team = components['schemas']['Team']
-export type Rider = components['schemas']['Rider']
-export type SeriesRequest = components['schemas']['SeriesRequest']
-export type SummaryRequest = components['schemas']['SummaryRequest']
-export type SummaryResult = components['schemas']['SummaryResult']
-export type Granularity = components['schemas']['SummaryRequest']['granularity']
+type Schemas = components['schemas']
+export type TeamKey = Schemas['Team']['team']
+export type Team = Schemas['Team']
+export type Rider = Schemas['Rider']
+export type SeriesRequest = Schemas['SeriesRequest']
+export type SummaryRequest = Schemas['SummaryRequest']
+export type SummaryResult = Schemas['SummaryResult']
+export type Granularity = Schemas['SummaryRequest']['granularity']
+export type User = Schemas['User']
+export type View = Schemas['View']
+export type Graph = Schemas['Graph']
 
 /** Both days are included, as YYYY-MM-DD. */
 export type DateRange = { start: string; end: string }
 
-/** With a `body` it is a POST. The error's message can be shown to the user. */
-async function getJson<T>(path: string, signal: AbortSignal, body?: object): Promise<T> {
-  const post = body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
+// --- The login token, set only by SessionProvider
+
+let token: string | null = null
+let onRefused: ((expired: boolean) => void) | undefined
+
+export const currentToken = () => token
+
+/** Every request from now on carries the token. `whenRefused` runs when the server refuses it: expired, or not valid. */
+export function setToken(next: string | null, whenRefused?: (expired: boolean) => void) {
+  token = next
+  onRefused = whenRefused
+}
+
+// --- Requests
+
+/** The error's message can be shown to the user. */
+async function requestJson<T>(path: string, init: RequestInit): Promise<T> {
+  const sent = token
+  const headers = new Headers(init.headers)
+  if (sent !== null) headers.set('Authorization', `Bearer ${sent}`)
   let response: Response
   try {
-    response = await fetch(path, { ...post, signal })
+    response = await fetch(path, { ...init, headers })
   } catch (error) {
-    if (signal.aborted) throw error
+    if (init.signal?.aborted) throw error
     throw new Error('The server could not be reached.', { cause: error })
   }
   if (!response.ok) {
     // `detail` is a sentence, except on a 422 (docs/api-contract.md). The Vite proxy answers without a body.
-    const problem = await response.json().catch(() => null)
+    const body = await response.json().catch((error) => {
+      if (init.signal?.aborted) throw error
+      return null
+    })
+    // A late answer to an earlier user's token says nothing about the current one.
+    if (response.status === 401 && sent !== null && sent === token) onRefused?.(body?.detail === 'Session expired.')
     throw new Error(
-      typeof problem?.detail === 'string' ? problem.detail : `The server returned an error (HTTP ${response.status}).`,
+      typeof body?.detail === 'string' ? body.detail : `The server returned an error (HTTP ${response.status}).`,
     )
   }
   return response.json()
 }
+
+const getJson = <T>(path: string, signal: AbortSignal) => requestJson<T>(path, { signal })
+
+const postJson = <T>(path: string, body: object, signal?: AbortSignal) =>
+  requestJson<T>(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    signal,
+  })
+
+export const postLogin = (email: string, password: string) =>
+  postJson<Schemas['LoginResult']>('/api/auth/login', { email, password })
+
+export const getMe = (signal: AbortSignal) => getJson<User>('/api/auth/me', signal)
+
+export const getPins = (signal: AbortSignal) => getJson<number[]>('/api/pins', signal)
+export const getViews = (signal: AbortSignal) => getJson<View[]>('/api/views', signal)
+export const getGraphs = (signal: AbortSignal) => getJson<Graph[]>('/api/graphs', signal)
 
 export const getTeams = (signal: AbortSignal) => getJson<Team[]>('/api/teams', signal)
 
@@ -39,4 +84,4 @@ export function getRiders(team: TeamKey, season: number, dates: DateRange, signa
 }
 
 export const getSummary = (request: SummaryRequest, signal: AbortSignal) =>
-  getJson<SummaryResult>('/api/summary', signal, request)
+  postJson<SummaryResult>('/api/summary', request, signal)

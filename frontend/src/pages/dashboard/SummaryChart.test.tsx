@@ -1,10 +1,9 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
 import { beforeEach, expect, test, vi } from 'vitest'
 import type { SummaryRequest, SummaryResult } from '../../api'
 import { result } from '../../test/chartData'
-import { fakeApi, values } from '../../test/fakeApi'
+import { ACCOUNTS, fakeApi, values } from '../../test/fakeApi'
 import type { ChartId } from './charts'
 
 // jsdom can't lay out a drawing, so ECharts is replaced and only what it is told is checked.
@@ -12,25 +11,20 @@ const chart = { setOption: vi.fn(), resize: vi.fn(), dispose: vi.fn(), dispatchA
 const init = vi.fn(() => chart)
 vi.mock('echarts/core', () => ({ init: () => init(), use: vi.fn() }))
 
-const { default: App } = await import('../../App')
+const { openApp } = await import('../../test/openApp')
 
 const MARCH = { start: '2024-03-01', end: '2024-03-31' }
 
 beforeEach(() => {
   vi.clearAllMocks()
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
-  localStorage.setItem('velodrome.dates', JSON.stringify(MARCH))
+  localStorage.setItem(`velodrome.dates.${ACCOUNTS.coach.user_id}`, JSON.stringify(MARCH))
 })
 
 /** The Dashboard with these charts. Ada (1), Cleo (3) and Dan (4) are selected. */
 async function open(charts: ChartId[], summary: Parameters<typeof fakeApi>[0] = values) {
-  localStorage.setItem('velodrome.charts', JSON.stringify(charts))
-  const api = fakeApi(summary)
-  render(
-    <MemoryRouter>
-      <App />
-    </MemoryRouter>,
-  )
+  localStorage.setItem(`velodrome.charts.${ACCOUNTS.coach.user_id}`, JSON.stringify(charts))
+  const api = await openApp({ api: fakeApi(summary) })
   await screen.findByText('5 riders')
   return api
 }
@@ -198,7 +192,7 @@ test('an error about a new rider goes away with that rider', async () => {
 
 test('a roster that fails to load does not leave the charts loading', async () => {
   const api = await open(['climb-trend'])
-  api.fail('The database is not available.')
+  api.fail('/api/riders', 'The database is not available.')
   await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Season' }), '2024')
   expect(await screen.findByText('Select a cyclist')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'Try again' })) // one error, in the Cyclists panel

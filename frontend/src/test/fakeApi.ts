@@ -1,6 +1,15 @@
 import { vi } from 'vitest'
-import type { Rider, SummaryRequest, SummaryResult, Team } from '../api'
+import type { Rider, SummaryRequest, SummaryResult, Team, User } from '../api'
 import { result } from './chartData'
+
+/** One account per role. All have the same password. */
+export const ACCOUNTS: Record<User['role'], User> = {
+  admin: { user_id: 1, name: 'Dana Levi', email: 'dana@velodrome.test', role: 'admin' },
+  coach: { user_id: 2, name: 'Noa Bar', email: 'noa@velodrome.test', role: 'coach' },
+  guest: { user_id: 3, name: 'Gil Tal', email: 'gil@velodrome.test', role: 'guest' },
+}
+export const PASSWORD = 'correct horse'
+export const tokenOf = (user: User) => `token-${user.user_id}`
 
 export const TEAMS: Team[] = [
   {
@@ -42,18 +51,39 @@ const noValues = (request: SummaryRequest): SummaryResult => ({
   results: request.rider_ids.flatMap((id) => request.series.map((_, i) => result(id, i, [null]))),
 })
 
-/**
- * Answers /api/teams, /api/riders and /api/summary. After hold(), roster requests wait until release("main 2024").
- * fail(message) makes the next team or roster request an error. `summary` answers the charts; it may wait or throw.
- */
+/** Answers like the real API: without a good token it refuses. `summary` answers the charts; it may wait or throw. */
 export function fakeApi(summary: (request: SummaryRequest) => SummaryResult | Promise<SummaryResult> = noValues) {
   const waiting = new Map<string, () => void>()
   let holding = false
-  let failure: string | null = null
+  const expired = new Set<string>()
+  const failures = new Map<string, string>()
   const summaries: SummaryRequest[] = []
-  const fetch = vi.fn(async (path: string, init?: RequestInit) => {
-    if (path === '/api/summary') {
-      const request = JSON.parse(init!.body as string) as SummaryRequest
+  const fetch = vi.fn(async (path: string, init: RequestInit = {}) => {
+    const url = new URL(path, 'http://test')
+    const failure = failures.get(url.pathname)
+    if (failure) {
+      failures.delete(url.pathname)
+      return json({ detail: failure }, 503)
+    }
+    if (url.pathname === '/api/auth/login') {
+      const { email, password } = JSON.parse(String(init.body))
+      const user = Object.values(ACCOUNTS).find((account) => account.email === email)
+      if (!user || password !== PASSWORD) return json({ detail: 'Wrong email or password.' }, 401)
+      expired.delete(tokenOf(user))
+      return json({ access_token: tokenOf(user), expires_in_seconds: 43200, user })
+    }
+    const sent = new Headers(init.headers).get('Authorization')
+    const user = Object.values(ACCOUNTS).find((account) => sent === `Bearer ${tokenOf(account)}`)
+    if (!user) return json({ detail: 'Not signed in.' }, 401)
+    const isExpired = () => expired.has(tokenOf(user))
+    if (isExpired()) return json({ detail: 'Session expired.' }, 401)
+    if (url.pathname === '/api/auth/me') return json(user)
+    if (user.role === 'guest') return json({ detail: 'Your account has no access to rider data.' }, 403)
+    if (url.pathname === '/api/teams') return json(TEAMS)
+    if (url.pathname === '/api/pins') return json([user.user_id])
+    if (url.pathname === '/api/views' || url.pathname === '/api/graphs') return json([])
+    if (url.pathname === '/api/summary') {
+      const request = JSON.parse(String(init.body)) as SummaryRequest
       summaries.push(request)
       try {
         return json(await summary(request))
@@ -61,30 +91,33 @@ export function fakeApi(summary: (request: SummaryRequest) => SummaryResult | Pr
         return json({ detail: (error as Error).message }, 503)
       }
     }
-    if (failure) {
-      const detail = failure
-      failure = null
-      return json({ detail }, 503)
-    }
-    const url = new URL(path, 'http://test')
-    if (url.pathname === '/api/teams') return json(TEAMS)
     const roster = `${url.searchParams.get('team')} ${url.searchParams.get('season')}`
     // Ignores the abort signal on purpose: a cancelled answer can still arrive.
     if (holding) await new Promise<void>((resolve) => waiting.set(roster, resolve))
+    if (isExpired()) return json({ detail: 'Session expired.' }, 401)
     return json(ROSTERS[roster])
   })
   vi.stubGlobal('fetch', fetch)
   return {
+    fetch,
     /** The addresses asked for so far, without the charts' requests. */
     paths: () => fetch.mock.calls.map(([path]) => path).filter((path) => path !== '/api/summary'),
     /** The charts' requests so far. */
     summaries,
+    /** From now on roster requests wait until release("main 2024"). */
     hold: () => {
       holding = true
     },
     release: (roster: string) => waiting.get(roster)!(),
-    fail: (message: string) => {
-      failure = message
-    },
+    /** Makes the next request to that path an error. */
+    fail: (path: string, message: string) => void failures.set(path, message),
+    /** Ends that user's token. */
+    expire: (role: User['role']) => void expired.add(tokenOf(ACCOUNTS[role])),
+    /** The paths that were asked for, without their query, and the token each request carried. */
+    requests: () =>
+      fetch.mock.calls.map(([path, init]) => ({
+        path: path.split('?')[0],
+        token: new Headers(init?.headers).get('Authorization')?.replace('Bearer ', '') ?? null,
+      })),
   }
 }

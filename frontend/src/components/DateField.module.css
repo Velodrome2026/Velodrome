@@ -3,22 +3,6 @@
   width: 152px;
 }
 
-.box {
-  position: relative;
-}
-
-.label {
-  position: absolute;
-  top: var(--space-1-5);
-  left: var(--space-3);
-  color: var(--color-text-subtle);
-  font-size: var(--text-2xs);
-  letter-spacing: 0.06em;
-  line-height: var(--leading-tight);
-  text-transform: uppercase;
-  pointer-events: none;
-}
-
 .text {
   width: 100%;
   height: var(--control-height-lg);

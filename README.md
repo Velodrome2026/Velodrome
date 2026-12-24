@@ -15,7 +15,7 @@ is kept in git as the tag `archive/app-v1-2026-12-24`. What this repo holds now:
 | Part | Where | What it does |
 |---|---|---|
 | **Web API** | `src/velodrome/api/` | FastAPI app. Every endpoint of the [contract](docs/api-contract.md) exists; health, sign-in, teams, riders, ride summaries, saved items (pins, views, graphs) and maps are real, the rest return sample data. All but health, login and sign-up need a signed-in admin or coach. On the VM it also serves the built web app |
-| **Web app** | `frontend/` | React + TypeScript (Vite). So far: header, menu, the riders panel and empty pages, with a fixed user in development until the login (#25) |
+| **Web app** | `frontend/` | React + TypeScript (Vite). So far: sign-in and logout, header, menu, the riders panel, the configuration panel and empty pages. To sign in locally, create test users ([local-db.md](docs/setup/local-db.md)) |
 | **TrainingPeaks importer** (the data connector) | `src/velodrome/importer/` | Pulls rides, 1-minute details, best values, time in zones and daily wellness from TrainingPeaks into the database; nightly job and backfill on the VM |
 | **Database layer** | `src/velodrome/db/` | Connection, checks, data inventory report, migration runner |
 | **Schema migrations** | `src/velodrome/migrations/` | Alembic; baseline = the existing schema, plus the importer's tables and the 2024–2026 roster |
