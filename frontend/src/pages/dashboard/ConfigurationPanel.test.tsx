@@ -1,0 +1,156 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
+import { expect, test, vi } from 'vitest'
+import App from '../../App'
+import { formatDay, lastWeeks } from '../../lib/dates'
+import { fakeApi } from '../../test/fakeApi'
+
+async function open() {
+  const api = fakeApi()
+  render(
+    <MemoryRouter>
+      <App />
+    </MemoryRouter>,
+  )
+  await screen.findByText('5 riders')
+  await userEvent.click(screen.getByRole('button', { name: 'Configure' }))
+  return api
+}
+
+/** A new page in the same browser. */
+function reload() {
+  cleanup()
+  return open()
+}
+
+const panel = () => within(screen.getByRole('region', { name: 'Configuration' }))
+const chip = (name: string) => panel().getByRole('button', { name })
+const chips = () => panel().getAllByRole('listitem').map((item) => item.textContent)
+const charts = () => screen.queryAllByRole('article').map((chart) => within(chart).getByRole('heading').textContent)
+const field = (name: string) => panel().getByRole('textbox', { name })
+const shownDates = () => [field('Start'), field('End')].map((input) => (input as HTMLInputElement).value)
+const lastWeeksShown = (weeks: number) => {
+  const { start, end } = lastWeeks(weeks)
+  return [formatDay(start), formatDay(end)]
+}
+
+async function type(name: string, text: string) {
+  await userEvent.clear(field(name))
+  await userEvent.type(field(name), `${text}{Enter}`)
+}
+
+test('first use: the last 12 weeks, three charts, two per row', async () => {
+  await open()
+  expect(shownDates()).toEqual(lastWeeksShown(12))
+  expect(panel().getByRole('slider', { name: 'Last 12 weeks' })).toHaveValue('12')
+  expect(charts()).toEqual(['Trainings Total', 'Average Ride Temperature', 'Climb Trend'])
+  expect(chip('Two charts per row')).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('a chip puts its chart at the top, and takes it away', async () => {
+  await open()
+  await userEvent.click(chip('Sleep hours'))
+  expect(charts()).toEqual(['Sleep hours', 'Trainings Total', 'Average Ride Temperature', 'Climb Trend'])
+  expect(chip('Sleep hours')).toHaveAttribute('aria-pressed', 'true')
+  for (const name of charts()) await userEvent.click(chip(name!))
+  expect(charts()).toEqual([])
+  expect(screen.getByText('Select a graph')).toBeInTheDocument()
+})
+
+test('the type filters the chips, and the charts stay', async () => {
+  await open()
+  expect(chips()).toHaveLength(21)
+  for (const [type, count] of [['Training', 5], ['Performance', 6], ['Metrics', 9], ['Rider Comparison', 1]] as const) {
+    await userEvent.selectOptions(panel().getByRole('combobox', { name: 'Current type' }), type)
+    expect(chips()).toHaveLength(count)
+  }
+  expect(charts()).toHaveLength(3)
+})
+
+test('the slider moves the dates, and the riders are asked for again', async () => {
+  const api = await open()
+  fireEvent.change(panel().getByRole('slider'), { target: { value: '4' } })
+  expect(shownDates()).toEqual(lastWeeksShown(4))
+  const { start, end } = lastWeeks(4)
+  await waitFor(() =>
+    expect(api.fetch.mock.lastCall![0]).toContain(`season=2026&start_date=${start}&end_date=${end}`),
+  )
+})
+
+test('typed dates are day first, and leave weeks back', async () => {
+  const api = await open()
+  await type('Start', '1/3/2024')
+  await type('End', '31/05/2024')
+  expect(shownDates()).toEqual(['01/03/2024', '31/05/2024'])
+  expect(api.fetch.mock.lastCall![0]).toContain('start_date=2024-03-01&end_date=2024-05-31')
+  expect(panel().queryByRole('slider')).not.toBeInTheDocument()
+  await userEvent.click(chip('Weeks back'))
+  expect(shownDates()).toEqual(lastWeeksShown(12))
+})
+
+test('Date range keeps the dates that are shown', async () => {
+  await open()
+  fireEvent.change(panel().getByRole('slider'), { target: { value: '4' } })
+  await userEvent.click(chip('Date range'))
+  expect(shownDates()).toEqual(lastWeeksShown(4))
+  expect(panel().queryByRole('slider')).not.toBeInTheDocument()
+})
+
+test('an end before the start moves the start', async () => {
+  await open()
+  await type('End', '10/02/2024')
+  expect(shownDates()).toEqual(['10/02/2024', '10/02/2024'])
+})
+
+test.each([
+  ['31/02/2024', 'Enter a date as dd/mm/yyyy'],
+  ['2024-03-01', 'Enter a date as dd/mm/yyyy'],
+  ['31/12/2014', /^Enter a date from 01\/01\/2015 to /],
+  ['01/01/2999', /^Enter a date from 01\/01\/2015 to /],
+])('%s is refused and nothing is loaded', async (text, message) => {
+  const api = await open()
+  const requests = api.fetch.mock.calls.length
+  await type('Start', text)
+  expect(panel().getByRole('alert')).toHaveTextContent(message)
+  expect(field('Start')).toBeInvalid()
+  expect(api.fetch).toHaveBeenCalledTimes(requests)
+  // Dates chosen another way replace the text that was refused.
+  fireEvent.change(panel().getByRole('slider'), { target: { value: '2' } })
+  expect(shownDates()).toEqual(lastWeeksShown(2))
+  expect(panel().queryByRole('alert')).not.toBeInTheDocument()
+})
+
+test('a day can be picked in the calendar', async () => {
+  await open()
+  const showPicker = vi.fn()
+  const calendar = document.querySelector<HTMLInputElement>('input[type=date]')!
+  calendar.showPicker = showPicker
+  await userEvent.click(chip('Open the calendar: Start'))
+  expect(showPicker).toHaveBeenCalledOnce()
+  fireEvent.change(calendar, { target: { value: '2024-03-01' } })
+  expect(field('Start')).toHaveValue('01/03/2024')
+})
+
+test('dates, charts and layout survive a reload', async () => {
+  await open()
+  await type('Start', '01/03/2024')
+  await type('End', '31/05/2024')
+  await userEvent.click(chip('Climb Trend'))
+  await userEvent.click(chip('Three charts per row'))
+  const api = await reload()
+  expect(shownDates()).toEqual(['01/03/2024', '31/05/2024'])
+  expect(api.fetch.mock.lastCall![0]).toContain('start_date=2024-03-01&end_date=2024-05-31')
+  expect(charts()).toEqual(['Trainings Total', 'Average Ride Temperature'])
+  expect(chip('Three charts per row')).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('stored values that make no sense are ignored', async () => {
+  localStorage.setItem('velodrome.dates', '{"start":"2024-05-01","end":"2024-03-01"}')
+  localStorage.setItem('velodrome.charts', '["no-such-chart"]')
+  localStorage.setItem('velodrome.columns', 'not json')
+  await open()
+  expect(shownDates()).toEqual(lastWeeksShown(12))
+  expect(charts()).toHaveLength(3)
+  expect(chip('Two charts per row')).toHaveAttribute('aria-pressed', 'true')
+})

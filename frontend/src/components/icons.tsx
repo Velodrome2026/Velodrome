@@ -93,6 +93,22 @@ export const CheckIcon = () => (
   </Icon>
 )
 
+export const CalendarIcon = () => (
+  <Icon>
+    <rect x="3" y="5" width="18" height="16" rx="2" />
+    <path d="M3 10h18M8 3v4M16 3v4" />
+  </Icon>
+)
+
+/** A page split into this many columns. */
+export const ColumnsIcon = ({ count }: { count: 1 | 2 | 3 }) => (
+  <Icon>
+    <rect x="3" y="4" width="18" height="16" rx="2" />
+    {count === 2 && <path d="M12 4v16" />}
+    {count === 3 && <path d="M9 4v16M15 4v16" />}
+  </Icon>
+)
+
 export const ChevronDownIcon = () => (
   <Icon>
     <path d="M6 9l6 6 6-6" />
