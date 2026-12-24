@@ -8,6 +8,7 @@ import { ChartArea } from './ChartArea'
 import { chartName, DEFAULT_CHARTS, isChartList, isColumns, toggleChart, type Columns } from './charts'
 import { ConfigurationPanel } from './ConfigurationPanel'
 import styles from './DashboardPage.module.css'
+import { PowerRadar } from './PowerRadar'
 import { SummaryChart } from './SummaryChart'
 import { SUMMARY_CHARTS } from './summaryCharts'
 import { ViewTabs } from './ViewTabs'
@@ -53,6 +54,7 @@ export function DashboardPage() {
       <ChartArea riderCount={hasNoRoster ? 0 : selected.length} chartCount={shown.length}>
         <div className={styles.charts} data-columns={columns}>
           {shown.map((id) => {
+            if (id === 'peak-power') return <PowerRadar key={id} title={chartName(id)} />
             const definition = SUMMARY_CHARTS[id]
             if (definition) return <SummaryChart key={id} title={chartName(id)} definition={definition} />
             return (

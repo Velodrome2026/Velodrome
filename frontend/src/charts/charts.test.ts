@@ -118,3 +118,17 @@ test('dots are drawn in a row of their own, with their gaps, and stand beside th
     '15.2 m · 68.4 kg', 'No data · 68 kg', '14 m', '13 m · 67 kg',
   ])
 })
+
+test('benchmark levels are areas behind the riders, and the highest level is the scale', () => {
+  const levels = [{ name: '10th', values: [600, 300, 100] }, { name: '90th', values: [1000, 500, 200] }]
+  const data = { ...totalsOf('radar', ['W', 'W', 'W'], [900, null, 220], [350, 400, 150]), levels } as ChartData
+  const option = buildOption(data, [ADA, BEN], SETTINGS)
+  const [p90, p10, ada] = option.series as (Series & { name: string; silent?: boolean })[]
+  expect([p90.name, p10.name, ada.name]).toEqual(['90th', '10th', 'Ada'])
+  expect(p90.data).toEqual([[1, 0], [1, 1], [1, 2], [1, 3]])
+  expect(p10.data).toEqual([[0.6, 0], [0.6, 1], [0.5, 2], [0.6, 3]])
+  expect(ada.data).toEqual([[0.9, 0], [null, 1], [1.1, 2], [0.9, 3]])
+  // Nobody is cut off: a rider above the highest level, or below half of it.
+  expect(option.radiusAxis).toMatchObject({ min: 0.3, max: 1.1 })
+  expect(buildTooltip(data, [ADA], 2, 'metrics').note).toBe('Benchmarks: 10th 100 · 90th 200')
+})

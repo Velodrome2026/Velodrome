@@ -73,7 +73,10 @@ test('every request after signing in carries the token, and saved items are aske
   const [login, ...others] = api.requests()
   expect(login).toEqual({ path: '/api/auth/login', token: null })
   expect(others.map((request) => request.path).toSorted()).toEqual(
-    ['/api/graphs', '/api/pins', '/api/riders', ...Array(3).fill('/api/summary'), '/api/teams', '/api/views'],
+    [
+      '/api/graphs', '/api/pins', '/api/rider-classes', '/api/riders', ...Array(3).fill('/api/summary'), '/api/teams',
+      '/api/views',
+    ],
   )
   expect(new Set(others.map((request) => request.token))).toEqual(new Set([tokenOf(ACCOUNTS.coach)]))
 })

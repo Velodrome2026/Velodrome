@@ -1,5 +1,15 @@
 import { vi } from 'vitest'
-import type { Rider, SummaryRequest, SummaryResult, Team, User, View, ViewInput } from '../api'
+import type {
+  Benchmark,
+  Rider,
+  RiderClass,
+  SummaryRequest,
+  SummaryResult,
+  Team,
+  User,
+  View,
+  ViewInput,
+} from '../api'
 import { result } from './chartData'
 
 /** One account per role. All have the same password. */
@@ -37,7 +47,29 @@ const ROSTERS: Record<string, Rider[]> = {
   'development 2026': [rider(8, 'Hal'), rider(9, 'Ido')],
 }
 
+const CLASSES: Record<string, RiderClass[]> = {
+  'main 2026': [
+    { rider_id: 1, rider_class: 'sprinter', strengths: ['sprinter'] },
+    { rider_id: 2, rider_class: null, strengths: [] },
+    { rider_id: 3, rider_class: 'all_rounder', strengths: ['puncher', 'time_trialist'] },
+    { rider_id: 4, rider_class: 'domestique', strengths: [] },
+    { rider_id: 5, rider_class: 'sprinter', strengths: ['sprinter'] },
+  ],
+  'main 2024': [
+    { rider_id: 4, rider_class: 'climber', strengths: ['climber'] },
+    { rider_id: 6, rider_class: 'domestique', strengths: [] },
+  ],
+}
+
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
+
+/** The same levels for every duration: 100 to 500 W, and 1 to 5 W/kg. */
+const BENCHMARKS = (['W', 'W/kg'] as const).flatMap((unit) =>
+  (['5s', '10s', '30s', '1min', '5min', '10min', '20min', '30min', '60min', '180min'] as const).map((duration): Benchmark => {
+    const [p10, p25, p50, p75, p90] = [1, 2, 3, 4, 5].map((n) => (unit === 'W' ? n * 100 : n))
+    return { duration, unit, p10, p25, p50, p75, p90 }
+  }),
+)
 
 /** One period, the first day, with a value per rider: rider 3 has 300. */
 export const values = ({ start_date, rider_ids, series }: SummaryRequest): SummaryResult => ({
@@ -55,12 +87,14 @@ type Options = {
   /** The pins that are already saved. */
   coachPins?: number[]
   adminPins?: number[]
+  /** The classes of each roster: "main 2026". */
+  classes?: Record<string, RiderClass[]>
   /** Answers the charts; it may wait or throw. */
   summary?: (request: SummaryRequest) => SummaryResult | Promise<SummaryResult>
 }
 
 /** Answers like the real API: without a good token it refuses. */
-export function fakeApi({ coachPins = [], adminPins = [], summary = noValues }: Options = {}) {
+export function fakeApi({ coachPins = [], adminPins = [], classes = CLASSES, summary = noValues }: Options = {}) {
   const pins = new Map([
     [ACCOUNTS.coach.user_id, coachPins],
     [ACCOUNTS.admin.user_id, adminPins],
@@ -113,6 +147,7 @@ export function fakeApi({ coachPins = [], adminPins = [], summary = noValues }: 
     if (url.pathname === '/api/auth/me') return json(user)
     if (user.role === 'guest') return json({ detail: 'Your account has no access to rider data.' }, 403)
     if (url.pathname === '/api/teams') return json(TEAMS)
+    if (url.pathname === '/api/power-benchmarks') return json(BENCHMARKS)
     const saved = pins.get(user.user_id) ?? []
     if (url.pathname === '/api/pins') return json(saved)
     if (url.pathname.startsWith('/api/pins/')) {
@@ -133,19 +168,21 @@ export function fakeApi({ coachPins = [], adminPins = [], summary = noValues }: 
       }
     }
     const roster = `${url.searchParams.get('team')} ${url.searchParams.get('season')}`
+    const isClasses = url.pathname === '/api/rider-classes'
     // Ignores the abort signal on purpose: a cancelled answer can still arrive.
-    if (holding) await new Promise<void>((resolve) => waiting.set(roster, resolve))
+    if (holding) await new Promise<void>((resolve) => waiting.set(isClasses ? `classes ${roster}` : roster, resolve))
     if (isExpired()) return json({ detail: 'Session expired.' }, 401)
-    return json(ROSTERS[roster])
+    return json(isClasses ? (classes[roster] ?? []) : ROSTERS[roster])
   })
   vi.stubGlobal('fetch', fetch)
   return {
     fetch,
     /** The addresses asked for so far, without the charts' requests. */
-    paths: () => fetch.mock.calls.map(([path]) => path).filter((path) => path !== '/api/summary'),
+    paths: () =>
+      fetch.mock.calls.map(([path]) => path).filter((path) => !['/api/summary', '/api/power-benchmarks'].includes(path)),
     /** The charts' requests so far. */
     summaries,
-    /** From now on roster requests wait until release("main 2024"). */
+    /** From now on roster requests wait until release("main 2024"), and their classes until "classes main 2024". */
     hold: () => {
       holding = true
     },

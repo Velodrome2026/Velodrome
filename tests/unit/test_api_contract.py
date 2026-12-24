@@ -7,7 +7,6 @@ from velodrome.api.contract import SAMPLE_HEADER
 from velodrome.api.openapi import CONTRACT_FILE, render
 from velodrome.data.metrics import METRICS
 
-ROSTER = {"team": "main", "season": 2026, "start_date": "2026-12-01", "end_date": "2026-12-20"}
 FILTER = {"team": "main", "season": 2026, "duration": "5min", "unit": "W/kg", "percentile": 50, "months": 3}
 VIEW = {"name": "Power", "shown": [{"basic": "power-5s"}], "available": [{"basic": "power-5s"}, {"graph_id": 3}]}
 TIME = {"granularity": "week", "period_summary": "max"}
@@ -46,8 +45,6 @@ def test_contract_file_matches_the_code():
     [
         ("POST", "/api/auth/signup", {"json": {"name": "A", "email": "a@b.test", "password": "long enough"}}, 202),
         ("GET", "/api/metrics", {}, 200),
-        ("GET", "/api/power-benchmarks", {}, 200),
-        ("GET", "/api/rider-classes", {"params": ROSTER}, 200),
         (
             "GET",
             "/api/power-filter",

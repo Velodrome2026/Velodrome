@@ -170,7 +170,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Each rider's class in the date range */
+        /**
+         * Each rider's class in the date range
+         * @description Every rider of the roster, by id. An empty list when there is no roster.
+         */
         get: operations["rider_classes_api_rider_classes_get"];
         put?: never;
         post?: never;
