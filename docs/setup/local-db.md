@@ -89,6 +89,13 @@ python -m velodrome.db.migrate stamp 0001_baseline
 python -m velodrome.db.migrate upgrade
 ```
 
+The backup has no usable passwords. To sign in to the app locally, create test users (one per role, plus
+a pending one; the password is printed at the end):
+
+```powershell
+python -m velodrome.accounts.seed
+```
+
 **You're done.**
 
 ---
