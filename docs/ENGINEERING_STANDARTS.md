@@ -32,7 +32,12 @@ Other rules live elsewhere and win on their own ground:
 ### Other principles
 
 - **Missing is not zero.** A missing measurement is `None`/`null` and shows as "No data" or a dash. Zero is a real value, used only for counts and totals.
-- **Writes need a plan and a review.** Tools that only read end with `conn.rollback()`. Besides migrations, the importer is the only code that writes to the database, and it inserts or updates on `workout_tp_id`. The one exception is `accounts/seed.py`, which writes test users to a local database only.
+- **Writes need a plan and a review.** Tools that only read end with `conn.rollback()`. Besides migrations, only these write to the database:
+  - the importer, which inserts or updates on `workout_tp_id`;
+  - the login route (`api/auth.py`), which only replaces an old hash in `users.password` with an Argon2id hash of the same password;
+  - `accounts/seed.py`, which writes test users to a local database only.
+
+  API routes read through `ReadConnection` (`api/deps.py`), which never commits, limits how many run at once and stops a query after 30 seconds. A route that writes asks for `Transaction`.
 - **Privacy in code.** Never send birth dates. Hide GPS near the start and end of a ride. Never take MIN/MAX of ids, text or birth dates in reports (`db/inventory.py`). Never log passwords, tokens or connection strings.
 
 ## 2. How we work on code
@@ -53,8 +58,8 @@ Git workflow, review and merge rules are in CLAUDE.md and the README. These rule
 |---|---|---|
 | `velodrome/db/` | Config from the environment, engine, connection tools (`check`, `inventory`, `migrate`) | nothing else from `velodrome` |
 | `velodrome/data/` | Domain rules: pure functions, dataclasses, SQL fragment builders (`identity.py`), reviewed CSV mappings | `teams`, other `data` modules |
-| `velodrome/accounts/` | Password hashing, the local-only seed command for test users | `db` |
-| `velodrome/api/` | The FastAPI app: one module per resource, each with its own `router`, registered in `api/app.py` | `data`, `db`, `teams`, `api/deps.py` |
+| `velodrome/accounts/` | Password hashing, login tokens, the failed-attempt limit, reading accounts, the local-only seed command for test users | `db` |
+| `velodrome/api/` | The FastAPI app: one module per resource, each with its own `router`, registered in `api/app.py` | `accounts`, `data`, `db`, `teams`, `api/deps.py` |
 | `velodrome/importer/` | The TrainingPeaks import: client, token, mapping, loading, run log | `db`, `data`, `teams` |
 | `velodrome/migrations/` | Alembic environment and revisions | `db` |
 | `velodrome/teams.py` | Team ids and roles | nothing |
@@ -113,7 +118,7 @@ Git workflow, review and merge rules are in CLAUDE.md and the README. These rule
 
 ### Configuration, logging and CLI tools
 
-- **Environment variables** are read only in `db/config.py` and the importer's settings (`importer/config.py`, `importer/__main__.py`), plus `WEB_DIST_DIR` in `api/app.py`.
+- **Environment variables** are read only in `db/config.py`, `accounts/config.py` and the importer's settings (`importer/config.py`, `importer/__main__.py`), plus `WEB_DIST_DIR` in `api/app.py`.
   - Add a new variable to `.env.example` with a comment.
   - A missing variable raises one `ConfigError` that lists every missing name.
 - **Secrets.** Keep secrets out of `repr` (`field(repr=False)`), out of `describe()` and out of error messages. Test that they stay out (`tests/unit/test_config.py`).

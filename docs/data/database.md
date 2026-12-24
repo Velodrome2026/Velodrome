@@ -76,9 +76,10 @@ Since migration `0005_accounts_saved_items` (2026-12-24, issue #22).
 - **One row per item**, so saving one chart, view or pin never rewrites the others. The old tables held one
   JSON list per user, and saving over an existing row was lost (Feature Review, problem 7).
 - **Passwords** are stored only as hashes. New ones are Argon2id (`velodrome.accounts.passwords`). The old
-  app's hashes still verify, including werkzeug's old `sha256$` format that current werkzeug refuses;
-  `needs_rehash()` tells the app to store an Argon2id hash after the next sign-in. The dev backup holds only the
-  marker `scrubbed-no-login`; for local test users run `python -m velodrome.accounts.seed`.
+  app's hashes still verify, including werkzeug's old `sha256$` format that current werkzeug refuses. The dev backup
+  holds only the marker `scrubbed-no-login`; for local test users run `python -m velodrome.accounts.seed`.
+- **Old accounts need no password reset** (issue #23): the first sign-in with the old password replaces the old hash
+  with an Argon2id one. On the VM this waits for the switch, see [deploy.md](../operations/deploy.md#sign-in-on-the-vm).
 - **Role and status** are compared exactly (binary collation in the checks): `Admin` is refused.
 - **Carried over by the migration:** the role typo `gues` became `guest`, and the pins (rider ids that exist
   in `cyclists`). Not carried over: the old charts and views, whose JSON follows the old frontend's format.

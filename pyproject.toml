@@ -12,10 +12,11 @@ dependencies = [
     "sqlalchemy>=2.0,<3",
     "pyodbc>=5",
     "python-dotenv>=1",
-    "fastapi>=0.115",
+    "fastapi>=0.168.3",  # first version where Depends(max_concurrency=...) works with postponed annotations
     "uvicorn>=0.30",
     "alembic>=1.13",  # schema migrations (src/velodrome/migrations)
     "argon2-cffi>=25.1",  # password hashing (accounts)
+    "pyjwt>=2.15",  # signed login tokens (accounts)
     "httpx2>=2",  # TrainingPeaks client (importer); also FastAPI's TestClient
 ]
 

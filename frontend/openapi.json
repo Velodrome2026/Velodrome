@@ -115,7 +115,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/auth/signup": {
@@ -2550,6 +2555,13 @@
           "available"
         ],
         "title": "ViewInput"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "description": "The access_token from POST /api/auth/login",
+        "scheme": "bearer"
       }
     }
   }

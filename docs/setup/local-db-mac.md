@@ -107,7 +107,13 @@ MSSQL_SA_PASSWORD=<choose another password>
 Both need at least 8 characters with an upper-case letter, a lower-case letter, a digit and a symbol.
 Avoid `"`, `$`, `` ` `` and `#`. Leave everything else as it is. Save (⌘S) and close.
 
-Check both are filled in (prints `2` without showing them):
+To sign in to the web app you also need a signing key. This prints one; put it after `AUTH_SECRET_KEY=`:
+
+```zsh
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+Check both passwords are filled in (prints `2` without showing them):
 
 ```zsh
 grep -cE '^(DB_PASSWORD|MSSQL_SA_PASSWORD)=.+' .env
