@@ -27,7 +27,11 @@ function reload() {
 const panel = () => within(screen.getByRole('region', { name: 'Configuration' }))
 const chip = (name: string) => panel().getByRole('button', { name })
 const chips = () => panel().getAllByRole('listitem').map((item) => item.textContent)
-const charts = () => screen.queryAllByRole('article').map((chart) => within(chart).getByRole('heading').textContent)
+const charts = () =>
+  screen
+    .getAllByRole('region')
+    .filter((region) => region !== screen.getByRole('region', { name: 'Configuration' }))
+    .map((chart) => within(chart).getByRole('heading').textContent)
 const field = (name: string) => panel().getByRole('textbox', { name })
 const shownDates = () => [field('Start'), field('End')].map((input) => (input as HTMLInputElement).value)
 const lastWeeksShown = (weeks: number) => {
@@ -74,7 +78,7 @@ test('the slider moves the dates, and the riders are asked for again', async () 
   expect(shownDates()).toEqual(lastWeeksShown(4))
   const { start, end } = lastWeeks(4)
   await waitFor(() =>
-    expect(api.fetch.mock.lastCall![0]).toContain(`season=2026&start_date=${start}&end_date=${end}`),
+    expect(api.paths().at(-1)).toContain(`season=2026&start_date=${start}&end_date=${end}`),
   )
 })
 
@@ -83,7 +87,7 @@ test('typed dates are day first, and leave weeks back', async () => {
   await type('Start', '1/3/2024')
   await type('End', '31/05/2024')
   expect(shownDates()).toEqual(['01/03/2024', '31/05/2024'])
-  expect(api.fetch.mock.lastCall![0]).toContain('start_date=2024-03-01&end_date=2024-05-31')
+  expect(api.paths().at(-1)).toContain('start_date=2024-03-01&end_date=2024-05-31')
   expect(panel().queryByRole('slider')).not.toBeInTheDocument()
   await userEvent.click(chip('Weeks back'))
   expect(shownDates()).toEqual(lastWeeksShown(12))
@@ -110,11 +114,11 @@ test.each([
   ['01/01/2999', /^Enter a date from 01\/01\/2015 to /],
 ])('%s is refused and nothing is loaded', async (text, message) => {
   const api = await open()
-  const requests = api.fetch.mock.calls.length
+  const requests = api.paths().length
   await type('Start', text)
   expect(panel().getByRole('alert')).toHaveTextContent(message)
   expect(field('Start')).toBeInvalid()
-  expect(api.fetch).toHaveBeenCalledTimes(requests)
+  expect(api.paths()).toHaveLength(requests)
   // Dates chosen another way replace the text that was refused.
   fireEvent.change(panel().getByRole('slider'), { target: { value: '2' } })
   expect(shownDates()).toEqual(lastWeeksShown(2))
@@ -140,7 +144,7 @@ test('dates, charts and layout survive a reload', async () => {
   await userEvent.click(chip('Three charts per row'))
   const api = await reload()
   expect(shownDates()).toEqual(['01/03/2024', '31/05/2024'])
-  expect(api.fetch.mock.lastCall![0]).toContain('start_date=2024-03-01&end_date=2024-05-31')
+  expect(api.paths().at(-1)).toContain('start_date=2024-03-01&end_date=2024-05-31')
   expect(charts()).toEqual(['Trainings Total', 'Average Ride Temperature'])
   expect(chip('Three charts per row')).toHaveAttribute('aria-pressed', 'true')
 })

@@ -1,7 +1,7 @@
 import { periodName } from '../lib/dates'
 import type { ChartRider } from '../riders/riders'
 import { riderColor, SHAPE_PATHS } from '../riders/shapes'
-import { formatValue, isTimeData, timeSeries, totals, type ChartData } from './chartData'
+import { dotSeries, formatValue, isTimeData, timeSeries, totals, type ChartData } from './chartData'
 import type { GroupBy } from './options'
 import styles from './tooltip.module.css'
 
@@ -12,14 +12,16 @@ const text = (value: number | null, unit: string) => (value === null ? 'No data'
 /** What the tooltip says at a position on the axis: a period, a metric, or one bar of a rider. */
 export function buildTooltip(data: ChartData, riders: ChartRider[], index: number, groupBy: GroupBy): Tooltip {
   if (isTimeData(data)) {
-    const { unit } = data.metric
+    const { metric, dots } = data
     return {
       title: periodName(data.summary.periods[index], data.granularity),
       rows: riders.map((rider) => {
         const { values, low, high } = timeSeries(data, rider.riderId)
         const [from, to] = [low?.[index] ?? null, high?.[index] ?? null]
         const range = from !== null && to !== null ? ` (${formatValue(from)} to ${formatValue(to)})` : ''
-        return { rider, name: rider.name, value: text(values[index], unit) + range }
+        const dot = dots ? dotSeries(data, rider.riderId)[index] : null
+        const beside = dot === null ? '' : ` · ${formatValue(dot, dots!.unit)}`
+        return { rider, name: rider.name, value: text(values[index], metric.unit) + range + beside }
       }),
     }
   }

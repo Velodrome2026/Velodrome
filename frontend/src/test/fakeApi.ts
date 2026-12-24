@@ -1,5 +1,6 @@
 import { vi } from 'vitest'
-import type { Rider, Team } from '../api'
+import type { Rider, SummaryRequest, SummaryResult, Team } from '../api'
+import { result } from './chartData'
 
 export const TEAMS: Team[] = [
   {
@@ -29,15 +30,37 @@ const ROSTERS: Record<string, Rider[]> = {
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 
+/** One period, the first day, with a value per rider: rider 3 has 300. */
+export const values = ({ start_date, rider_ids, series }: SummaryRequest): SummaryResult => ({
+  periods: [start_date],
+  results: rider_ids.flatMap((id) => series.map((_, i) => result(id, i, [id * 100]))),
+})
+
+/** As `values`, but nobody has any, so no chart is drawn. */
+const noValues = (request: SummaryRequest): SummaryResult => ({
+  periods: [request.start_date],
+  results: request.rider_ids.flatMap((id) => request.series.map((_, i) => result(id, i, [null]))),
+})
+
 /**
- * Answers /api/teams and /api/riders. After hold(), roster requests wait until release("main 2024").
- * fail(message) makes the next request an error.
+ * Answers /api/teams, /api/riders and /api/summary. After hold(), roster requests wait until release("main 2024").
+ * fail(message) makes the next team or roster request an error. `summary` answers the charts; it may wait or throw.
  */
-export function fakeApi() {
+export function fakeApi(summary: (request: SummaryRequest) => SummaryResult | Promise<SummaryResult> = noValues) {
   const waiting = new Map<string, () => void>()
   let holding = false
   let failure: string | null = null
-  const fetch = vi.fn(async (path: string) => {
+  const summaries: SummaryRequest[] = []
+  const fetch = vi.fn(async (path: string, init?: RequestInit) => {
+    if (path === '/api/summary') {
+      const request = JSON.parse(init!.body as string) as SummaryRequest
+      summaries.push(request)
+      try {
+        return json(await summary(request))
+      } catch (error) {
+        return json({ detail: (error as Error).message }, 503)
+      }
+    }
     if (failure) {
       const detail = failure
       failure = null
@@ -52,7 +75,10 @@ export function fakeApi() {
   })
   vi.stubGlobal('fetch', fetch)
   return {
-    fetch,
+    /** The addresses asked for so far, without the charts' requests. */
+    paths: () => fetch.mock.calls.map(([path]) => path).filter((path) => path !== '/api/summary'),
+    /** The charts' requests so far. */
+    summaries,
     hold: () => {
       holding = true
     },
