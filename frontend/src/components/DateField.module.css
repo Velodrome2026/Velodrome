@@ -1,0 +1,67 @@
+/* Looks like Select. */
+.field {
+  width: 152px;
+}
+
+.box {
+  position: relative;
+}
+
+.label {
+  position: absolute;
+  top: var(--space-1-5);
+  left: var(--space-3);
+  color: var(--color-text-subtle);
+  font-size: var(--text-2xs);
+  letter-spacing: 0.06em;
+  line-height: var(--leading-tight);
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+.text {
+  width: 100%;
+  height: var(--control-height-lg);
+  padding: var(--space-4) var(--space-10) 0 var(--space-3);
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.text:hover {
+  border-color: var(--color-border-strong);
+}
+
+.text:focus-visible {
+  border-radius: var(--radius-md);
+}
+
+.text[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+
+/* Invisible, but it has the field's size: the browser opens the calendar under it. */
+.calendar {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.open {
+  position: absolute;
+  top: 50%;
+  right: var(--space-2);
+  transform: translateY(-50%);
+}
+
+.error {
+  margin-top: var(--space-1);
+  color: var(--color-danger);
+  font-size: var(--text-xs);
+}

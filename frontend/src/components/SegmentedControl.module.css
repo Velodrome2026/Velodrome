@@ -1,0 +1,37 @@
+/* Looks like the header's menu. */
+.control {
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  background: var(--color-surface-sunken);
+  border-radius: var(--radius-md);
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 var(--space-3);
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.option:hover {
+  color: var(--color-ink);
+}
+
+.option[aria-pressed='true'] {
+  background: var(--color-surface);
+  border-bottom-color: var(--color-accent);
+  box-shadow: var(--shadow-raised);
+  color: var(--color-ink);
+  font-weight: var(--weight-semibold);
+}
