@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test } from 'vitest'
 import { fakeApi } from '../test/fakeApi'
@@ -10,7 +10,7 @@ const riderButton = (name: string) => panel().getByRole('button', { name: new Re
 const selected = () =>
   panel()
     .getAllByRole('listitem')
-    .map((item) => within(item).getByRole('button'))
+    .map((item) => within(item).getByRole('button', { name: /^(?!Pin )/ }))
     .filter((button) => button.getAttribute('aria-pressed') === 'true')
     .map((button) => button.textContent)
 const team = () => screen.getByRole('combobox', { name: 'Team' })
@@ -41,7 +41,7 @@ test('a rider without rides in the dates is marked, and says why', async () => {
   await openApp()
   await screen.findByText('5 riders')
   expect(riderButton('Ben')).toHaveTextContent('No data')
-  expect(riderButton('Ben').title).toMatch(/^No rides from \d\d\/\d\d\/\d{4} to \d\d\/\d\d\/\d{4}$/)
+  expect(riderButton('Ben').title).toMatch(/^Ben: no rides from \d\d\/\d\d\/\d{4} to \d\d\/\d\d\/\d{4}$/)
   expect(riderButton('Ada')).not.toHaveTextContent('No data')
 })
 
@@ -124,4 +124,93 @@ test.each(['teams', 'roster'])('when the %s request fails, the panel says so and
   expect(await screen.findByRole('alert')).toHaveTextContent('The database is not available.')
   await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
   expect(await screen.findByText(request === 'teams' ? '5 riders' : '2 riders')).toBeInTheDocument()
+})
+
+// --- Pins
+
+const pin = (name: string) => panel().getByRole('button', { name: `Pin ${name}` })
+
+test('a pinned rider moves to the top, is not selected by it, and the focus stays on the pin', async () => {
+  const api = await openApp({ api: fakeApi({ coachPins: [4] }) })
+  await screen.findByText('5 riders')
+  expect(riderNames()).toEqual(['Dan', 'Ada', 'BenNo data', 'Cleo', 'Eli'])
+  await userEvent.click(pin('Eli'))
+  expect(riderNames()).toEqual(['Dan', 'Eli', 'Ada', 'BenNo data', 'Cleo'])
+  expect(pin('Eli')).toHaveAttribute('aria-pressed', 'true')
+  expect(pin('Eli')).toHaveFocus()
+  expect(selected()).toEqual(['Dan', 'Ada', 'Cleo'])
+  await userEvent.click(pin('Dan'))
+  expect(riderNames()).toEqual(['Eli', 'Ada', 'BenNo data', 'Cleo', 'Dan'])
+  expect(api.storedPins()).toEqual([5])
+})
+
+test('pins stay on top in another order, season and page, and when the panel reopens', async () => {
+  const api = await openApp({ api: fakeApi({ coachPins: [6, 1] }) })
+  await screen.findByText('5 riders')
+  await userEvent.click(screen.getByRole('button', { name: 'Sort riders' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Sort by Name Z-A' }))
+  expect(riderNames()).toEqual(['Ada', 'Eli', 'Dan', 'Cleo', 'BenNo data'])
+  await userEvent.selectOptions(season(), '2024')
+  await screen.findByText('2 riders')
+  await userEvent.click(pin('Dan'))
+  await userEvent.click(pin('Finn'))
+  await goTo('Maps')
+  await userEvent.click(screen.getByRole('button', { name: 'Close the cyclists panel' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Cyclists' }))
+  expect(riderNames()).toEqual(['Dan', 'Finn'])
+  expect(pin('Dan')).toHaveAttribute('aria-pressed', 'true')
+  expect(pin('Finn')).toHaveAttribute('aria-pressed', 'false')
+  expect(api.requests().filter(({ path }) => path === '/api/pins')).toHaveLength(1)
+})
+
+test.each([
+  { stored: [], name: 'Eli', says: 'Eli could not be pinned. The database is not available.' },
+  { stored: [5], name: 'Eli', says: 'Eli could not be unpinned. The database is not available.' },
+])('when a change is not saved the rider moves back: $says', async ({ stored, name, says }) => {
+  const api = await openApp({ api: fakeApi({ coachPins: stored }) })
+  await screen.findByText('5 riders')
+  const before = riderNames()
+  api.fail('/api/pins/5', 'The database is not available.')
+  await userEvent.click(pin(name))
+  expect(await screen.findByRole('alert')).toHaveTextContent(says)
+  expect(riderNames()).toEqual(before)
+  await userEvent.click(pin(name))
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  expect(riderNames()).not.toEqual(before)
+})
+
+test('every change that is not saved is reported, but not on a roster without the rider', async () => {
+  const api = await openApp()
+  await screen.findByText('5 riders')
+  for (const path of ['/api/pins/5', '/api/pins/4']) api.fail(path, 'The database is not available.')
+  await userEvent.click(pin('Eli'))
+  await userEvent.click(pin('Dan'))
+  expect(screen.getByRole('alert')).toHaveTextContent(/Eli could not be pinned.*Dan could not be pinned/)
+  await userEvent.selectOptions(season(), '2024') // has Dan, not Eli
+  await screen.findByText('2 riders')
+  expect(screen.getByRole('alert')).toHaveTextContent(/^Dan could not be pinned/)
+})
+
+test('the second click of a double click does not pin the rider who moved under the pointer', async () => {
+  const api = await openApp()
+  await screen.findByText('5 riders')
+  fireEvent.click(pin('Eli'), { detail: 1 })
+  fireEvent.click(pin('Dan'), { detail: 2 })
+  await waitFor(() => expect(api.storedPins()).toEqual([5]))
+  expect(riderNames()[0]).toBe('Eli')
+  expect(pin('Dan')).toHaveAttribute('aria-pressed', 'false')
+})
+
+test('when pins can not be loaded, the list works without them and can try again', async () => {
+  const api = fakeApi({ coachPins: [5] })
+  api.fail('/api/pins', 'The database is not available.')
+  await openApp({ api })
+  await screen.findByText('5 riders')
+  expect(screen.getByRole('alert')).toHaveTextContent('Pinned riders could not be loaded.')
+  expect(panel().queryByRole('button', { name: /^Pin / })).not.toBeInTheDocument()
+  await userEvent.click(riderButton('Eli'))
+  expect(selected()).toContain('Eli')
+  await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+  await waitFor(() => expect(riderNames()[0]).toBe('Eli'))
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })

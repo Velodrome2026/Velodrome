@@ -28,7 +28,7 @@ const powers = ({ start_date, rider_ids, series }: SummaryRequest): SummaryResul
   ),
 })
 
-async function open(api = fakeApi(powers)) {
+async function open(api = fakeApi({ summary: powers })) {
   await openApp({ api })
   await screen.findByText('5 riders')
   return api
@@ -93,7 +93,7 @@ test('a column sorts from the best, then from the lowest, and riders without a v
 })
 
 test('without the benchmark levels the card shows the error, and Try again loads them', async () => {
-  const api = fakeApi(powers)
+  const api = fakeApi({ summary: powers })
   api.fail('/api/power-benchmarks', 'The server had a problem.')
   await open(api)
   expect(await card().findByText('The server had a problem.')).toBeInTheDocument()

@@ -1,12 +1,12 @@
 import { createContext, useContext } from 'react'
 import type { Graph, View } from '../api'
+import type { Pins } from './usePins'
 
 /** `items` is null while loading, and when `error` says why there are none. */
 export type SavedList<T> = { items: T[] | null; error: string | null }
 
 export type SavedItems = {
-  /** Rider ids, in the order they were pinned. */
-  pins: SavedList<number>
+  pins: Pins
   /** Oldest first. */
   views: SavedList<View>
   /** Oldest first. */

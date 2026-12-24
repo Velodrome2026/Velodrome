@@ -199,6 +199,23 @@ test.each(['the riders', 'a refusal'])("the first user's late answer, %s, change
   expect(screen.getByText('Dana Levi')).toBeInTheDocument()
 })
 
+test('each user finds their own pins, also after signing in again', async () => {
+  const api = await openApp({ api: fakeApi({ adminPins: [3] }) })
+  const pinned = () =>
+    screen.getAllByRole('button', { name: /^Pin /, pressed: true }).map((button) => button.getAttribute('aria-label'))
+  await userEvent.click(await screen.findByRole('button', { name: 'Pin Eli' }))
+  expect(pinned()).toEqual(['Pin Eli'])
+  await logOut()
+  await signIn('admin')
+  await screen.findByRole('button', { name: 'Pin Cleo' })
+  expect(pinned()).toEqual(['Pin Cleo'])
+  await logOut()
+  await signIn('coach')
+  await screen.findByRole('button', { name: 'Pin Eli' })
+  expect(pinned()).toEqual(['Pin Eli'])
+  expect([api.storedPins('coach'), api.storedPins('admin')]).toEqual([[5], [3]])
+})
+
 // --- Other tabs
 
 test('a logout in another tab signs out this one, and its old token is not sent again', async () => {
@@ -238,7 +255,7 @@ test('a saved list that can not be loaded says so and does not hide the others',
   function Shown() {
     return <output>{JSON.stringify(useSavedItems())}</output>
   }
-  const api = fakeApi()
+  const api = fakeApi({ coachPins: [4] })
   api.fail('/api/views', 'The database is not available.')
   setToken(tokenOf(ACCOUNTS.coach))
   render(
@@ -248,7 +265,7 @@ test('a saved list that can not be loaded says so and does not hide the others',
   )
   await waitFor(() =>
     expect(JSON.parse(screen.getByRole('status').textContent)).toEqual({
-      pins: { items: [ACCOUNTS.coach.user_id], error: null },
+      pins: { items: [4], error: null, saveErrors: [] },
       views: { items: null, error: 'The database is not available.' },
       graphs: { items: [], error: null },
     }),

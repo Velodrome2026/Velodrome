@@ -22,9 +22,9 @@ beforeEach(() => {
 })
 
 /** The Dashboard with these charts. Ada (1), Cleo (3) and Dan (4) are selected. */
-async function open(charts: ChartId[], summary: Parameters<typeof fakeApi>[0] = values) {
+async function open(charts: ChartId[], summary: (request: SummaryRequest) => SummaryResult | Promise<SummaryResult> = values) {
   localStorage.setItem(`velodrome.charts.${ACCOUNTS.coach.user_id}`, JSON.stringify(charts))
-  const api = await openApp({ api: fakeApi(summary) })
+  const api = await openApp({ api: fakeApi({ summary }) })
   await screen.findByText('5 riders')
   return api
 }
@@ -53,7 +53,10 @@ function waiting() {
   return {
     summary: (request: SummaryRequest) =>
       new Promise<SummaryResult>((resolve) => resolvers.push(() => resolve(values(request)))),
-    answer: (i: number) => act(async () => resolvers[i]()),
+    answer: async (i: number) => {
+      await waitFor(() => expect(resolvers.length).toBeGreaterThan(i)) // the request may not have started yet
+      await act(async () => resolvers[i]())
+    },
   }
 }
 
