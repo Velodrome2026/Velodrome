@@ -39,22 +39,22 @@ So: **work and test in `C:\Velodrome`** (or on your laptop), and **publish by ta
 | `C:\actions-runner` | GitHub Actions runner that performs deploys | No (it updates itself) |
 | `C:\Apache24` | Web server in front of prod: https, login, maintenance page ([public-site.md](public-site.md)) | Only as described there |
 | `C:\Certbot` | HTTPS certificate and its renewal | Only as described in [public-site.md](public-site.md) |
-| `C:\Velodrome Project` | The **old** Velodrome (2021–2025). Its site is switched off, but its daily importer still runs | Leave it |
+| `C:\Velodrome Project` | The **old** Velodrome (2021–2025). Serves the public site again since 2026-12-06, temporarily ([public-site.md](public-site.md)); its daily import is disabled | Leave it |
 | `C:\Apache24*` copies, `C:\Velodrome09062021`, `C:\Velodrome_old_2022`, … | Older copies from previous teams | Leave them |
 
 ## Services and scheduled tasks
 
 | Name | What it does | Runs as |
 |---|---|---|
-| `velodrome-api-prod` | Prod app on `127.0.0.1:8000` (behind Apache) | LOCAL SERVICE |
+| `velodrome-api-prod` | Prod app on `127.0.0.1:8000` (behind Apache; not public while the old site is live) | LOCAL SERVICE |
 | `velodrome-api-staging` | Staging app on `127.0.0.1:8001` (only from the VM itself) | LOCAL SERVICE |
 | `actions.runner.Velodrome2026-Velodrome.velodrome-vm` | GitHub runner: runs the deploy jobs | `velodrome-deploy` (not an admin) |
 | `Apache2.4` | Web server, ports 80 and 443 | SYSTEM |
 | `MSSQL$SQLEXPRESS` | SQL Server 2019 Express with `NewVelodromeDatabase` (local connections only) | SYSTEM |
 | `sshd` | SSH, key login only, VPN only | SYSTEM |
 | Task **Certbot Renew Task** | Renews the HTTPS certificate twice a day when due | SYSTEM |
-| Task **updateworkouts** | The **old** system's daily import (23:59) | User |
-| `ApacheHTTPServer` (stopped) | Leftover second Apache service. Don't start it | — |
+| Task **updateworkouts** | The **old** system's daily import. **Disabled** (last ran 2026-11-20) | User |
+| `ApacheHTTPServer` (disabled) | Leftover second Apache service. Don't enable or start it | — |
 
 ## Accounts
 
