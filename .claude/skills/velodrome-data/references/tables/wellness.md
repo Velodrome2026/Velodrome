@@ -1,5 +1,9 @@
 # Wellness (dbo.metrics)
 
+> Code names below (`velodrome.data.*` functions, `src/velodrome/api/*`, `/api/...` addresses) point to the
+> first version of the app, removed on 2026-12-24 and kept in the git tag `archive/app-v1-2026-12-24`.
+> The definitions and rules still hold. `velodrome.data.names` and `velodrome.data.identity` still exist.
+
 - **Grain**: one row per rider × measurement time (`athlete_id` = `cyclist_id`, `date_time`).
   Several rows per day happen (795 rider-days): aggregate to one value per rider-day.
 - **Rows**: 7,870, 2021-01-07 to 2024-12-31, 40 riders (21–30 per year).

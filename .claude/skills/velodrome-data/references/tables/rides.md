@@ -1,5 +1,9 @@
 # Ride tables (TrainingPeaks)
 
+> Code names below (`velodrome.data.*` functions, `src/velodrome/api/*`, `/api/...` addresses) point to the
+> first version of the app, removed on 2026-12-24 and kept in the git tag `archive/app-v1-2026-12-24`.
+> The definitions and rules still hold. `velodrome.data.names` and `velodrome.data.identity` still exist.
+
 ## dbo.workouts
 - **Grain**: one row per ride (bike only). **Business key**: `workout_tp_id` (not unique: 52 stored
   twice). **Id**: `workout_id`.

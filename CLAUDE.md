@@ -8,6 +8,10 @@ This repo is a **new project**. The old Velodrome (velodrome-master on the VM) i
 **The only thing kept from the old system is the database** `NewVelodromeDatabase`
 (SQL Server Express on the VM `ISE-NODEJS-W15\SQLEXPRESS`), with its existing tables and data.
 
+**The new app is being rebuilt from zero.** The first version (FastAPI API + React frontend) was removed on
+2026-12-24 and is tagged `archive/app-v1-2026-12-24`. What remains: the TrainingPeaks importer (the data
+connector), the DB layer and migrations, and the CI/CD pipeline.
+
 The team works on Windows laptops. One Windows VM hosts the production database and is the only place
 that talks to TrainingPeaks.
 
@@ -20,8 +24,7 @@ that talks to TrainingPeaks.
 
 ## Repo layout
 ```
-src/velodrome/      the Python package (db/, api/, data/, importer/, migrations/)
-frontend/           React + TypeScript web app (Vite); /api proxied to localhost:8000
+src/velodrome/      the Python package (db/, data/, importer/, migrations/)
 scripts/            PowerShell helper scripts
 tests/              unit/ and integration/
 docs/               guides and reference, see "Read when relevant"
@@ -58,8 +61,8 @@ lists every variable with comments. `.env` is never committed; `.env.example` is
   - `metrics.athlete_id` is the `cyclist_id`;
   - `gs_*` tables link to riders by typed name only.
 
-  Before any SQL or endpoint, read the [velodrome-data skill](.claude/skills/velodrome-data/SKILL.md) and use
-  its helpers (`clean_rides_cte(where)`, `name_map()`, `team_roster_sql()`).
+  Before any SQL or code that reads the data, read the [velodrome-data skill](.claude/skills/velodrome-data/SKILL.md),
+  apply its ride-cleaning rules (listed there as text), and use its helpers (`name_map()`, `team_roster_sql()`).
 - **The VM database is ahead of the dev backup.** Test runs added 2025-2026 rides and roster rows, so imports
   must insert-or-update on `workout_tp_id` ([docs/data/database.md](docs/data/database.md)).
 - **`C:\VelodromeApp` (the live app) changes only through [deploy.md](docs/operations/deploy.md)**: a release
@@ -99,7 +102,8 @@ lists every variable with comments. `.env` is never committed; `.env.example` is
 - **Deploy:** a version tag (`v0.1.0`) → CI → staging → prod (prod only for tags on `main`), run by a
   self-hosted GitHub runner on the VM. VM folder `C:\VelodromeApp`, `.env.prod` / `.env.staging`, services on
   127.0.0.1:8000 (prod, behind Apache) and :8001 (staging, VM only). Rollback: `deploy.bat <staging|prod> <tag>`.
-  See [docs/operations/deploy.md](docs/operations/deploy.md).
+  See [docs/operations/deploy.md](docs/operations/deploy.md). **No `v*` tag until the new app has an API again:**
+  the deploy's smoke checks need it, and the VM's importer keeps running from the last release.
 
 ## Common commands (Windows PowerShell)
 ```powershell
@@ -111,13 +115,11 @@ python -m velodrome.db.inventory      # read-only data report -> docs/data/data-
 python -m velodrome.db.migrate upgrade # apply schema migrations (first time: stamp 0001_baseline)
 python -m velodrome.importer backfill --dry-run   # TP import plan (live TP calls only on the VM)
 python -m velodrome.data.match_names  # suggest rider ids for team-form names (then review, docs/data/rider-names.md)
-python -m velodrome.api               # API on localhost:8000 (docs at /docs)
-cd frontend; npm install; npm run dev # web app on localhost:5173 (npm run check = types + lint, npm test)
 ```
 
 ## Read when relevant
-- [docs/README.md](docs/README.md): index of all docs by task and folder (setup, design, data, operations, legacy-review).
-- [docs/ENGINEERING_STANDARTS.md](docs/ENGINEERING_STANDARTS.md): Velodrome-specific conventions for the Python backend and TypeScript frontend. Read before writing or reviewing code.
+- [docs/README.md](docs/README.md): index of all docs by task and folder (setup, data, operations, legacy-review).
+- [docs/ENGINEERING_STANDARTS.md](docs/ENGINEERING_STANDARTS.md): Velodrome-specific conventions for the Python code. Read before writing or reviewing code.
 - [docs/setup/local-db.md](docs/setup/local-db.md): set up the local database, everyday use, problems.
 - [docs/operations/dev-backup.md](docs/operations/dev-backup.md): refreshing the team dev backup (maintainer only).
 - [docs/operations/deploy.md](docs/operations/deploy.md): releases, rollback, the VM layout and services.
@@ -130,9 +132,7 @@ cd frontend; npm install; npm run dev # web app on localhost:5173 (npm run check
   rules, roster. Read before touching the importer.
 - [docs/data/tp-ingestion-spec.md](docs/data/tp-ingestion-spec.md): full ingestion spec (2024–2026 both teams,
   roster migration, backfill from today backwards, nightly job, rollout).
-- [docs/design/velodrome-2.0-framework.md](docs/design/velodrome-2.0-framework.md): system design (components, data model, AI). Read before designing a feature.
 - [docs/data/data-inventory.md](docs/data/data-inventory.md): what data exists per table, year and column. Generated; re-run after data changes.
-- [docs/design/design-system.md](docs/design/design-system.md): UI tokens, rules and layout. Read before frontend work.
 - [docs/data/rider-names.md](docs/data/rider-names.md): how team-form names and duplicate rider ids are matched and reviewed.
-- [.claude/skills/velodrome-data/](.claude/skills/velodrome-data/SKILL.md): what the data means, who counts as a team rider, cleaning rules, T-SQL gotchas. Read before writing SQL or API endpoints.
+- [.claude/skills/velodrome-data/](.claude/skills/velodrome-data/SKILL.md): what the data means, who counts as a team rider, cleaning rules, T-SQL gotchas. Read before writing SQL or code that reads the data.
 - [docs/legacy-review/](docs/legacy-review): review of the old system. Background only.
