@@ -96,7 +96,19 @@ function freeLook(selected: SelectedRider[]): { color: number; shape: number } {
 
 export type SortOrder = 'selected' | 'name-asc' | 'name-desc'
 
-export function sortRiders(riders: Rider[], order: SortOrder, selected: SelectedRider[]): Rider[] {
+/** Pinned riders come first; the order applies to them and to the others separately. */
+export function sortRiders(
+  riders: Rider[],
+  order: SortOrder,
+  selected: SelectedRider[],
+  pinned: readonly number[],
+): Rider[] {
+  const sorted = sortByOrder(riders, order, selected)
+  const isPinned = (rider: Rider) => pinned.includes(rider.rider_id)
+  return [...sorted.filter(isPinned), ...sorted.filter((r) => !isPinned(r))]
+}
+
+function sortByOrder(riders: Rider[], order: SortOrder, selected: SelectedRider[]): Rider[] {
   const byName = riders.toSorted((a, b) => a.name.localeCompare(b.name))
   if (order === 'name-asc') return byName
   if (order === 'name-desc') return byName.reverse()

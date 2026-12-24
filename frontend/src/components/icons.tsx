@@ -87,6 +87,13 @@ export const CloseIcon = () => (
   </Icon>
 )
 
+/** Filled by the button's style when the rider is pinned. */
+export const PinIcon = () => (
+  <Icon size={14}>
+    <path d="M9 3h6M10 3v6l-4 5h12l-4-5V3M12 14v7" />
+  </Icon>
+)
+
 export const CheckIcon = () => (
   <Icon>
     <path d="M5 12.5l4.5 4.5L19 7.5" />
