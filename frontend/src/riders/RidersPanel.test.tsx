@@ -1,18 +1,8 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
 import { expect, test } from 'vitest'
-import App from '../App'
 import { fakeApi } from '../test/fakeApi'
-
-function open(api = fakeApi()) {
-  render(
-    <MemoryRouter>
-      <App />
-    </MemoryRouter>,
-  )
-  return api
-}
+import { openApp } from '../test/openApp'
 
 const panel = () => within(screen.getByRole('complementary', { name: 'Cyclists' }))
 const riderNames = () => panel().getAllByRole('listitem').map((item) => item.textContent)
@@ -29,7 +19,7 @@ const goTo = (page: string) =>
   userEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: page }))
 
 test('opens on the current season with three riders selected', async () => {
-  open()
+  await openApp()
   await screen.findByText('5 riders')
   expect(season()).toHaveValue('2026')
   expect(team()).toHaveDisplayValue('NSN Cycling Team')
@@ -38,7 +28,7 @@ test('opens on the current season with three riders selected', async () => {
 })
 
 test('a click selects or deselects a rider, and the page follows', async () => {
-  open()
+  await openApp()
   await screen.findByText('5 riders')
   await userEvent.click(riderButton('Eli'))
   expect(selected()).toEqual(['Ada', 'Cleo', 'Dan', 'Eli'])
@@ -48,7 +38,7 @@ test('a click selects or deselects a rider, and the page follows', async () => {
 })
 
 test('a rider without rides in the dates is marked, and says why', async () => {
-  open()
+  await openApp()
   await screen.findByText('5 riders')
   expect(riderButton('Ben')).toHaveTextContent('No data')
   expect(riderButton('Ben').title).toMatch(/^No rides from \d\d\/\d\d\/\d{4} to \d\d\/\d\d\/\d{4}$/)
@@ -56,7 +46,7 @@ test('a rider without rides in the dates is marked, and says why', async () => {
 })
 
 test('team, season, riders and order stay when moving between pages', async () => {
-  const api = open()
+  const api = await openApp()
   await screen.findByText('5 riders')
   await userEvent.selectOptions(season(), '2024')
   await screen.findByText('2 riders')
@@ -73,7 +63,7 @@ test('team, season, riders and order stay when moving between pages', async () =
 })
 
 test('choices made while a roster is loading are not lost, and a late answer changes nothing', async () => {
-  const api = open()
+  const api = await openApp()
   await screen.findByText('5 riders')
   api.hold()
   await userEvent.selectOptions(season(), '2024')
@@ -87,7 +77,7 @@ test('choices made while a roster is loading are not lost, and a late answer cha
 })
 
 test('an earlier team name opens its newest season', async () => {
-  open()
+  await openApp()
   await screen.findByText('5 riders')
   await userEvent.selectOptions(team(), 'Israel - Premier Tech (2023-2024)')
   expect(season()).toHaveValue('2024')
@@ -97,7 +87,7 @@ test('an earlier team name opens its newest season', async () => {
 })
 
 test('sorting by selected puts selected riders first', async () => {
-  open()
+  await openApp()
   await screen.findByText('5 riders')
   const button = screen.getByRole('button', { name: 'Sort riders' })
   await userEvent.click(button)
@@ -110,7 +100,7 @@ test('sorting by selected puts selected riders first', async () => {
 })
 
 test('the panel closes and reopens with the same choice, and the focus follows', async () => {
-  open()
+  await openApp()
   await screen.findByText('5 riders')
   await userEvent.click(riderButton('Ada'))
   await userEvent.click(screen.getByRole('button', { name: 'Close the cyclists panel' }))
@@ -124,11 +114,11 @@ test('the panel closes and reopens with the same choice, and the focus follows',
 
 test.each(['teams', 'roster'])('when the %s request fails, the panel says so and can try again', async (request) => {
   const api = fakeApi()
-  if (request === 'teams') api.fail('The database is not available.')
-  open(api)
+  if (request === 'teams') api.fail('/api/teams', 'The database is not available.')
+  await openApp({ api })
   if (request === 'roster') {
     await screen.findByText('5 riders')
-    api.fail('The database is not available.')
+    api.fail('/api/riders', 'The database is not available.')
     await userEvent.selectOptions(season(), '2024')
   }
   expect(await screen.findByRole('alert')).toHaveTextContent('The database is not available.')

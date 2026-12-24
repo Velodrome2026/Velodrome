@@ -54,7 +54,7 @@ Run it on the same database the app uses. Values may differ in the last shown di
 | 1.8 | Log out | A question with Cancel and Logout; Logout goes to the login page | 8 | #25 |
 | 1.9 | Log out, then sign in as someone else in the same tab | Nothing from the first user is visible (**fix**) | 9 | #25 |
 | 1.10 | Open `/api/riders` and every other data address without a login | 401; only login, sign-up and health answer (**fix**) | 47-48 | #24 |
-| 1.11 | As a guest, open the dashboard | No rider data, as in the old app, but with a clear message instead of an empty page (**fix**) | 5 | #24 |
+| 1.11 | As a guest, open the dashboard | No rider data, as in the old app, but with a clear message instead of an empty page (**fix**) | 5 | #24, #25 |
 
 ## 2. Header, menu and Help
 
