@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { formatDay, isDateChoice, lastWeeks, parseDay } from './dates'
+import { axisLabel, formatDay, isDateChoice, lastWeeks, parseDay, periodName } from './dates'
 
 test('the last weeks end today, on the local day', () => {
   // Just after midnight: in Israel the UTC day is still the day before.
@@ -31,4 +31,20 @@ test('only a sensible stored choice is used', () => {
   }
   expect(isDateChoice({ start: '2024-03-02', end: '2024-03-01' })).toBe(false)
   expect(isDateChoice({ start: '2024-02-31', end: '2024-03-01' })).toBe(false)
+})
+
+test('labels under a chart have the year only when the periods cross New Year', () => {
+  const crossing = ['2025-12-29', '2026-01-05']
+  expect(crossing.map((day) => axisLabel(day, 'week', crossing))).toEqual(['29/12\n2025', '05/01\n2026'])
+  // The last week begins in the old year and ends in the new one.
+  expect(axisLabel('2025-12-22', 'week', ['2025-12-22', '2025-12-29'])).toBe('22/12\n2025')
+  expect(axisLabel('2026-03-02', 'day', ['2026-03-02', '2026-03-03'])).toBe('02/03')
+  expect(axisLabel('2026-03-01', 'month', ['2026-03-01'])).toBe('03/2026')
+  expect(axisLabel('2026-01-01', 'year', ['2026-01-01'])).toBe('2026')
+})
+
+test('a period in full always has its year', () => {
+  expect(periodName('2026-11-09', 'day')).toBe('09/11/2026')
+  expect(periodName('2026-11-09', 'week')).toBe('09/11/2026 · week')
+  expect(periodName('2026-11-01', 'month')).toBe('11/2026')
 })

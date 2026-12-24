@@ -89,4 +89,5 @@
   /* --- Layout --- */
   --header-height: 72px;
   --riders-panel-width: 272px;
+  --chart-height: 208px; /* the plot inside a chart card */
 }

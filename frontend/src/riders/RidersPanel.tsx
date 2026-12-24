@@ -1,10 +1,11 @@
-import type { CSSProperties, Ref } from 'react'
+import type { Ref } from 'react'
 import type { Rider } from '../api'
 import { IconButton } from '../components/IconButton'
 import { CheckIcon, CloseIcon } from '../components/icons'
 import { Select } from '../components/Select'
 import { EmptyState, ErrorState, LoadingState } from '../components/States'
 import { formatDay } from '../lib/dates'
+import { RiderMark } from './RiderMark'
 import { useRiders } from './riders'
 import styles from './RidersPanel.module.css'
 import { SortMenu } from './SortMenu'
@@ -115,12 +116,7 @@ function RiderButton({ rider, selection, noDataHint, onToggle }: RiderButtonProp
       title={rider.has_rides ? undefined : noDataHint}
       onClick={onToggle}
     >
-      {selection && (
-        <span
-          className={styles.color}
-          style={{ '--rider-color': `var(--rider-color-${selection.color + 1})` } as CSSProperties}
-        />
-      )}
+      {selection && <RiderMark color={selection.color} shape={selection.shape} />}
       <span className={styles.riderName}>{rider.name}</span>
       {!rider.has_rides && <span className={styles.noData}>No data</span>}
       {selection && <CheckIcon />}

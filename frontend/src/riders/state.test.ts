@@ -60,9 +60,9 @@ test('choosing the open season again changes nothing', () => {
 test('a rider keeps their colour when others leave, and a new rider takes the free one', () => {
   const state = run(START, loaded(ada, ben, cleo, dan), toggled(1), toggled(4))
   expect(state.selected).toEqual([
-    { riderId: 2, color: 1 },
-    { riderId: 3, color: 2 },
-    { riderId: 4, color: 0 },
+    { riderId: 2, color: 1, shape: 0 },
+    { riderId: 3, color: 2, shape: 0 },
+    { riderId: 4, color: 0, shape: 0 },
   ])
 })
 
@@ -71,9 +71,21 @@ test('colours repeat only when all are taken', () => {
   expect(run(START, ...clicks).selected.map((s) => s.color)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 0])
 })
 
+test('riders who share a colour have different shapes, also after others leave', () => {
+  const clicks = Array.from({ length: 3 * RIDER_COLORS }, (_, i) => toggled(i + 1))
+  const looks = (state: RidersState) => state.selected.map((s) => `${s.color} ${s.shape}`)
+  const many = run(START, ...clicks)
+  expect(new Set(looks(many)).size).toBe(24)
+  // Rider 9 has the first colour in its second shape. The rider who takes the free place gets that look.
+  const swapped = run(many, toggled(9), toggled(30))
+  expect(swapped.selected.at(-1)).toEqual({ riderId: 30, color: 0, shape: 1 })
+  expect(new Set(looks(swapped)).size).toBe(24)
+})
+
 test('sorting', () => {
+  const selected = [{ riderId: 4, color: 0, shape: 0 }, { riderId: 2, color: 1, shape: 0 }]
   const names = (order: Parameters<typeof sortRiders>[1]) =>
-    sortRiders([cleo, ada, dan, ben], order, [{ riderId: 4, color: 0 }, { riderId: 2, color: 1 }]).map((r) => r.name)
+    sortRiders([cleo, ada, dan, ben], order, selected).map((r) => r.name)
   expect(names('name-asc')).toEqual(['Ada', 'Ben', 'Cleo', 'Dan'])
   expect(names('name-desc')).toEqual(['Dan', 'Cleo', 'Ben', 'Ada'])
   expect(names('selected')).toEqual(['Ben', 'Dan', 'Ada', 'Cleo'])

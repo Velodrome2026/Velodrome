@@ -1,4 +1,4 @@
-import type { DateRange } from '../api'
+import type { DateRange, Granularity } from '../api'
 
 /** The team's first season: there is no data before it. */
 export const FIRST_DAY = '2015-01-01'
@@ -49,4 +49,30 @@ function isDay(value: unknown): value is string {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
   const [year, month, day] = value.split('-').map(Number)
   return isoDay(new Date(year, month - 1, day)) === value
+}
+
+/**
+ * A period's label under a chart. `periods` are first days, oldest first. When their days cross New Year, every
+ * label has its year, on a second line.
+ */
+export function axisLabel(day: string, granularity: Granularity, periods: string[]): string {
+  const [year, month, date] = day.split('-')
+  if (granularity === 'year') return year
+  if (granularity === 'month') return `${month}/${year}`
+  const last = periods[periods.length - 1]
+  const lastDay = granularity === 'week' ? addDays(last, 6) : last
+  const crossesNewYear = periods[0].slice(0, 4) !== lastDay.slice(0, 4)
+  return crossesNewYear ? `${date}/${month}\n${year}` : `${date}/${month}`
+}
+
+function addDays(day: string, count: number): string {
+  const [year, month, date] = day.split('-').map(Number)
+  return isoDay(new Date(year, month - 1, date + count))
+}
+
+/** A period in full: "10/11/2026", "09/11/2026 · week", "11/2026", "2026". */
+export function periodName(day: string, granularity: Granularity): string {
+  if (granularity === 'week') return `${formatDay(day)} · week`
+  if (granularity === 'month' || granularity === 'year') return axisLabel(day, granularity, [day])
+  return formatDay(day)
 }

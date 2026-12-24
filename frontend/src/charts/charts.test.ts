@@ -1,0 +1,107 @@
+import { expect, test } from 'vitest'
+import { ADA, BEN, climb, result } from '../test/chartData'
+import { average, formatValue, hasData, type ChartData } from './chartData'
+import { buildOption, isMarked } from './options'
+import { buildTooltip, renderTooltip } from './tooltip'
+
+const DAYS = ['2025-12-30', '2025-12-31', '2026-01-01', '2026-01-02']
+const SETTINGS = { showAverage: false, groupBy: 'metrics' } as const
+
+type Point = { value: number | null; symbol: string; label: { formatter: string } }
+type Series = { type: string; data: Point[]; connectNulls?: boolean; markLine?: { data: unknown[] } }
+const seriesOf = (...args: Parameters<typeof buildOption>) => buildOption(...args).series as Series[]
+
+const totalsOf = (kind: 'bars' | 'radar', units: string[], ada: (number | null)[], ben: (number | null)[]): ChartData => ({
+  kind,
+  metrics: units.map((unit, i) => ({ name: `M${i}`, unit })),
+  summary: {
+    periods: [DAYS[0]],
+    results: [...ada.map((v, i) => result(1, i, [v])), ...ben.map((v, i) => result(2, i, [v]))],
+  },
+})
+
+test('the average counts only periods with a value, and a real 0 is a value', () => {
+  expect(average([100, null, 200, null])).toBe(150)
+  expect(average([0, 100, null])).toBe(50)
+  expect(average([null, null])).toBeNull()
+})
+
+test('days without data stay gaps, never 0 or the average', () => {
+  const [line] = seriesOf(climb(DAYS, result(1, 0, [100, null, null, 300])), [ADA], { ...SETTINGS, showAverage: true })
+  expect(line.data.map((p) => p.value)).toEqual([100, null, null, 300])
+  expect(line.connectNulls).toBe(false)
+  expect(line.markLine!.data).toEqual([{ yAxis: 200 }])
+})
+
+test('a rider who is not in the answer has no data and no average line', () => {
+  const data = climb(DAYS, result(1, 0, [1, 2, 3, 4]))
+  expect(hasData(data, BEN.riderId)).toBe(false)
+  const [line] = seriesOf(data, [BEN], { ...SETTINGS, showAverage: true })
+  expect(line.data.map((p) => p.value)).toEqual([null, null, null, null])
+  expect(line.markLine).toBeUndefined()
+})
+
+test('labels keep the order of the periods and show the year across New Year', () => {
+  const { xAxis } = buildOption(climb(DAYS, result(1, 0, [1, 2, 3, 4])), [ADA], SETTINGS) as { xAxis: { data: string[] } }
+  expect(xAxis.data).toEqual(['30/12\n2025', '31/12\n2025', '01/01\n2026', '02/01\n2026'])
+})
+
+test('in a long range, only a day alone between gaps has a marker', () => {
+  const values: (number | null)[] = Array.from({ length: 60 }, () => 5)
+  values[10] = values[12] = null
+  expect(values.flatMap((_, i) => (isMarked(values, i) ? [i] : []))).toEqual([11])
+})
+
+test('a band is as high as the difference, and missing where the value is', () => {
+  const data = climb(DAYS, result(1, 0, [5, null, 5, 5], [-2, null, 3, 4], [6, null, 7, 8]))
+  const [low, height, line] = seriesOf(data, [ADA], SETTINGS)
+  expect(low.data).toEqual([-2, null, 3, 4])
+  expect(height.data).toEqual([8, null, 4, 4])
+  expect(line.data[0].value).toBe(5)
+})
+
+test('bars with different units are drawn against the highest rider, with the real number on them', () => {
+  const [ada, ben] = seriesOf(totalsOf('bars', ['km', 'm'], [1000, 5000], [2000, null]), [ADA, BEN], SETTINGS)
+  expect(ada.data.map((p) => [p.value, p.label.formatter])).toEqual([[0.5, '1,000'], [1, '5,000']])
+  expect(ben.data.map((p) => [p.value, p.label.formatter])).toEqual([[1, '2,000'], [null, '']])
+})
+
+test('bars with one unit keep their values', () => {
+  const [ada] = seriesOf(totalsOf('bars', ['W/kg', 'W/kg'], [16, 5], [17, 6]), [ADA, BEN], SETTINGS)
+  expect(ada.data.map((p) => p.value)).toEqual([16, 5])
+})
+
+test('grouped by riders, the tooltip of a bar is about its rider', () => {
+  const data = totalsOf('bars', ['km', 'm'], [1000, 5000], [2000, null])
+  const tooltip = buildTooltip(data, [ADA, BEN], 3, 'riders')
+  expect(tooltip.title).toBe('Ben')
+  expect(tooltip.rows.map((r) => `${r.name} ${r.value}`)).toEqual(['M0 2,000 km', 'M1 No data'])
+})
+
+test('grouped by riders, there is a bar per rider and metric, over the riders\' names', () => {
+  const data = totalsOf('bars', ['km', 'm'], [1000, 5000], [2000, null])
+  const option = buildOption(data, [ADA, BEN], { showAverage: false, groupBy: 'riders' })
+  const [metrics, riders] = option.xAxis as { data: string[] }[]
+  expect(metrics.data).toEqual(['M0 [km]', 'M1 [m]', 'M0 [km]', 'M1 [m]'])
+  expect(riders.data).toEqual(['Ada', 'Ben'])
+  expect((option.series as Series[])[0].data.map((p) => p.value)).toEqual([0.5, 1, 1, null])
+})
+
+test('a radar closes its shape and leaves a gap for a missing value', () => {
+  const [ada] = seriesOf(totalsOf('radar', ['W', 'W', 'W'], [500, null, 200], [1000, 300, 200]), [ADA, BEN], SETTINGS)
+  expect(ada.data).toEqual([[0.5, 0], [null, 1], [1, 2], [0.5, 3]])
+})
+
+test('the tooltip has every rider, with the unit, and a name is never read as HTML', () => {
+  const data = climb(DAYS, result(1, 0, [1200, 2, 3, 4], [5, 1, 1, 1], [1300, 9, 9, 9]))
+  const tooltip = buildTooltip(data, [ADA, { ...BEN, name: '<b>Ben</b>' }], 0, 'metrics')
+  expect(tooltip.title).toBe('30/12/2025')
+  expect(tooltip.rows.map((r) => r.value)).toEqual(['1,200 m (5 to 1,300)', 'No data'])
+  const element = renderTooltip(tooltip)
+  expect(element.querySelector('b')).toBeNull()
+  expect(element).toHaveTextContent('<b>Ben</b>')
+})
+
+test('numbers', () => {
+  expect([5092.4, 21.44, 0.853, 0, -3.25].map((v) => formatValue(v))).toEqual(['5,092', '21.4', '0.85', '0', '-3.25'])
+})

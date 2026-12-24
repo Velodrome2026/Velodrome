@@ -1,0 +1,17 @@
+.frame {
+  position: relative;
+  flex: 1;
+  min-height: var(--chart-height);
+}
+
+/* Out of the flow, so the drawing never holds the card at its old size. */
+.canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.reset {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
