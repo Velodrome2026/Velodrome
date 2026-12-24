@@ -27,6 +27,9 @@ Set up on 2026-11-14. The old Velodrome's files are untouched, and the Apache co
 
 The whole site (pages and API) is behind **one shared admin login** until the app has its own logins.
 
+**Remove it when the new app goes public** (the `<Location "/">` block in `velodrome.conf`). Both logins use the
+`Authorization` header, so Apache would refuse every request that carries the app's own token.
+
 - User name: `velodrome`. The password is in the team password manager. It was generated on the VM and first
   saved to `C:\Users\User\Desktop\velodrome-site-login.txt`; once it's in the password manager, delete that file.
 - The accounts file is `C:\Apache24\conf\velodrome.htpasswd` (bcrypt hashes, no plain passwords).

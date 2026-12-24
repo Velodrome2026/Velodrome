@@ -11,8 +11,8 @@ exact fields are in the code and on the docs page: run `python -m velodrome.api`
 | Endpoint | What it gives | File in `src/velodrome/api/` | Real code |
 |---|---|---|---|
 | `GET /api/health` | API and database status | `health.py` | done |
-| `POST /api/auth/login` | Token and user | `auth.py` | #23 |
-| `GET /api/auth/me` | The signed-in user | `auth.py` | #23 |
+| `POST /api/auth/login` | Token and user | `auth.py` | done |
+| `GET /api/auth/me` | The signed-in user | `auth.py` | done |
 | `POST /api/auth/signup` | Saves a pending account | `auth.py` | #50 |
 | `GET /api/teams` | Teams and their seasons | `roster.py` | done |
 | `GET /api/riders` | Roster of a team and season | `roster.py` | done |
@@ -61,7 +61,8 @@ The answer has one list of `periods`, and each result has exactly one value per 
 | Chart | `granularity` | Series |
 |---|---|---|
 | Distance Trend | `day` | `distance_km`, day `sum` |
-| TSS Weekly Average | `week` | `tss`, day `sum`, period `mean` |
+| Trainings Total | `range` | `distance_km`, day `sum`; `elevation_gain_m` and `tss`, day `max` |
+| TSS Weekly Average | `week` | `tss`, day `mean` |
 | Average Ride Temperature | `day` | `temperature_c`, day `mean`, `band` |
 | Best Powers | `range` | `power_5s_wkg` and three more, day `max` |
 | Team radar | `range` | the 10 radar durations, day `max` |

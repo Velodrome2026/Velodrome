@@ -11,6 +11,7 @@ Start with the task you have. Each guide says at the top who it's for and when t
 | Add a page or a component to the web app | [design/design-system.md](design/design-system.md) |
 | Write SQL, a model, a migration or code that reads the data | [data/database.md](data/database.md), then the [velodrome-data skill](../.claude/skills/velodrome-data/SKILL.md) |
 | Build or call an API endpoint | [api-contract.md](api-contract.md) |
+| Check that the new app does everything the old one did | [acceptance-checklist.md](acceptance-checklist.md) |
 | Know what data exists per table, year and column | [data/data-inventory.md](data/data-inventory.md) (generated) |
 | Change the database schema, or set up migrations on a database | [data/migrations.md](data/migrations.md) |
 | Link team-form names (`gs_*` tables) to riders | [data/rider-names.md](data/rider-names.md) |

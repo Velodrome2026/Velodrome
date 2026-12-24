@@ -103,7 +103,7 @@ git checkout, or `C:\Velodrome Project`, which is the old system. Deploys never 
 ```
 C:\VelodromeApp\
   python313\                   Python 3.13 used by all releases
-  .env.staging, .env.prod      settings (DB_* lines, see .env.example). Not in git.
+  .env.staging, .env.prod      settings (DB_* and AUTH_SECRET_KEY, see .env.example). Not in git.
   scripts\                     deploy.ps1 + deploy.bat, copied there by every deploy
   staging\  and  prod\
     current                    link to the live release (a junction)
@@ -126,6 +126,34 @@ pair (found in the first rollback test, 2026-11-14). WinSW is also set to look f
 (`stopparentprocessfirst=false`); with the default order WinSW 2.12 sometimes reported a failed stop. `deploy.ps1`
 waits for the service to stop and its port to be free either way. The API listens on `127.0.0.1` only. Apache is
 what serves prod to the internet.
+
+## Sign-in on the VM
+
+Not done yet. What the login (`/api/auth/login`, issue #23) needs, in this order:
+
+1. **Migration `0005_accounts_saved_items`** ([migrations.md](../data/migrations.md#on-the-vm)), as part of the switch
+   in [issue #53](https://github.com/Velodrome2026/Velodrome/issues/53). Without it `users.status` is missing and
+   signing in answers 503. **Not while the old site is live:** it uses the same `users` table and marks people who
+   wait for approval with the role `pending`. The migration turns that role into `guest` and refuses it from then on.
+2. **`AUTH_SECRET_KEY`** in `.env.staging` and `.env.prod`, before the release. Use a **different** key in each: both
+   use the same database, so with one key a staging token would also work on prod. How to generate one is in
+   `.env.example`. Without a key signing in answers 503, but `/api/health` and so the smoke checks still pass.
+3. **Write permission for new password hashes: only after the public address has moved to the new app**
+   ([issue #53](https://github.com/Velodrome2026/Velodrome/issues/53)):
+   ```sql
+   GRANT UPDATE ON dbo.users (password) TO velodrome_app;
+   ```
+   The old site uses the same `users` table and can't read the new hashes, so anyone whose hash was replaced can no
+   longer sign in there. That is also true if the public address goes back to the old site later. Until the
+   permission is given, people sign in normally, their old hash stays, and the log shows
+   `Could not store a new password hash for user <id>`.
+
+Failed sign-ins are counted in memory: 5 per email and address, 30 per address, in 15 minutes. Restarting the service
+clears the counts.
+
+A refused password takes half a second on purpose, so the time doesn't show whether an account exists. On the first
+staging release, check that it isn't longer, also with several at once. If the VM needs more, raise
+`REFUSAL_SECONDS` in `api/auth.py`.
 
 ## Checking on it
 
@@ -161,7 +189,8 @@ Done once by an administrator, step by step, in this order.
    32-character password generated on the VM (never shown). It never expires, is `db_datareader` on
    `NewVelodromeDatabase` only, and isn't sysadmin. `C:\VelodromeApp\.env.staging` and `.env.prod` hold it
    (readable by Administrators, SYSTEM and LOCAL SERVICE only). Staging and prod use the same login
-   because version 1 only reads. To change the password: `ALTER LOGIN velodrome_app WITH PASSWORD = ...`,
+   because version 1 only reads (the new login also needs one write, see
+   [Sign-in on the VM](#sign-in-on-the-vm)). To change the password: `ALTER LOGIN velodrome_app WITH PASSWORD = ...`,
    then update both files and restart both services.
 4. **The two services** (done 2026-11-14): WinSW 2.12.0, 64-bit build (`WinSW-x64.exe`). It isn't signed, so its
    SHA-256 `05B82D46…B3A0DA` was checked against Scoop's manifest for that version. Copied as

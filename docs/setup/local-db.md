@@ -45,6 +45,12 @@ MSSQL_SA_PASSWORD=<choose another password>
 Both need at least 8 characters with an upper-case letter, a lower-case letter, a digit and a symbol.
 Avoid `"`, `$`, `` ` `` and `#`. Leave everything else as it is.
 
+To sign in to the web app you also need a signing key. This prints one; put it after `AUTH_SECRET_KEY=`:
+
+```powershell
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
 ## 4. Get the database backup
 
 1. Open the team folder (team members only):
