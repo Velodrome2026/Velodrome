@@ -31,16 +31,6 @@ def aliases(path: Path = IDS_FILE) -> dict[int, int]:
         return {int(r["other_id"]): int(r["rider_id"]) for r in csv.DictReader(f) if r.get("other_id") and r.get("rider_id")}
 
 
-def canonical(rider_id: int) -> int:
-    return aliases().get(rider_id, rider_id)
-
-
-def ids_of(rider_id: int) -> tuple[int, ...]:
-    """The main id first, then every extra id stored for the same rider."""
-    main = canonical(rider_id)
-    return (main, *sorted(other for other, target in aliases().items() if target == main))
-
-
 def team_roster_sql() -> str:
     """Our teams' roster rows (dbo.cyclists_teams columns), with extra ids read as the main id.
 

@@ -74,7 +74,7 @@ def run(config: DbConfig) -> None:
         print(f"  {table:<{width}}  {shown:>12}")
 
 
-def _one_line(exc: BaseException) -> str:
+def one_line(exc: BaseException) -> str:
     if isinstance(exc, DBAPIError) and exc.orig is not None:
         exc = exc.orig
     message = str(exc).strip().splitlines()
@@ -94,12 +94,12 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     except ImportError as exc:
         # pyodbc missing, or its native library (unixODBC on Mac/Linux) not installed.
-        print(f"Driver error: {_one_line(exc)}", file=sys.stderr)
+        print(f"Driver error: {one_line(exc)}", file=sys.stderr)
         if args.verbose:
             traceback.print_exc()
         return 1
     except SQLAlchemyError as exc:
-        print(f"Database error: {_one_line(exc)}", file=sys.stderr)
+        print(f"Database error: {one_line(exc)}", file=sys.stderr)
         if args.verbose:
             traceback.print_exc()
         return 1

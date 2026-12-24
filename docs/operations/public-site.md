@@ -3,6 +3,17 @@
 How https://velodrome.cs.bgu.ac.il reaches the app, and how to manage its login and certificate. For
 releases and the app services, see [deploy.md](deploy.md). For VM access, see [vm-ssh.md](vm-ssh.md).
 
+> **Since 2026-12-06 the public site serves the old Velodrome**, as a temporary step back (state last checked
+> 2026-12-08). The rest of this page describes the setup for the new app, which is switched off for now.
+>
+> - `C:\Apache24\conf\httpd.conf` includes `conf/extra/velodrome-old.conf` instead of `conf/extra/velodrome.conf`.
+>   That file exists only on the VM. It runs the old Flask app through `mod_wsgi`; the certificate renewal path and
+>   the redirect to https work as described below.
+> - The shared admin login is off: the old app has its own login.
+> - **To return to the new app:** in `httpd.conf`, put back `Include conf/extra/velodrome.conf` and remove the
+>   `velodrome-old.conf` line, then run `httpd.exe -t` and `Restart-Service Apache2.4`. The new app's full Apache
+>   config is also saved in `C:\Apache24\conf-backup-2026-12-06-newsite`.
+
 ```
 Internet ──► Apache on the VM (ports 80 and 443)
                ├─ port 80:  /.well-known/acme-challenge/ (certificate renewal), everything else → 301 to https
@@ -10,8 +21,7 @@ Internet ──► Apache on the VM (ports 80 and 443)
                                                        └─ app down? → maintenance page (503)
 ```
 
-Set up on 2026-11-14. The old Velodrome site is switched off. Its files are untouched, and the previous
-Apache config is in `C:\Apache24\conf-backup-2026-11-14`.
+Set up on 2026-11-14. The old Velodrome's files are untouched, and the Apache config from before that date is in `C:\Apache24\conf-backup-2026-11-14`.
 
 ## Login
 
@@ -66,8 +76,7 @@ cipher list offered only ChaCha20 for it on TLS 1.2, which Windows' own TLS (Pow
 
 Logs: `C:\Apache24\logs\velodrome_access.log` and `velodrome_error.log`.
 
-**Going back to the old site:** copy `C:\Apache24\conf-backup-2026-11-14\*` over `C:\Apache24\conf\`, run
-`httpd.exe -t` and restart Apache. (The old backend didn't work anyway.)
+**Switching between the old and the new site** is one `Include` line in `httpd.conf`; see the note at the top.
 
 ## Problems
 
@@ -78,5 +87,5 @@ Logs: `C:\Apache24\logs\velodrome_access.log` and `velodrome_error.log`.
 | Browser says the certificate expired | Renewal failed | `certbot renew --dry-run` and read `C:\Certbot\log\letsencrypt.log` |
 | Site doesn't load at all | Apache stopped, or a config error after a change | `Get-Service Apache2.4`; `httpd.exe -t` |
 
-Also on the VM: a second, stopped Apache service called `ApacheHTTPServer` (a leftover from the old setup) uses
-the same files. Don't start it, because both can't hold ports 80 and 443 at the same time.
+Also on the VM: a second Apache service called `ApacheHTTPServer` (a leftover from the old setup) uses the same
+files. It was disabled on 2026-12-06, after it took the ports first on a reboot. Don't enable or start it, because both can't hold ports 80 and 443 at the same time.

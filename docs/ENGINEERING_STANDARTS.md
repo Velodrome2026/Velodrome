@@ -5,7 +5,7 @@
 
 Sections 1 and 2 are the rules the team commits to. Sections 3 and 4 describe the conventions the Python code follows. Where the code is mixed, the majority pattern is the rule, and the known exceptions are in [section 6](#6-known-deviations). New code follows the rules. Old code is fixed when a change touches it, never in an unrelated pull request.
 
-This file was trimmed on 2026-12-24, when the first version of the new app (API and web app) was removed to restart from zero. Its API and frontend conventions are in the git tag `archive/app-v1-2026-12-24`, for reference when the new app gets its own.
+This file was trimmed on 2026-12-24, when the first version of the new app (API and web app) was removed to restart from zero. Its API and frontend conventions are in this file at the git tag `archive/app-v1-2026-12-24`, for reference until the new app has its own.
 
 Other rules live elsewhere and win on their own ground:
 
@@ -54,6 +54,7 @@ Git workflow, review and merge rules are in CLAUDE.md and the README. These rule
 | `velodrome/db/` | Config from the environment, engine, connection tools (`check`, `inventory`, `migrate`) | nothing else from `velodrome` |
 | `velodrome/data/` | Domain rules: pure functions, dataclasses, SQL fragment builders (`identity.py`), reviewed CSV mappings | `teams`, other `data` modules |
 | `velodrome/accounts/` | Password hashing, the local-only seed command for test users | `db` |
+| `velodrome/api/` | The FastAPI app: one module per resource, each with its own `router`, registered in `api/app.py` | `data`, `db`, `teams`, `api/deps.py` |
 | `velodrome/importer/` | The TrainingPeaks import: client, token, mapping, loading, run log | `db`, `data`, `teams` |
 | `velodrome/migrations/` | Alembic environment and revisions | `db` |
 | `velodrome/teams.py` | Team ids and roles | nothing |
@@ -111,7 +112,7 @@ Git workflow, review and merge rules are in CLAUDE.md and the README. These rule
 
 ### Configuration, logging and CLI tools
 
-- **Environment variables** are read only in `db/config.py` and the importer's settings (`importer/config.py`, `importer/__main__.py`).
+- **Environment variables** are read only in `db/config.py` and the importer's settings (`importer/config.py`, `importer/__main__.py`), plus `WEB_DIST_DIR` in `api/app.py`.
   - Add a new variable to `.env.example` with a comment.
   - A missing variable raises one `ConfigError` that lists every missing name.
 - **Secrets.** Keep secrets out of `repr` (`field(repr=False)`), out of `describe()` and out of error messages. Test that they stay out (`tests/unit/test_config.py`).
@@ -141,7 +142,7 @@ Nothing below is enforced yet. Each item needs a team decision and its own pull 
 
 Fix these when you touch the code; don't copy them into new code.
 
-- **Module boundaries crossed:** `_one_line` from `db.check` is imported by `db/inventory.py` and `data/match_names.py`, and `data/match_names.py` imports `db`.
+- **Module boundaries crossed:** `data/match_names.py` imports `db`.
 - **Mutable dataclasses** used as value records, for example in `data/names.py`. Make them `frozen=True` when you touch them.
 - **`db/check.py` does not roll back.**
 - **Line length:** some files have lines over 120 characters.

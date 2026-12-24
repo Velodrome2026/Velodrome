@@ -5,15 +5,17 @@ build-backend = "hatchling.build"
 [project]
 name = "velodrome"
 version = "0.1.0"
-description = "Data for the NSN cycling team: TrainingPeaks import and the team database."
+description = "Analytics for the NSN cycling team: web API, TrainingPeaks import and the team database."
 readme = "README.md"
 requires-python = ">=3.13,<3.14"
 dependencies = [
     "sqlalchemy>=2.0,<3",
     "pyodbc>=5",
     "python-dotenv>=1",
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
     "alembic>=1.13",  # schema migrations (src/velodrome/migrations)
-    "httpx2>=2",  # TrainingPeaks client (importer)
+    "httpx2>=2",  # TrainingPeaks client (importer); also FastAPI's TestClient
 ]
 
 [project.optional-dependencies]
