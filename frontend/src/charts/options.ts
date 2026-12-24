@@ -1,0 +1,288 @@
+import type { EChartsCoreOption } from 'echarts/core'
+import { axisLabel } from '../lib/dates'
+import type { ChartRider } from '../riders/riders'
+import { RIDER_COLORS } from '../riders/state'
+import { average, formatValue, isTimeData, timeSeries, totals, type ChartData, type TimeData, type TotalsData } from './chartData'
+import { buildTooltip, renderTooltip } from './tooltip'
+
+/** Which bars stand together: those of one metric, or those of one rider. */
+export type GroupBy = 'metrics' | 'riders'
+export type ChartSettings = { showAverage: boolean; groupBy: GroupBy }
+
+/** With more periods than this, a marker on every point would hide the line. */
+const MAX_MARKED_PERIODS = 31
+/** With more bars than this, the text on and under them would overlap. The tooltip still has every number. */
+const MAX_LABELLED_BARS = 18
+
+// By the rider's `shape` number. Riders who share a colour differ in marker, dashes and the bar's pattern.
+const MARKERS = ['circle', 'rect', 'triangle', 'diamond']
+const HOLLOW_MARKERS = ['emptyCircle', 'emptyRect', 'emptyTriangle', 'emptyDiamond']
+const DASHES = ['solid', 'dashed', 'dotted', [8, 3, 2, 3]]
+
+/** The option for ECharts. `riders` are the ones to draw: hidden riders are left out. */
+export function buildOption(data: ChartData, riders: ChartRider[], settings: ChartSettings): EChartsCoreOption {
+  const theme = readTheme()
+  const option = isTimeData(data)
+    ? timeOption(data, riders, settings.showAverage, theme)
+    : data.kind === 'bars'
+      ? barsOption(data, riders, settings.groupBy, theme)
+      : radarOption(data, riders, theme)
+  return {
+    aria: { enabled: false }, // the card names the chart for screen readers
+    animation: !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+    animationDuration: 300,
+    textStyle: { fontFamily: theme.font },
+    tooltip: {
+      trigger: 'axis',
+      confine: true,
+      backgroundColor: theme.ink,
+      borderWidth: 0,
+      padding: [8, 12],
+      axisPointer: {
+        type: data.kind === 'bars' ? 'shadow' : 'line',
+        lineStyle: { color: theme.muted, type: 'dashed' },
+        shadowStyle: { color: theme.grid, opacity: 0.4 },
+      },
+      formatter: (points: { dataIndex: number }[]) =>
+        renderTooltip(buildTooltip(data, riders, points[0].dataIndex, settings.groupBy)),
+    },
+    ...option,
+  }
+}
+
+// --- Line and scatter
+
+function timeOption(data: TimeData, riders: ChartRider[], showAverage: boolean, theme: Theme): EChartsCoreOption {
+  const { periods } = data.summary
+  return {
+    grid: GRID,
+    xAxis: {
+      ...categoryAxis(theme),
+      boundaryGap: data.kind === 'scatter',
+      data: periods.map((day) => axisLabel(day, data.granularity, periods)),
+    },
+    yAxis: { ...valueAxis(theme), scale: true },
+    // Turns dragging into zooming. EChart switches it on, and the icons are never shown.
+    toolbox: {
+      left: -100,
+      feature: {
+        dataZoom: {
+          // Points outside the zoom still shape the line. Filtering them out would add gaps.
+          filterMode: 'none',
+          brushStyle: { color: theme.muted, opacity: 0.15 },
+        },
+      },
+    },
+    series: riders.flatMap((rider) => riderSeries(data, rider, showAverage, theme)),
+  }
+}
+
+function riderSeries(data: TimeData, rider: ChartRider, showAverage: boolean, theme: Theme): object[] {
+  const { values, low, high } = timeSeries(data, rider.riderId)
+  const color = theme.riders[rider.color]
+  const mean = showAverage ? average(values) : null
+  const averageLine = mean !== null && {
+    markLine: {
+      silent: true,
+      symbol: 'none',
+      label: { show: false },
+      lineStyle: { color, type: [6, 4], width: 1.5, opacity: 0.8 },
+      data: [{ yAxis: mean }],
+    },
+  }
+  const base = { name: rider.name, itemStyle: { color }, ...averageLine }
+  if (data.kind === 'scatter') {
+    return [{ ...base, type: 'scatter', symbol: MARKERS[rider.shape], symbolSize: 8, data: values }]
+  }
+  const line = {
+    ...base,
+    type: 'line',
+    connectNulls: false,
+    smooth: 0.3,
+    smoothMonotone: 'x',
+    symbolSize: 6,
+    showAllSymbol: true,
+    lineStyle: { color, width: 2, type: DASHES[rider.shape] },
+    data: values.map((value, i) => ({
+      value,
+      symbol: isMarked(values, i) ? HOLLOW_MARKERS[rider.shape] : 'none',
+    })),
+  }
+  return low && high ? [...band(rider, low, high, color), line] : [line]
+}
+
+/** A value between two gaps has no line to show it, so it always gets a marker. */
+export function isMarked(values: (number | null)[], i: number): boolean {
+  if (values.length <= MAX_MARKED_PERIODS) return true
+  return (values[i - 1] ?? null) === null && (values[i + 1] ?? null) === null
+}
+
+/** The area between the lowest and highest value: an invisible line at `low`, with the difference stacked on it. */
+function band(rider: ChartRider, low: (number | null)[], high: (number | null)[], color: string) {
+  const base = {
+    type: 'line',
+    stack: `band-${rider.riderId}`,
+    stackStrategy: 'all', // also below zero degrees
+    symbol: 'none',
+    silent: true,
+    smooth: 0.3,
+    smoothMonotone: 'x',
+    lineStyle: { opacity: 0 },
+  }
+  const height = high.map((top, i) => {
+    const bottom = low[i]
+    return top === null || bottom === null ? null : top - bottom
+  })
+  return [
+    { ...base, data: low },
+    { ...base, data: height, areaStyle: { color, opacity: 0.14 } },
+  ]
+}
+
+// --- Bars
+
+/**
+ * Metrics with one unit share an axis. With different units there is no axis they could share, so each metric is
+ * drawn against its own highest rider, and the numbers are on the bars.
+ */
+function barsOption(data: TotalsData, riders: ChartRider[], groupBy: GroupBy, theme: Theme): EChartsCoreOption {
+  const { metrics } = data
+  const rows = riders.map((rider) => ({ rider, values: totals(data, rider.riderId) }))
+  const sharesUnit = metrics.every((m) => m.unit === metrics[0].unit)
+  const tops = highest(data, riders)
+  const height = (value: number | null, metric: number) => (sharesUnit ? value : share(value, tops[metric]))
+  const bar = (rider: ChartRider, value: number | null, metric: number) => ({
+    value: height(value, metric),
+    itemStyle: barStyle(rider, theme),
+    label: { formatter: value === null ? '' : formatValue(value) },
+  })
+  const hasLabels = riders.length * metrics.length <= MAX_LABELLED_BARS
+  const base = {
+    type: 'bar',
+    barMaxWidth: 36,
+    barGap: '15%',
+    label: { show: hasLabels, position: 'top', color: theme.text, fontSize: 11 },
+    labelLayout: { hideOverlap: true },
+  }
+  const axis = categoryAxis(theme)
+  const labels = metrics.map((m) => (m.unit && m.unit !== m.name && !sharesUnit ? `${m.name} [${m.unit}]` : m.name))
+  const yAxis = sharesUnit ? valueAxis(theme) : { type: 'value', show: false, min: 0, max: 1 }
+
+  if (groupBy === 'metrics') {
+    return {
+      grid: GRID,
+      xAxis: { ...axis, data: labels },
+      yAxis,
+      series: rows.map(({ rider, values }) => ({
+        ...base,
+        name: rider.name,
+        data: values.map((v, i) => bar(rider, v, i)),
+      })),
+    }
+  }
+  return {
+    grid: GRID,
+    xAxis: [
+      { ...axis, axisLabel: { ...axis.axisLabel, show: hasLabels, interval: 0, hideOverlap: false, width: 54, overflow: 'break' }, data: rows.flatMap(() => labels) },
+      // The riders' names, on a second line under their bars.
+      {
+        ...axis,
+        position: 'bottom',
+        offset: hasLabels ? 32 : 0,
+        axisLine: { show: false },
+        axisLabel: { ...axis.axisLabel, color: theme.text, fontWeight: 600 },
+        splitLine: { show: true, lineStyle: { color: theme.grid } },
+        axisPointer: { show: false },
+        data: rows.map((r) => r.rider.name),
+      },
+    ],
+    yAxis,
+    series: [{ ...base, data: rows.flatMap(({ rider, values }) => values.map((v, i) => bar(rider, v, i))) }],
+  }
+}
+
+function barStyle({ color, shape }: ChartRider, theme: Theme) {
+  const decal = shape === 0 ? undefined : { symbol: MARKERS[shape], symbolSize: 0.7, color: 'rgba(255, 255, 255, 0.75)' }
+  return { color: theme.riders[color], borderRadius: [4, 4, 0, 0], decal }
+}
+
+// --- Radar
+
+/**
+ * A line on polar axes, not ECharts' own radar: that one draws a missing value in the centre, as if it were 0.
+ * Each metric is drawn against its own highest rider.
+ */
+function radarOption(data: TotalsData, riders: ChartRider[], theme: Theme): EChartsCoreOption {
+  const tops = highest(data, riders)
+  const names = data.metrics.map((m) => m.name)
+  return {
+    polar: { center: ['50%', '52%'], radius: '74%' },
+    // Numbers, not categories: ECharts cuts a category axis off one step before the full circle.
+    angleAxis: {
+      ...valueAxis(theme),
+      min: 0,
+      max: names.length,
+      interval: 1,
+      axisTick: { show: false },
+      axisLabel: { ...valueAxis(theme).axisLabel, formatter: (i: number) => names[i] ?? '' },
+    },
+    radiusAxis: { ...valueAxis(theme), min: 0, max: 1, axisTick: { show: false }, axisLabel: { show: false } },
+    series: riders.map((rider) => {
+      const points = totals(data, rider.riderId).map((v, i) => [share(v, tops[i]), i])
+      return {
+        type: 'line',
+        coordinateSystem: 'polar',
+        name: rider.name,
+        connectNulls: false,
+        clip: false, // clipping would cut the markers on the edge
+        symbol: HOLLOW_MARKERS[rider.shape],
+        symbolSize: 6,
+        showAllSymbol: true,
+        itemStyle: { color: theme.riders[rider.color] },
+        lineStyle: { color: theme.riders[rider.color], width: 2, type: DASHES[rider.shape] },
+        data: [...points, [points[0][0], names.length]],
+      }
+    }),
+  }
+}
+
+/** Each metric's highest value among the riders. */
+const highest = (data: TotalsData, riders: ChartRider[]) =>
+  data.metrics.map((_, i) => Math.max(0, ...riders.map((r) => totals(data, r.riderId)[i] ?? 0)))
+
+const share = (value: number | null, top: number) => (value === null ? null : top > 0 ? value / top : 0)
+
+// --- Look
+
+type Theme = ReturnType<typeof readTheme>
+
+/** ECharts can't read CSS variables, so their values are read here. */
+function readTheme() {
+  const style = getComputedStyle(document.documentElement)
+  const token = (name: string) => style.getPropertyValue(name).trim()
+  return {
+    riders: Array.from({ length: RIDER_COLORS }, (_, i) => token(`--rider-color-${i + 1}`)),
+    text: token('--color-text'),
+    muted: token('--color-text-subtle'),
+    grid: token('--color-border'),
+    ink: token('--color-ink'),
+    font: token('--font-sans'),
+  }
+}
+
+const GRID = { left: 4, right: 16, top: 20, bottom: 4, outerBoundsMode: 'same', outerBoundsContain: 'axisLabel' }
+
+const categoryAxis = (theme: Theme) => ({
+  type: 'category',
+  axisTick: { show: false },
+  axisLine: { lineStyle: { color: theme.grid } },
+  axisLabel: { color: theme.muted, fontSize: 11, hideOverlap: true },
+})
+
+const valueAxis = (theme: Theme) => ({
+  type: 'value',
+  splitNumber: 4,
+  axisLine: { show: false },
+  axisLabel: { color: theme.muted, fontSize: 11 },
+  splitLine: { lineStyle: { color: theme.grid } },
+})

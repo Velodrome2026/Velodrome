@@ -1,0 +1,9 @@
+/* The ring keeps the colour visible on ink. On white it can't be seen. */
+.mark {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  overflow: visible;
+  stroke: var(--color-on-ink);
+  stroke-width: 1.5px;
+}

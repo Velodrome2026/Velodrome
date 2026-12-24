@@ -3,6 +3,8 @@ import type { components } from './api-types'
 export type TeamKey = components['schemas']['Team']['team']
 export type Team = components['schemas']['Team']
 export type Rider = components['schemas']['Rider']
+export type SummaryResult = components['schemas']['SummaryResult']
+export type Granularity = components['schemas']['SummaryRequest']['granularity']
 
 /** Both days are included, as YYYY-MM-DD. */
 export type DateRange = { start: string; end: string }

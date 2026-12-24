@@ -1,0 +1,99 @@
+import { BarChart, LineChart, ScatterChart } from 'echarts/charts'
+import { GridComponent, MarkLineComponent, PolarComponent, ToolboxComponent, TooltipComponent } from 'echarts/components'
+import { init, use as register, type ECharts, type EChartsCoreOption } from 'echarts/core'
+import { LabelLayout } from 'echarts/features'
+import { SVGRenderer } from 'echarts/renderers'
+import { useEffect, useRef, useState } from 'react'
+import { Button } from '../components/Button'
+import styles from './EChart.module.css'
+
+// Only the parts we use, to keep the app small.
+register([
+  LineChart,
+  BarChart,
+  ScatterChart,
+  GridComponent,
+  PolarComponent,
+  TooltipComponent,
+  MarkLineComponent,
+  ToolboxComponent,
+  LabelLayout,
+  SVGRenderer,
+])
+
+/** One axis of the zoomed box. After a reset it has `start` and `end` instead of values. */
+type ZoomRange = { dataZoomId: string; startValue?: number; endValue?: number }
+
+type Props = {
+  /** Memoised: a new object redraws the chart. */
+  option: EChartsCoreOption
+  /** What the chart shows, for screen readers. */
+  label: string
+  /** The zoomed dates stay while this stays the same. null: the chart can't be zoomed. */
+  zoomKey: string | null
+}
+
+/** Draws an ECharts option and fills its parent. Dragging a box zooms in on it. */
+export function EChart({ option, label, zoomKey }: Props) {
+  const frame = useRef<HTMLDivElement>(null)
+  const element = useRef<HTMLDivElement>(null)
+  const chartRef = useRef<ECharts | null>(null)
+  const zoom = useRef<{ key: string | null; ranges: ZoomRange[] }>({ key: null, ranges: [] })
+  const [isZoomed, setZoomed] = useState(false)
+
+  useEffect(() => {
+    const chart = init(element.current, null, { renderer: 'svg' })
+    chartRef.current = chart
+    // From the event, because getOption() leaves out the zoom of the drag tool.
+    chart.on('datazoom', (event) => {
+      const { batch } = event as { batch: ZoomRange[] }
+      zoom.current.ranges = batch.filter((z) => z.startValue !== undefined)
+      setZoomed(zoom.current.ranges.length > 0)
+    })
+    const observer = new ResizeObserver(() => chart.resize())
+    observer.observe(element.current!)
+    return () => {
+      observer.disconnect()
+      chart.dispose()
+    }
+  }, [])
+
+  useEffect(() => {
+    const chart = chartRef.current!
+    // ECharts replaces the drag tool but leaves the old one listening, and then one drag zooms twice.
+    if (zoomKey !== null) switchDragTool(chart, false)
+    chart.setOption(option, { notMerge: true })
+    if (zoom.current.key !== zoomKey) {
+      zoom.current = { key: zoomKey, ranges: [] }
+      setZoomed(false)
+    }
+    if (zoomKey === null) return
+    // A new option starts without zoom and without the drag tool. Only the dates are zoomed again: with other riders
+    // the old range of values may be empty.
+    const batch = zoom.current.ranges
+      .filter((z) => z.dataZoomId.includes('xAxis'))
+      .map(({ dataZoomId, startValue, endValue }) => ({ dataZoomId, startValue, endValue }))
+    if (batch.length > 0) chart.dispatchAction({ type: 'dataZoom', batch })
+    switchDragTool(chart, true)
+  }, [option, zoomKey])
+
+  function resetZoom() {
+    const batch = zoom.current.ranges.map(({ dataZoomId }) => ({ dataZoomId, start: 0, end: 100 }))
+    chartRef.current!.dispatchAction({ type: 'dataZoom', batch })
+    frame.current!.focus() // the button disappears
+  }
+
+  return (
+    <div ref={frame} className={styles.frame} tabIndex={-1}>
+      <div ref={element} className={styles.canvas} role="img" aria-label={label} />
+      {isZoomed && (
+        <div className={styles.reset}>
+          <Button onClick={resetZoom}>Reset zoom</Button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+const switchDragTool = (chart: ECharts, isOn: boolean) =>
+  chart.dispatchAction({ type: 'takeGlobalCursor', key: 'dataZoomSelect', dataZoomSelectActive: isOn })

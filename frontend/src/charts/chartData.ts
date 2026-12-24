@@ -1,0 +1,53 @@
+import type { Granularity, SummaryResult } from '../api'
+
+export type Metric = { name: string; unit: string }
+
+/**
+ * What a card draws, straight from POST /api/summary.
+ * line, scatter: one metric over time. The request had one series.
+ * bars, radar: one value per rider and metric. The request had granularity `range` and a series per metric.
+ */
+export type ChartData =
+  | { kind: 'line' | 'scatter'; summary: SummaryResult; granularity: Granularity; metric: Metric }
+  | { kind: 'bars' | 'radar'; summary: SummaryResult; metrics: Metric[] }
+
+export type TimeData = Extract<ChartData, { kind: 'line' | 'scatter' }>
+export type TotalsData = Extract<ChartData, { kind: 'bars' | 'radar' }>
+
+export const isTimeData = (data: ChartData): data is TimeData => data.kind === 'line' || data.kind === 'scatter'
+
+const resultOf = (summary: SummaryResult, riderId: number, series: number) =>
+  summary.results.find((r) => r.rider_id === riderId && r.series === series)
+
+/** A rider's value, low and high per period. A rider who isn't in the answer has no data. */
+export function timeSeries({ summary }: TimeData, riderId: number) {
+  const result = resultOf(summary, riderId, 0)
+  const missing = summary.periods.map(() => null)
+  return { values: result?.values ?? missing, low: result?.low ?? null, high: result?.high ?? null }
+}
+
+/** A rider's value for each metric. */
+export const totals = ({ summary, metrics }: TotalsData, riderId: number): (number | null)[] =>
+  metrics.map((_, i) => resultOf(summary, riderId, i)?.values[0] ?? null)
+
+/** False while a rider who was just selected is not in the answer yet. */
+export const isLoaded = ({ summary }: ChartData, riderId: number) => summary.results.some((r) => r.rider_id === riderId)
+
+export function hasData(data: ChartData, riderId: number): boolean {
+  const values = isTimeData(data) ? timeSeries(data, riderId).values : totals(data, riderId)
+  return values.some((v) => v !== null)
+}
+
+/** The mean of the periods that have a value. null when none has. */
+export function average(values: (number | null)[]): number | null {
+  const present = values.filter((v) => v !== null)
+  return present.length === 0 ? null : present.reduce((sum, v) => sum + v, 0) / present.length
+}
+
+/** "5,092 km", "21.4 °C", "0.85". Small values keep more decimals. */
+export function formatValue(value: number, unit = ''): string {
+  const size = Math.abs(value)
+  const maximumFractionDigits = size >= 1000 ? 0 : size >= 10 ? 1 : 2
+  const number = value.toLocaleString('en-US', { maximumFractionDigits })
+  return unit ? `${number} ${unit}` : number
+}

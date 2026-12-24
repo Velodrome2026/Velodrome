@@ -1,10 +1,17 @@
+import { lazy, Suspense } from 'react'
 import { Link, Route, Routes } from 'react-router'
+import { LoadingState } from './components/States'
 import { AppShell } from './layout/AppShell'
 import { RidersLayout } from './layout/RidersLayout'
 import { DashboardPage } from './pages/dashboard/DashboardPage'
 import { MessagePage } from './pages/MessagePage'
 import { RidersProvider } from './riders/RidersProvider'
 import { useSession } from './session/session'
+
+// Every kind of chart on made-up numbers. A build has no such page.
+const ChartSamplesPage = import.meta.env.DEV
+  ? lazy(() => import('./pages/dev/ChartSamplesPage').then((m) => ({ default: m.ChartSamplesPage })))
+  : null
 
 const NOT_READY = 'This page is not ready yet.'
 
@@ -21,6 +28,16 @@ export default function App() {
         <Route element={<RidersLayout />}>
           <Route index element={<DashboardPage />} />
           <Route path="maps" element={<MessagePage title="Maps">{NOT_READY}</MessagePage>} />
+          {ChartSamplesPage && (
+            <Route
+              path="dev/charts"
+              element={
+                <Suspense fallback={<LoadingState />}>
+                  <ChartSamplesPage />
+                </Suspense>
+              }
+            />
+          )}
         </Route>
         <Route path="help" element={<MessagePage title="Help">{NOT_READY}</MessagePage>} />
         <Route path="admin/users" element={<UsersPage />} />

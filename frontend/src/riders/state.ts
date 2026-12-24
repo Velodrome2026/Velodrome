@@ -1,7 +1,10 @@
 import type { Rider, Team, TeamKey } from '../api'
 
-/** `color` is the rider's colour number, 0 to 7: --rider-color-1 to -8. It stays while the rider is selected. */
-export type SelectedRider = { riderId: number; color: number }
+/**
+ * `color` is the rider's colour number, 0 to 7: --rider-color-1 to -8. Riders who share a colour differ in `shape`,
+ * 0 to 3 (shapes.ts). Both stay while the rider is selected.
+ */
+export type SelectedRider = { riderId: number; color: number; shape: number }
 
 export type RidersState = {
   /** null: not loaded yet. */
@@ -34,6 +37,7 @@ export const INITIAL_STATE: RidersState = {
 }
 
 export const RIDER_COLORS = 8
+export const RIDER_SHAPES = 4
 const DEFAULT_RIDERS = 3
 
 export function ridersReducer(state: RidersState, action: RidersAction): RidersState {
@@ -69,18 +73,23 @@ function selectionOn(riders: Rider[], { selected, riders: previous }: RidersStat
   if (kept.length > 0 || !isNewRoster) return kept
   // Riders with rides first, so the charts don't open empty.
   const candidates = [...riders.filter((r) => r.has_rides), ...riders.filter((r) => !r.has_rides)]
-  return candidates.slice(0, DEFAULT_RIDERS).map((r, color) => ({ riderId: r.rider_id, color }))
+  return candidates.slice(0, DEFAULT_RIDERS).map((r, color) => ({ riderId: r.rider_id, color, shape: 0 }))
 }
 
 function toggle(selected: SelectedRider[], riderId: number): SelectedRider[] {
   if (selected.some((s) => s.riderId === riderId)) return selected.filter((s) => s.riderId !== riderId)
-  return [...selected, { riderId, color: leastUsedColor(selected) }]
+  return [...selected, { riderId, ...freeLook(selected) }]
 }
 
-/** The first free colour. With more riders than colours, colours repeat evenly. */
-function leastUsedColor(selected: SelectedRider[]): number {
-  const uses = Array.from({ length: RIDER_COLORS }, (_, color) => selected.filter((s) => s.color === color).length)
-  return uses.indexOf(Math.min(...uses))
+/** The first free colour. With more riders than colours, colours repeat evenly, each time with another shape. */
+function freeLook(selected: SelectedRider[]): { color: number; shape: number } {
+  const leastUsed = (count: number, uses: (i: number) => number) => {
+    const all = Array.from({ length: count }, (_, i) => uses(i))
+    return all.indexOf(Math.min(...all))
+  }
+  const color = leastUsed(RIDER_COLORS, (c) => selected.filter((s) => s.color === c).length)
+  const shape = leastUsed(RIDER_SHAPES, (n) => selected.filter((s) => s.color === color && s.shape === n).length)
+  return { color, shape }
 }
 
 // --- Order of the list

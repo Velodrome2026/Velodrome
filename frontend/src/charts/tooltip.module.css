@@ -1,0 +1,42 @@
+.tooltip {
+  color: var(--color-on-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+}
+
+.title {
+  margin-bottom: var(--space-1);
+  color: var(--color-border-strong);
+}
+
+/* Many riders: two columns, so the tooltip fits the card. */
+.rows[data-columns='2'] {
+  columns: 2;
+  column-gap: var(--space-5);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  break-inside: avoid;
+}
+
+.mark {
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  overflow: visible;
+  stroke: var(--color-on-ink);
+}
+
+.name {
+  flex: 1;
+  margin-right: var(--space-3);
+}
+
+.value {
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}

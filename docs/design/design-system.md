@@ -32,9 +32,12 @@ screens from 1366 px wide.
 | [icons](../../frontend/src/components/icons.tsx) | Decorative line icons, always with a label or a named control |
 | [AppShell, Header](../../frontend/src/layout) | The frame around every page. Menu items are in `nav.tsx` |
 | [RidersLayout](../../frontend/src/layout/RidersLayout.tsx) | Pages with the riders panel (Dashboard, Maps). The panel stays mounted between them |
-| [useRiders](../../frontend/src/riders/riders.ts) | The chosen team, season, dates and riders, on every page. Each selected rider has a colour number for `--rider-color-1` to `-8`: use it in every chart, next to the rider's name |
+| [useRiders](../../frontend/src/riders/riders.ts) | The chosen team, season, dates and riders, on every page. Each selected rider has a colour number for `--rider-color-1` to `-8`, and a shape for when colours repeat |
 | [useStored](../../frontend/src/lib/useStored.ts) | A choice that survives a reload. It is kept in the browser, for everyone who uses it: no rider data |
 | [charts.ts](../../frontend/src/pages/dashboard/charts.ts) | The 21 ready-made charts: id, name and group |
+| [ChartCard](../../frontend/src/charts/ChartCard.tsx) | Every chart: line, scatter, bars or radar, with its legend, settings, zoom and states. Get its riders from `useChartRiders()`. All kinds are at `/dev/charts` in development |
+| [RiderMark](../../frontend/src/riders/RiderMark.tsx) | The rider's colour and shape, always next to the rider's name |
+| [Popover](../../frontend/src/components/Popover.tsx) | A button that opens a small box: a list of choices, or settings |
 | [MessagePage](../../frontend/src/pages/MessagePage.tsx) | A page that is only a title and a short message |
 
 A new page needs a route in [App.tsx](../../frontend/src/App.tsx), one `h1`, and a `<title>` of the form
