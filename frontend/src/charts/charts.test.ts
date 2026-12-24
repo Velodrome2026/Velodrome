@@ -105,3 +105,16 @@ test('the tooltip has every rider, with the unit, and a name is never read as HT
 test('numbers', () => {
   expect([5092.4, 21.44, 0.853, 0, -3.25].map((v) => formatValue(v))).toEqual(['5,092', '21.4', '0.85', '0', '-3.25'])
 })
+
+test('dots are drawn in a row of their own, with their gaps, and stand beside the value in the tooltip', () => {
+  const line = climb(DAYS, result(1, 0, [15.2, null, 14, 13]), result(1, 1, [68.4, 68, null, 67]))
+  const data = { ...line, dots: { name: 'Weight', unit: 'kg' } } as ChartData
+  const option = buildOption(data, [ADA], { ...SETTINGS, showAverage: true })
+  const [power, weight] = option.series as (Series & { yAxisIndex?: number })[]
+  expect(power.data.map((p) => p.value)).toEqual([15.2, null, 14, 13])
+  expect(weight).toMatchObject({ type: 'scatter', yAxisIndex: 1, data: [68.4, 68, null, 67] })
+  expect(weight.markLine).toBeUndefined()
+  expect(DAYS.map((_, i) => buildTooltip(data, [ADA], i, 'metrics').rows[0].value)).toEqual([
+    '15.2 m · 68.4 kg', 'No data · 68 kg', '14 m', '13 m · 67 kg',
+  ])
+})

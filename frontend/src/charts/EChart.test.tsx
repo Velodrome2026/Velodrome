@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { getInstanceByDom, type ECharts } from 'echarts/core'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { ADA, BEN, climb, result } from '../test/chartData'
+import type { ChartData } from './chartData'
 import { EChart } from './EChart'
 import { buildOption } from './options'
 
@@ -68,4 +69,20 @@ test('hiding a rider keeps the zoomed dates and fits the values again; a reset s
   await userEvent.click(reset)
   expect(reset).not.toBeInTheDocument()
   expect(document.activeElement).not.toBe(document.body)
+})
+
+test('a drag on a line with dots zooms both rows to the same dates, and a reset shows both again', async () => {
+  const weights = result(1, 1, DAYS.map(() => 68))
+  const data = { ...climb(DAYS, result(1, 0, DAYS.map((_, i) => i)), weights), dots: { name: 'Weight', unit: 'kg' } }
+  const option = buildOption(data as ChartData, [ADA], { showAverage: false, groupBy: 'metrics' })
+  render(<EChart option={option} label="Climb" zoomKey="march" />)
+  const shown = () =>
+    [0, 1].map((xAxisIndex) => [100, 400].map((x) => instance().convertFromPixel({ xAxisIndex }, x)))
+  const [all] = shown()
+  drag(instance(), [120, 30], [380, 90])
+  const [line, dots] = shown()
+  expect(line).not.toEqual(all)
+  expect(dots).toEqual(line)
+  await userEvent.click(screen.getByRole('button', { name: 'Reset zoom' }))
+  expect(shown()).toEqual([all, all])
 })

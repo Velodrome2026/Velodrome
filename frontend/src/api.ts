@@ -4,6 +4,8 @@ type Schemas = components['schemas']
 export type TeamKey = Schemas['Team']['team']
 export type Team = Schemas['Team']
 export type Rider = Schemas['Rider']
+export type SeriesRequest = Schemas['SeriesRequest']
+export type SummaryRequest = Schemas['SummaryRequest']
 export type SummaryResult = Schemas['SummaryResult']
 export type Granularity = Schemas['SummaryRequest']['granularity']
 export type User = Schemas['User']
@@ -61,12 +63,16 @@ async function requestJson<T>(path: string, init: RequestInit): Promise<T> {
 
 const getJson = <T>(path: string, signal: AbortSignal) => requestJson<T>(path, { signal })
 
-export const postLogin = (email: string, password: string) =>
-  requestJson<Schemas['LoginResult']>('/api/auth/login', {
+const postJson = <T>(path: string, body: object, signal?: AbortSignal) =>
+  requestJson<T>(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify(body),
+    signal,
   })
+
+export const postLogin = (email: string, password: string) =>
+  postJson<Schemas['LoginResult']>('/api/auth/login', { email, password })
 
 export const getMe = (signal: AbortSignal) => getJson<User>('/api/auth/me', signal)
 
@@ -80,6 +86,9 @@ export function getRiders(team: TeamKey, season: number, dates: DateRange, signa
   const query = new URLSearchParams({ team, season: String(season), start_date: dates.start, end_date: dates.end })
   return getJson<Rider[]>(`/api/riders?${query}`, signal)
 }
+
+export const getSummary = (request: SummaryRequest, signal: AbortSignal) =>
+  postJson<SummaryResult>('/api/summary', request, signal)
 
 /** Pins or unpins one rider. Doing it twice changes nothing. */
 export async function savePin(riderId: number, isPinned: boolean): Promise<void> {

@@ -2,7 +2,7 @@ import type { EChartsCoreOption } from 'echarts/core'
 import { axisLabel } from '../lib/dates'
 import type { ChartRider } from '../riders/riders'
 import { RIDER_COLORS } from '../riders/state'
-import { average, formatValue, isTimeData, timeSeries, totals, type ChartData, type TimeData, type TotalsData } from './chartData'
+import { average, dotSeries, formatValue, isTimeData, timeSeries, totals, type ChartData, type Metric, type TimeData, type TotalsData } from './chartData'
 import { buildTooltip, renderTooltip } from './tooltip'
 
 /** Which bars stand together: those of one metric, or those of one rider. */
@@ -13,6 +13,9 @@ export type ChartSettings = { showAverage: boolean; groupBy: GroupBy }
 const MAX_MARKED_PERIODS = 31
 /** With more bars than this, the text on and under them would overlap. The tooltip still has every number. */
 const MAX_LABELLED_BARS = 18
+
+/** The row of dots under a line, in pixels. */
+const DOTS_HEIGHT = 36
 
 // By the rider's `shape` number. Riders who share a colour differ in marker, dashes and the bar's pattern.
 const MARKERS = ['circle', 'rect', 'triangle', 'diamond']
@@ -54,14 +57,16 @@ export function buildOption(data: ChartData, riders: ChartRider[], settings: Cha
 
 function timeOption(data: TimeData, riders: ChartRider[], showAverage: boolean, theme: Theme): EChartsCoreOption {
   const { periods } = data.summary
+  const xAxis = {
+    ...categoryAxis(theme),
+    boundaryGap: data.kind === 'scatter',
+    data: periods.map((day) => axisLabel(day, data.granularity, periods)),
+  }
+  const yAxis = { ...valueAxis(theme), scale: true }
   return {
     grid: GRID,
-    xAxis: {
-      ...categoryAxis(theme),
-      boundaryGap: data.kind === 'scatter',
-      data: periods.map((day) => axisLabel(day, data.granularity, periods)),
-    },
-    yAxis: { ...valueAxis(theme), scale: true },
+    xAxis,
+    yAxis,
     // Turns dragging into zooming. EChart switches it on, and the icons are never shown.
     toolbox: {
       left: -100,
@@ -74,6 +79,59 @@ function timeOption(data: TimeData, riders: ChartRider[], showAverage: boolean, 
       },
     },
     series: riders.flatMap((rider) => riderSeries(data, rider, showAverage, theme)),
+    ...(data.dots && dotsRow(data, data.dots, riders, xAxis, yAxis, showAverage, theme)),
+  }
+}
+
+/** The line, and under it a low row of dots with an axis of its own. Both rows show and zoom to the same dates. */
+function dotsRow(
+  data: TimeData,
+  dots: Metric,
+  riders: ChartRider[],
+  xAxis: ReturnType<typeof categoryAxis> & { data: string[] },
+  yAxis: object,
+  showAverage: boolean,
+  theme: Theme,
+): EChartsCoreOption {
+  // Fixed sides, not fitted to the labels: the same day must be at the same place in both rows.
+  const sides = { left: 36, right: 20, outerBoundsMode: 'none' }
+  const bottom = xAxis.data.some((label) => label.includes('\n')) ? 34 : 20
+  return {
+    grid: [
+      { ...sides, top: 12, bottom: bottom + DOTS_HEIGHT + 26 },
+      { ...sides, height: DOTS_HEIGHT, bottom },
+    ],
+    xAxis: [
+      { ...xAxis, axisLabel: { show: false } },
+      { ...xAxis, gridIndex: 1 },
+    ],
+    yAxis: [
+      yAxis,
+      {
+        ...yAxis,
+        gridIndex: 1,
+        splitNumber: 2,
+        name: `${dots.name} [${dots.unit}]`,
+        nameGap: 6,
+        nameTextStyle: { color: theme.muted, fontSize: 11, align: 'left', padding: [0, 0, 0, -sides.left] },
+      },
+    ],
+    axisPointer: { link: [{ xAxisIndex: 'all' }] },
+    // Not for the mouse: ECharts zooms axes together when one zoom covers them both.
+    dataZoom: [{ type: 'inside', xAxisIndex: [0, 1], filterMode: 'none', disabled: true }],
+    series: [
+      ...riders.flatMap((rider) => riderSeries(data, rider, showAverage, theme)),
+      ...riders.map((rider) => ({
+        type: 'scatter',
+        name: rider.name,
+        xAxisIndex: 1,
+        yAxisIndex: 1,
+        symbol: MARKERS[rider.shape],
+        symbolSize: 5,
+        itemStyle: { color: theme.riders[rider.color] },
+        data: dotSeries(data, rider.riderId),
+      })),
+    ],
   }
 }
 

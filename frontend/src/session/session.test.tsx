@@ -11,7 +11,8 @@ const TOKEN_KEY = 'velodrome.token'
 const loginPage = () => screen.queryByRole('heading', { name: 'Sign in to Velodrome' })
 const expiredNotice = () => screen.queryByText(/Session expired/)
 const season = () => screen.getByRole('combobox', { name: 'Season' })
-const charts = () => screen.queryAllByRole('article').length
+const charts = () =>
+  screen.queryAllByRole('region').filter((region) => region.getAttribute('aria-label') !== 'Configuration').length
 
 async function signIn(role: keyof typeof ACCOUNTS, password = PASSWORD) {
   await userEvent.clear(screen.getByLabelText('Email'))
@@ -68,10 +69,11 @@ test('every request after signing in carries the token, and saved items are aske
   const api = await openApp({ as: null })
   await signIn('coach')
   await screen.findByText('5 riders')
+  await waitFor(() => expect(api.summaries).toHaveLength(3)) // the three charts of a first visit
   const [login, ...others] = api.requests()
   expect(login).toEqual({ path: '/api/auth/login', token: null })
   expect(others.map((request) => request.path).toSorted()).toEqual(
-    ['/api/graphs', '/api/pins', '/api/riders', '/api/teams', '/api/views'],
+    ['/api/graphs', '/api/pins', '/api/riders', ...Array(3).fill('/api/summary'), '/api/teams', '/api/views'],
   )
   expect(new Set(others.map((request) => request.token))).toEqual(new Set([tokenOf(ACCOUNTS.coach)]))
 })
@@ -198,7 +200,7 @@ test.each(['the riders', 'a refusal'])("the first user's late answer, %s, change
 })
 
 test('each user finds their own pins, also after signing in again', async () => {
-  const api = await openApp({ api: fakeApi([], [3]) })
+  const api = await openApp({ api: fakeApi({ adminPins: [3] }) })
   const pinned = () =>
     screen.getAllByRole('button', { name: /^Pin /, pressed: true }).map((button) => button.getAttribute('aria-label'))
   await userEvent.click(await screen.findByRole('button', { name: 'Pin Eli' }))
@@ -253,7 +255,7 @@ test('a saved list that can not be loaded says so and does not hide the others',
   function Shown() {
     return <output>{JSON.stringify(useSavedItems())}</output>
   }
-  const api = fakeApi([4])
+  const api = fakeApi({ coachPins: [4] })
   api.fail('/api/views', 'The database is not available.')
   setToken(tokenOf(ACCOUNTS.coach))
   render(
