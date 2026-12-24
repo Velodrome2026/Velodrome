@@ -28,12 +28,16 @@ screens from 1366 px wide.
 | [Select](../../frontend/src/components/Select.tsx) | A menu for choosing one of many, with its label inside the box |
 | [DateField](../../frontend/src/components/DateField.tsx) | One day, typed as dd/mm/yyyy or picked in a calendar. Never use `<input type="date">` alone: it follows the browser's language |
 | [SegmentedControl](../../frontend/src/components/SegmentedControl.tsx) | Two or three choices side by side, with text or icons |
+| [TextField](../../frontend/src/components/TextField.tsx) | One line of typed text, with its label inside the box |
+| [ConfirmDialog](../../frontend/src/components/ConfirmDialog.tsx) | A question before something that can't be undone, or a logout: Cancel, or do it |
 | [LoadingState, EmptyState, ErrorState](../../frontend/src/components/States.tsx) | What an area shows instead of its content |
 | [icons](../../frontend/src/components/icons.tsx) | Decorative line icons, always with a label or a named control |
 | [AppShell, Header](../../frontend/src/layout) | The frame around every page. Menu items are in `nav.tsx` |
 | [RidersLayout](../../frontend/src/layout/RidersLayout.tsx) | Pages with the riders panel (Dashboard, Maps). The panel stays mounted between them |
-| [useRiders](../../frontend/src/riders/riders.ts) | The chosen team, season, dates and riders, on every page. Each selected rider has a colour number for `--rider-color-1` to `-8`, and a shape for when colours repeat |
-| [useStored](../../frontend/src/lib/useStored.ts) | A choice that survives a reload. It is kept in the browser, for everyone who uses it: no rider data |
+| [useRiders](../../frontend/src/riders/riders.ts) | The chosen team, season, dates and riders, on every page. A guest has none, so use it only on pages under `RidersLayout`. Each selected rider has a colour number for `--rider-color-1` to `-8`, and a shape for when colours repeat |
+| [useStored](../../frontend/src/lib/useStored.ts) | A choice that survives a reload and a logout. It is kept in the browser, one per user: no rider data |
+| [useSession](../../frontend/src/session/session.ts) | Who is signed in. Keep a user's data in components inside `SessionProvider`: signing out removes them, and the data with them |
+| [useSavedItems](../../frontend/src/saved/savedItems.ts) | The user's pins, views and graphs, loaded right after signing in. Not for guests, like `useRiders` |
 | [charts.ts](../../frontend/src/pages/dashboard/charts.ts) | The 21 ready-made charts: id, name and group |
 | [ChartCard](../../frontend/src/charts/ChartCard.tsx) | Every chart: line, scatter, bars or radar, with its legend, settings, zoom and states. Get its riders from `useChartRiders()`. All kinds are at `/dev/charts` in development |
 | [RiderMark](../../frontend/src/riders/RiderMark.tsx) | The rider's colour and shape, always next to the rider's name |

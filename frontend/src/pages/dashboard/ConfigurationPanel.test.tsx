@@ -1,18 +1,12 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
 import { expect, test, vi } from 'vitest'
-import App from '../../App'
 import { formatDay, lastWeeks } from '../../lib/dates'
-import { fakeApi } from '../../test/fakeApi'
+import { ACCOUNTS } from '../../test/fakeApi'
+import { openApp } from '../../test/openApp'
 
 async function open() {
-  const api = fakeApi()
-  render(
-    <MemoryRouter>
-      <App />
-    </MemoryRouter>,
-  )
+  const api = await openApp()
   await screen.findByText('5 riders')
   await userEvent.click(screen.getByRole('button', { name: 'Configure' }))
   return api
@@ -146,9 +140,9 @@ test('dates, charts and layout survive a reload', async () => {
 })
 
 test('stored values that make no sense are ignored', async () => {
-  localStorage.setItem('velodrome.dates', '{"start":"2024-05-01","end":"2024-03-01"}')
-  localStorage.setItem('velodrome.charts', '["no-such-chart"]')
-  localStorage.setItem('velodrome.columns', 'not json')
+  localStorage.setItem(`velodrome.dates.${ACCOUNTS.coach.user_id}`, '{"start":"2024-05-01","end":"2024-03-01"}')
+  localStorage.setItem(`velodrome.charts.${ACCOUNTS.coach.user_id}`, '["no-such-chart"]')
+  localStorage.setItem(`velodrome.columns.${ACCOUNTS.coach.user_id}`, 'not json')
   await open()
   expect(shownDates()).toEqual(lastWeeksShown(12))
   expect(charts()).toHaveLength(3)

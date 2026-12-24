@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from 'react'
 import { formatDay, parseDay } from '../lib/dates'
 import styles from './DateField.module.css'
+import field from './field.module.css'
 import { IconButton } from './IconButton'
 import { CalendarIcon } from './icons'
 
@@ -44,8 +45,8 @@ export function DateField({ label, value, min, max, onChange }: Props) {
 
   return (
     <div className={styles.field}>
-      <div className={styles.box}>
-        <label htmlFor={id} className={styles.label}>
+      <div className={field.box}>
+        <label htmlFor={id} className={field.label}>
           {label}
         </label>
         <input

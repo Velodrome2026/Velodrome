@@ -1,0 +1,26 @@
+.dialog {
+  width: 360px;
+  padding: var(--space-6);
+  background: var(--color-surface);
+  border: none;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-menu);
+  color: var(--color-text);
+}
+
+.dialog::backdrop {
+  background: var(--color-ink);
+  opacity: 0.4;
+}
+
+.title {
+  margin-bottom: var(--space-2);
+  font-size: var(--text-lg);
+}
+
+.buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-6);
+}

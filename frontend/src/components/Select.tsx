@@ -1,6 +1,7 @@
 import { useId, type SelectHTMLAttributes } from 'react'
 import { ChevronDownIcon } from './icons'
 import styles from './Select.module.css'
+import field from './field.module.css'
 
 type Props = Omit<SelectHTMLAttributes<HTMLSelectElement>, 'id'> & { label: string }
 
@@ -8,8 +9,8 @@ type Props = Omit<SelectHTMLAttributes<HTMLSelectElement>, 'id'> & { label: stri
 export function Select({ label, children, ...rest }: Props) {
   const id = useId()
   return (
-    <div className={styles.box}>
-      <label htmlFor={id} className={styles.label}>
+    <div className={field.box}>
+      <label htmlFor={id} className={field.label}>
         {label}
       </label>
       <select id={id} className={styles.select} {...rest}>

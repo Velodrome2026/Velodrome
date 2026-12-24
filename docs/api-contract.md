@@ -43,7 +43,7 @@ exact fields are in the code and on the docs page: run `python -m velodrome.api`
 
   | Status | Meaning |
   |---|---|
-  | 401 | Not signed in, or the session ended |
+  | 401 | Not signed in, or the session ended. Only an expired token answers "Session expired.": the web app looks for that text |
   | 403 | Signed in, but not allowed: a guest. At login: the account is still pending |
   | 404 | No such item, or it belongs to someone else |
   | 409 | The name is already taken |
@@ -113,6 +113,9 @@ import type { components } from './api-types'
 
 type Rider = components['schemas']['Rider']
 ```
+
+Add new requests to `frontend/src/api.ts`, never call `fetch` elsewhere: that file adds the login token, and shows the
+login page when the server refuses it.
 
 ## Changing the contract
 

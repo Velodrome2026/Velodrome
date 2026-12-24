@@ -1,15 +1,16 @@
-import { NavLink } from 'react-router'
+import { useState } from 'react'
+import { NavLink, useNavigate } from 'react-router'
 import bguLogo from '../assets/bgu-logo.svg'
 import cdaLabLogo from '../assets/cdalab-logo.png'
 import nsnLogo from '../assets/nsn-logo.png'
+import { ConfirmDialog } from '../components/ConfirmDialog'
 import { LockIcon, LogoutIcon } from '../components/icons'
-import { useSession, type User } from '../session/session'
+import { useSession } from '../session/session'
 import { NAV_ITEMS } from './nav'
 import styles from './Header.module.css'
 
 /** Logos, the menu, and who is signed in. The same on every page. */
 export function Header() {
-  const { user, logout } = useSession()
   return (
     <header className={styles.header}>
       <div className={styles.brand}>
@@ -21,13 +22,14 @@ export function Header() {
         <img src={cdaLabLogo} alt="CDA Lab" className={styles.labLogo} />
         <img src={bguLogo} alt="Ben-Gurion University" className={styles.labLogo} />
       </div>
-      <MainNav isAdmin={user?.role === 'admin'} />
-      {user && <UserMenu user={user} onLogout={logout} />}
+      <MainNav />
+      <UserMenu />
     </header>
   )
 }
 
-function MainNav({ isAdmin }: { isAdmin: boolean }) {
+function MainNav() {
+  const isAdmin = useSession().user.role === 'admin'
   return (
     <nav aria-label="Main">
       <ul className={styles.nav}>
@@ -45,7 +47,16 @@ function MainNav({ isAdmin }: { isAdmin: boolean }) {
   )
 }
 
-function UserMenu({ user, onLogout }: { user: User; onLogout: () => void }) {
+function UserMenu() {
+  const { user, logout } = useSession()
+  const navigate = useNavigate()
+  const [isLeaving, setLeaving] = useState(false)
+
+  function leave() {
+    logout()
+    navigate('/') // the next user doesn't start on this user's page
+  }
+
   return (
     <div className={styles.user}>
       <span className={styles.avatar} aria-hidden="true">
@@ -57,9 +68,25 @@ function UserMenu({ user, onLogout }: { user: User; onLogout: () => void }) {
         </span>
         <span className={styles.role}>{user.role}</span>
       </div>
-      <button type="button" className={styles.logout} onClick={onLogout} aria-label="Logout" title="Logout">
+      <button
+        type="button"
+        className={styles.logout}
+        onClick={() => setLeaving(true)}
+        aria-label="Logout"
+        title="Logout"
+      >
         <LogoutIcon />
       </button>
+      {isLeaving && (
+        <ConfirmDialog
+          title="Do you want to log out?"
+          confirmLabel="Logout"
+          onConfirm={leave}
+          onCancel={() => setLeaving(false)}
+        >
+          This also signs you out in your other Velodrome tabs.
+        </ConfirmDialog>
+      )}
     </div>
   )
 }
