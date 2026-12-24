@@ -4,11 +4,12 @@ export type Metric = { name: string; unit: string }
 
 /**
  * What a card draws, straight from POST /api/summary.
- * line, scatter: one metric over time. The request had one series.
+ * line, scatter: one metric over time, the first series. A line can have `dots`: the second series, in a row of its
+ * own under the line, because its unit is another one.
  * bars, radar: one value per rider and metric. The request had granularity `range` and a series per metric.
  */
 export type ChartData =
-  | { kind: 'line' | 'scatter'; summary: SummaryResult; granularity: Granularity; metric: Metric }
+  | { kind: 'line' | 'scatter'; summary: SummaryResult; granularity: Granularity; metric: Metric; dots?: Metric }
   | { kind: 'bars' | 'radar'; summary: SummaryResult; metrics: Metric[] }
 
 export type TimeData = Extract<ChartData, { kind: 'line' | 'scatter' }>
@@ -25,6 +26,10 @@ export function timeSeries({ summary }: TimeData, riderId: number) {
   const missing = summary.periods.map(() => null)
   return { values: result?.values ?? missing, low: result?.low ?? null, high: result?.high ?? null }
 }
+
+/** A rider's value per period for the row of dots. */
+export const dotSeries = ({ summary }: TimeData, riderId: number): (number | null)[] =>
+  resultOf(summary, riderId, 1)?.values ?? summary.periods.map(() => null)
 
 /** A rider's value for each metric. */
 export const totals = ({ summary, metrics }: TotalsData, riderId: number): (number | null)[] =>

@@ -53,13 +53,13 @@ test('team, season, riders and order stay when moving between pages', async () =
   await userEvent.click(riderButton('Finn'))
   await userEvent.click(screen.getByRole('button', { name: 'Sort riders' }))
   await userEvent.click(screen.getByRole('button', { name: 'Sort by Name Z-A' }))
-  const requests = api.fetch.mock.calls.length
+  const requests = api.paths().length
   for (const page of ['Maps', 'Dashboard', 'Help', 'Maps']) await goTo(page)
   expect(season()).toHaveValue('2024')
   expect(team()).toHaveDisplayValue('Israel - Premier Tech (2023-2024)')
   expect(riderNames()).toEqual(['Finn', 'Dan'])
   expect(selected()).toEqual(['Finn', 'Dan'])
-  expect(api.fetch).toHaveBeenCalledTimes(requests)
+  expect(api.paths()).toHaveLength(requests)
 })
 
 test('choices made while a roster is loading are not lost, and a late answer changes nothing', async () => {
@@ -131,7 +131,7 @@ test.each(['teams', 'roster'])('when the %s request fails, the panel says so and
 const pin = (name: string) => panel().getByRole('button', { name: `Pin ${name}` })
 
 test('a pinned rider moves to the top, is not selected by it, and the focus stays on the pin', async () => {
-  const api = await openApp({ api: fakeApi([4]) })
+  const api = await openApp({ api: fakeApi({ coachPins: [4] }) })
   await screen.findByText('5 riders')
   expect(riderNames()).toEqual(['Dan', 'Ada', 'BenNo data', 'Cleo', 'Eli'])
   await userEvent.click(pin('Eli'))
@@ -145,7 +145,7 @@ test('a pinned rider moves to the top, is not selected by it, and the focus stay
 })
 
 test('pins stay on top in another order, season and page, and when the panel reopens', async () => {
-  const api = await openApp({ api: fakeApi([6, 1]) })
+  const api = await openApp({ api: fakeApi({ coachPins: [6, 1] }) })
   await screen.findByText('5 riders')
   await userEvent.click(screen.getByRole('button', { name: 'Sort riders' }))
   await userEvent.click(screen.getByRole('button', { name: 'Sort by Name Z-A' }))
@@ -167,7 +167,7 @@ test.each([
   { stored: [], name: 'Eli', says: 'Eli could not be pinned. The database is not available.' },
   { stored: [5], name: 'Eli', says: 'Eli could not be unpinned. The database is not available.' },
 ])('when a change is not saved the rider moves back: $says', async ({ stored, name, says }) => {
-  const api = await openApp({ api: fakeApi(stored) })
+  const api = await openApp({ api: fakeApi({ coachPins: stored }) })
   await screen.findByText('5 riders')
   const before = riderNames()
   api.fail('/api/pins/5', 'The database is not available.')
@@ -202,7 +202,7 @@ test('the second click of a double click does not pin the rider who moved under 
 })
 
 test('when pins can not be loaded, the list works without them and can try again', async () => {
-  const api = fakeApi([5])
+  const api = fakeApi({ coachPins: [5] })
   api.fail('/api/pins', 'The database is not available.')
   await openApp({ api })
   await screen.findByText('5 riders')

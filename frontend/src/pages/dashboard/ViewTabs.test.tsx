@@ -15,7 +15,7 @@ async function open(api: Api = fakeApi(), as: 'coach' | 'admin' = 'coach') {
 }
 
 const click = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }))
-const views = () => within(screen.getByRole('region', { name: 'Views' }))
+const views = () => within(screen.getByRole('group', { name: 'Views' }))
 /** The tabs in order, the open one with a star. */
 const tabs = () =>
   views()

@@ -7,7 +7,7 @@ import { usePins } from './usePins'
 beforeEach(() => setToken(tokenOf(ACCOUNTS.coach)))
 
 async function load(stored: number[]) {
-  const api = fakeApi(stored)
+  const api = fakeApi({ coachPins: stored })
   const { result } = renderHook(usePins)
   await waitFor(() => expect(result.current.items).toEqual(stored))
   const saves = () =>
@@ -59,7 +59,7 @@ test.each([
 })
 
 test('when loading fails nothing can be pinned, until a retry works', async () => {
-  const api = fakeApi([7])
+  const api = fakeApi({ coachPins: [7] })
   api.fail('/api/pins', 'The database is not available.')
   const { result } = renderHook(usePins)
   await waitFor(() => expect(result.current.error).toBe('The database is not available.'))

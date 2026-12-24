@@ -8,6 +8,8 @@ import { ChartArea } from './ChartArea'
 import { chartName, DEFAULT_CHARTS, isChartList, isColumns, toggleChart, type Columns } from './charts'
 import { ConfigurationPanel } from './ConfigurationPanel'
 import styles from './DashboardPage.module.css'
+import { SummaryChart } from './SummaryChart'
+import { SUMMARY_CHARTS } from './summaryCharts'
 import { ViewTabs } from './ViewTabs'
 
 const DEFAULT_COLUMNS: Columns = 2
@@ -15,7 +17,9 @@ const isViewId = (value: unknown): value is number | null => value === null || N
 
 /** Charts for the selected riders, with the configuration panel above them. */
 export function DashboardPage() {
-  const { selected } = useRiders()
+  const { selected, riders, error } = useRiders()
+  // Without a roster no chart can load. The Cyclists panel shows the error.
+  const hasNoRoster = riders === null && error !== null
   const [configuring, setConfiguring] = useState(false)
   const [shown, setShown] = useStored('velodrome.charts', DEFAULT_CHARTS, isChartList)
   const [openViewId, setOpenViewId] = useStored<number | null>('velodrome.view', null, isViewId)
@@ -46,17 +50,20 @@ export function DashboardPage() {
         viewTabs={<ViewTabs shown={shown} onShow={setShown} openId={openViewId} onOpenIdChange={setOpenViewId} />}
       />
 
-      <ChartArea riderCount={selected.length} chartCount={shown.length}>
+      <ChartArea riderCount={hasNoRoster ? 0 : selected.length} chartCount={shown.length}>
         <div className={styles.charts} data-columns={columns}>
-          {/* The chart card is #35, and the charts come from #36 on. */}
-          {shown.map((id) => (
-            <article key={id} className={styles.chart} aria-labelledby={`chart-${id}`}>
-              <h2 id={`chart-${id}`} className={styles.chartTitle}>
-                {chartName(id)}
-              </h2>
-              <EmptyState title="This chart is not ready yet" />
-            </article>
-          ))}
+          {shown.map((id) => {
+            const definition = SUMMARY_CHARTS[id]
+            if (definition) return <SummaryChart key={id} title={chartName(id)} definition={definition} />
+            return (
+              <section key={id} className={styles.chart} aria-labelledby={`chart-${id}`}>
+                <h2 id={`chart-${id}`} className={styles.chartTitle}>
+                  {chartName(id)}
+                </h2>
+                <EmptyState title="This chart is not ready yet" />
+              </section>
+            )
+          })}
         </div>
       </ChartArea>
     </div>

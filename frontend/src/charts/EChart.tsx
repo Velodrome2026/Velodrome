@@ -1,5 +1,5 @@
 import { BarChart, LineChart, ScatterChart } from 'echarts/charts'
-import { GridComponent, MarkLineComponent, PolarComponent, ToolboxComponent, TooltipComponent } from 'echarts/components'
+import { DataZoomInsideComponent, GridComponent, MarkLineComponent, PolarComponent, ToolboxComponent, TooltipComponent } from 'echarts/components'
 import { init, use as register, type ECharts, type EChartsCoreOption } from 'echarts/core'
 import { LabelLayout } from 'echarts/features'
 import { SVGRenderer } from 'echarts/renderers'
@@ -17,6 +17,7 @@ register([
   TooltipComponent,
   MarkLineComponent,
   ToolboxComponent,
+  DataZoomInsideComponent,
   LabelLayout,
   SVGRenderer,
 ])

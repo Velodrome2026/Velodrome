@@ -1,5 +1,6 @@
 import { vi } from 'vitest'
-import type { Rider, Team, User, View, ViewInput } from '../api'
+import type { Rider, SummaryRequest, SummaryResult, Team, User, View, ViewInput } from '../api'
+import { result } from './chartData'
 
 /** One account per role. All have the same password. */
 export const ACCOUNTS: Record<User['role'], User> = {
@@ -38,8 +39,28 @@ const ROSTERS: Record<string, Rider[]> = {
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 
-/** Answers like the real API: without a good token it refuses. The arguments are the pins that are already saved. */
-export function fakeApi(coachPins: number[] = [], adminPins: number[] = []) {
+/** One period, the first day, with a value per rider: rider 3 has 300. */
+export const values = ({ start_date, rider_ids, series }: SummaryRequest): SummaryResult => ({
+  periods: [start_date],
+  results: rider_ids.flatMap((id) => series.map((_, i) => result(id, i, [id * 100]))),
+})
+
+/** As `values`, but nobody has any, so no chart is drawn. */
+const noValues = (request: SummaryRequest): SummaryResult => ({
+  periods: [request.start_date],
+  results: request.rider_ids.flatMap((id) => request.series.map((_, i) => result(id, i, [null]))),
+})
+
+type Options = {
+  /** The pins that are already saved. */
+  coachPins?: number[]
+  adminPins?: number[]
+  /** Answers the charts; it may wait or throw. */
+  summary?: (request: SummaryRequest) => SummaryResult | Promise<SummaryResult>
+}
+
+/** Answers like the real API: without a good token it refuses. */
+export function fakeApi({ coachPins = [], adminPins = [], summary = noValues }: Options = {}) {
   const pins = new Map([
     [ACCOUNTS.coach.user_id, coachPins],
     [ACCOUNTS.admin.user_id, adminPins],
@@ -50,6 +71,7 @@ export function fakeApi(coachPins: number[] = [], adminPins: number[] = []) {
   let holding = false
   const expired = new Set<string>()
   const failures = new Map<string, string>()
+  const summaries: SummaryRequest[] = []
   function answerViews(user: User, path: string, { method = 'GET', body }: RequestInit) {
     const saved = views.get(user.user_id) ?? []
     if (method === 'GET') return json(saved)
@@ -101,6 +123,15 @@ export function fakeApi(coachPins: number[] = [], adminPins: number[] = []) {
     }
     if (url.pathname === '/api/graphs') return json([])
     if (url.pathname.startsWith('/api/views')) return answerViews(user, url.pathname, init)
+    if (url.pathname === '/api/summary') {
+      const request = JSON.parse(String(init.body)) as SummaryRequest
+      summaries.push(request)
+      try {
+        return json(await summary(request))
+      } catch (error) {
+        return json({ detail: (error as Error).message }, 503)
+      }
+    }
     const roster = `${url.searchParams.get('team')} ${url.searchParams.get('season')}`
     // Ignores the abort signal on purpose: a cancelled answer can still arrive.
     if (holding) await new Promise<void>((resolve) => waiting.set(roster, resolve))
@@ -110,6 +141,10 @@ export function fakeApi(coachPins: number[] = [], adminPins: number[] = []) {
   vi.stubGlobal('fetch', fetch)
   return {
     fetch,
+    /** The addresses asked for so far, without the charts' requests. */
+    paths: () => fetch.mock.calls.map(([path]) => path).filter((path) => path !== '/api/summary'),
+    /** The charts' requests so far. */
+    summaries,
     /** From now on roster requests wait until release("main 2024"). */
     hold: () => {
       holding = true

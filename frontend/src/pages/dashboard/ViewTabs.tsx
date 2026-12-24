@@ -67,7 +67,7 @@ export function ViewTabs({ shown, onShow, openId, onOpenIdChange }: Props) {
   }
 
   return (
-    <section aria-label="Views">
+    <div role="group" aria-label="Views">
       <h2 className={styles.title}>Views</h2>
       {views.error !== null && <ErrorState onRetry={views.retryLoad}>{views.error}</ErrorState>}
       {views.items && (
@@ -166,6 +166,6 @@ export function ViewTabs({ shown, onShow, openId, onOpenIdChange }: Props) {
           "{deleting.name}" will be deleted. The charts on the page stay.
         </ConfirmDialog>
       )}
-    </section>
+    </div>
   )
 }
