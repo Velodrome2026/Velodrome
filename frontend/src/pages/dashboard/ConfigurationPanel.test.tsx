@@ -99,12 +99,19 @@ test('in a past season the weeks count back from its last day', async () => {
   expect(panel().getByRole('slider', { name: 'Last 4 weeks' })).toBeInTheDocument()
 })
 
-test('a date range stays the same in another season', async () => {
-  await open()
-  await type('Start', '01/03/2023')
-  await type('End', '31/05/2023')
+test('a date range moves to the year of the chosen season', async () => {
+  const api = await open()
+  await type('Start', '01/03/2026')
+  await type('End', '31/05/2026')
   await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Season' }), '2024')
-  expect(shownDates()).toEqual(['01/03/2023', '31/05/2023'])
+  expect(shownDates()).toEqual(['01/03/2024', '31/05/2024'])
+  expect(chip('Date range')).toHaveAttribute('aria-pressed', 'true')
+  const asked = expect.stringContaining('season=2024&start_date=2024-03-01&end_date=2024-05-31')
+  await waitFor(() => expect(lastAsked(api)).toEqual([asked, asked]))
+  expect(api.paths().filter((path) => path.includes('season=2024&start_date=2026'))).toEqual([])
+  // Days of another year can still be typed: the season changes the dates only when it is chosen.
+  await type('Start', '25/12/2023')
+  expect(shownDates()).toEqual(['25/12/2023', '31/05/2024'])
 })
 
 test('typed dates are day first, and leave weeks back', async () => {

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useReducer, useState, type ReactNode } from 'react'
-import { getRiderClasses, getRiders, getTeams, type RiderClassKey } from '../api'
-import { isDateChoice, MAX_WEEKS, rangeOf, type DateChoice } from '../lib/dates'
+import { getRiderClasses, getRiders, getTeams, type RiderClassKey, type TeamKey } from '../api'
+import { isDateChoice, MAX_WEEKS, moveToSeason, rangeOf, type DateChoice } from '../lib/dates'
 import { load } from '../lib/load'
 import { useStored } from '../lib/useStored'
 import { RidersContext } from './riders'
@@ -49,6 +49,12 @@ export function RidersProvider({ children }: { children: ReactNode }) {
     dispatch({ type: 'loadFailed', message })
   }
 
+  /** The season decides the year of the dates. Weeks back follow it by themselves (`rangeOf`). */
+  function pickRoster(newTeam: TeamKey, newSeason: number) {
+    if (newSeason !== season && !('weeks' in dateChoice)) setDateChoice(moveToSeason(dateChoice, newSeason))
+    dispatch({ type: 'rosterPicked', team: newTeam, season: newSeason })
+  }
+
   return (
     <RidersContext
       value={{
@@ -58,7 +64,7 @@ export function RidersProvider({ children }: { children: ReactNode }) {
         sortOrder,
         classFilter,
         isPanelOpen,
-        pickRoster: (team, season) => dispatch({ type: 'rosterPicked', team, season }),
+        pickRoster,
         toggleRider: (riderId) => dispatch({ type: 'riderToggled', riderId }),
         setDateChoice,
         setSortOrder,

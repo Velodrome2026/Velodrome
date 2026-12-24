@@ -89,7 +89,7 @@ Run it on the same database the app uses. Values may differ in the last shown di
 |---|---|---|---|---|
 | 4.1 | Open and close the panel | It opens above the charts | 21 | #34 |
 | 4.2 | First use | The last 12 weeks; Trainings Total, Average Ride Temperature and Climb Trend are shown | 22, 24 | #34 |
-| 4.3 | Choose dates by typing and in the calendar | Day-first dates; no licence watermark (**fix**) | 22, 25 | #34 |
+| 4.3 | Choose dates by typing and in the calendar, then another season | Day-first dates; no licence watermark (**fix**). The same days are shown in the year of the new season (**fix**) | 22, 25 | #34 |
 | 4.4 | Use the weeks-back slider, 1 to 12, in this season and in season 2024 | This season: the dates end today. 2024: they end on 31 December 2024 (**fix**) | 22 | #34 |
 | 4.5 | Choose each "Current type" | 21 charts in all: Training 5, Performance 6, Metrics 9, Rider Comparison 1 | 21 | #34 |
 | 4.6 | Click a chart's chip on and off | The chart appears at the top, then disappears | 22 | #34 |
@@ -218,8 +218,9 @@ Every problem in the review's table (pages 50-53), and the line that proves it i
 Not copied: the old server functions that no screen used (pages 46-47), and the coach, profile and user-management pages,
 which were never published.
 
-Changed on purpose (Roii, 24 December 2026): in a past season, "weeks back" counts from the last day of that season (4.4).
-In the old app it always counted from today.
+Changed on purpose (Roii, 24 December 2026): the chosen season sets the year of the dates. In a past season, "weeks back"
+counts from its last day (4.4), and a date range moves to its year when the season is chosen (4.3). In the old app, weeks
+back always counted from today.
 
 ## Rules kept from the old app
 
