@@ -126,6 +126,7 @@ cd frontend; npm install; npm run dev # web app on http://localhost:5173 (npm ru
 ## Read when relevant
 - [docs/README.md](docs/README.md): index of all docs by task and folder (setup, data, operations, legacy-review).
 - [docs/ENGINEERING_STANDARTS.md](docs/ENGINEERING_STANDARTS.md): Velodrome-specific conventions for the Python code. Read before writing or reviewing code.
+- [docs/api-contract.md](docs/api-contract.md): the agreed API: endpoints, rules, how to change it. Read before writing or calling an endpoint.
 - [docs/setup/local-db.md](docs/setup/local-db.md): set up the local database, everyday use, problems.
 - [docs/operations/dev-backup.md](docs/operations/dev-backup.md): refreshing the team dev backup (maintainer only).
 - [docs/operations/deploy.md](docs/operations/deploy.md): releases, rollback, the VM layout and services.

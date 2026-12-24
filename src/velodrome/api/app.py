@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import SQLAlchemyError
 
-from velodrome.api import health
+from velodrome.api import auth, health, maps, metrics, power_profile, roster, saved_items
 from velodrome.db.check import one_line
 from velodrome.db.config import ConfigError
 
@@ -24,7 +24,8 @@ WEB_DIST_VAR = "WEB_DIST_DIR"
 def create_app(web_dist_dir: str | Path | None = None) -> FastAPI:
     """Build the app. `web_dist_dir` defaults to the WEB_DIST_DIR environment variable."""
     app = FastAPI(title="Velodrome API")
-    app.include_router(health.router)
+    for module in (health, auth, roster, metrics, power_profile, saved_items, maps):
+        app.include_router(module.router)
 
     @app.exception_handler(ConfigError)
     async def config_error(request: Request, exc: ConfigError) -> JSONResponse:

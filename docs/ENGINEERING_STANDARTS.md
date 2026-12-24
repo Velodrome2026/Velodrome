@@ -60,6 +60,7 @@ Git workflow, review and merge rules are in CLAUDE.md and the README. These rule
 | `velodrome/teams.py` | Team ids and roles | nothing |
 
 - `db` is a leaf. `data` does not import `importer`.
+- API modules don't import from each other. Types they share are in `api/contract.py` ([api-contract.md](api-contract.md)).
 
 ### SQL
 
