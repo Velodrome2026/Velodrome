@@ -22,6 +22,9 @@ DEVELOPMENT_TEAM_IDS: tuple[int, ...] = (
 
 ALL_TEAM_IDS: tuple[int, ...] = MAIN_TEAM_IDS + DEVELOPMENT_TEAM_IDS
 
+# By the name the API uses for the team.
+TEAM_IDS: dict[str, tuple[int, ...]] = {"main": MAIN_TEAM_IDS, "development": DEVELOPMENT_TEAM_IDS}
+
 
 def sql_id_list(ids: tuple[int, ...]) -> str:
     """'2523, 2525, …' for an IN (...) clause. Ids are our own int constants, never user input."""

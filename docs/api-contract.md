@@ -19,7 +19,7 @@ exact fields are in the code and on the docs page: run `python -m velodrome.api`
 | `GET /api/metrics` | The 54 metrics: name, unit, last day with data | `metrics.py` | #44 |
 | `POST /api/summary` | Values per rider and period, for every chart | `metrics.py` | done, except the questionnaire (#40) |
 | `GET /api/power-benchmarks` | Benchmark levels, W and W/kg | `power_profile.py` | done |
-| `GET /api/rider-classes` | Sprinter, climber and so on | `power_profile.py` | #32 |
+| `GET /api/rider-classes` | Sprinter, climber and so on, for a roster | `power_profile.py` | done |
 | `GET /api/power-filter` | Riders who reach a level | `power_profile.py` | #41 |
 | `GET /api/pins`, `PUT` and `DELETE /api/pins/{rider_id}` | Pinned riders | `saved_items.py` | done |
 | `GET`, `POST /api/views`, `PUT` and `DELETE /api/views/{view_id}` | Saved views | `saved_items.py` | done |

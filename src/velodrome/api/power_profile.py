@@ -1,4 +1,4 @@
-"""/api/power-benchmarks, /api/rider-classes, /api/power-filter. Real code: done, #32, #41.
+"""/api/power-benchmarks, /api/rider-classes, /api/power-filter. Still sample data: the filter (#41).
 
 All three read the same benchmark table, `data/benchmarks.py`.
 """
@@ -6,18 +6,23 @@ All three read the same benchmark table, `data/benchmarks.py`.
 from __future__ import annotations
 
 from datetime import date
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
+from sqlalchemy import bindparam, text
 
 from velodrome.api.contract import PowerUnit, RadarDuration, RiderId, RosterQuery, Season, TeamKey, sample_data
+from velodrome.api.deps import ReadConnection
 from velodrome.data.benchmarks import BENCHMARKS, PERCENTILES
+from velodrome.data.identity import season_roster_sql
+from velodrome.data.ride_values import read_rides
+from velodrome.data.rider_class import CLASS_METRICS, RiderClassKey, build_rider_class
+from velodrome.teams import TEAM_IDS
 
 router = APIRouter(prefix="/api", tags=["power profile"])
 
 Percentile = Literal["10", "25", "50", "75", "90"]
-RiderClassKey = Literal["sprinter", "puncher", "climber", "time_trialist", "all_rounder", "domestique"]
 
 # --- Models
 
@@ -54,6 +59,10 @@ class PowerFilterResult(BaseModel):
     rider_ids: list[RiderId]  # riders whose best is above the threshold; can be empty
 
 
+# --- Queries
+
+ROSTER_SQL = text(season_roster_sql()).bindparams(bindparam("team_ids", expanding=True))
+
 # --- Endpoints
 
 
@@ -66,19 +75,20 @@ def benchmarks() -> list[Benchmark]:
     ]
 
 
-@router.get(
-    "/rider-classes",
-    response_model=list[RiderClass],
-    summary="Each rider's class in the date range",
-    dependencies=[Depends(sample_data)],
-)
-def rider_classes(query: Annotated[RosterQuery, Query()]) -> list[RiderClass]:
-    return [
-        RiderClass(rider_id=1, rider_class="all_rounder", strengths=["puncher", "climber"]),
-        RiderClass(rider_id=2, rider_class="sprinter", strengths=["sprinter"]),
-        RiderClass(rider_id=3, rider_class="domestique", strengths=[]),
-        RiderClass(rider_id=4, rider_class=None, strengths=[]),
-    ]
+@router.get("/rider-classes", response_model=list[RiderClass], summary="Each rider's class in the date range")
+def rider_classes(conn: ReadConnection, query: Annotated[RosterQuery, Query()]) -> list[RiderClass]:
+    """Every rider of the roster, by id. An empty list when there is no roster."""
+    params = {"season": query.season, "team_ids": TEAM_IDS[query.team]}
+    rides_of: dict[int, list[dict[str, Any]]] = {
+        row["cyclist_id"]: []
+        for row in conn.execute(ROSTER_SQL, params).mappings()
+    }
+    if not rides_of:
+        return []
+    for ride in read_rides(conn, list(rides_of), query.start_date, query.end_date, CLASS_METRICS):
+        rides_of[ride["cyclist_id"]].append(ride)
+    classes = {rider_id: build_rider_class(rides) for rider_id, rides in sorted(rides_of.items())}
+    return [RiderClass(rider_id=r, rider_class=c, strengths=strengths) for r, (c, strengths) in classes.items()]
 
 
 @router.get(

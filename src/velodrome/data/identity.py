@@ -50,6 +50,18 @@ def team_roster_sql() -> str:
     """
 
 
+def season_roster_sql() -> str:
+    """The riders of one team in one season, each once, as a subquery. Bind `:season`, and `:team_ids` as a list.
+
+    DISTINCT: a rider can have two roster rows on one team in a season (trainee, then rider).
+    """
+    return f"""
+        SELECT DISTINCT ct.cyclist_id
+        FROM ({team_roster_sql()}) AS ct
+        WHERE ct.season = :season AND ct.team_id IN :team_ids
+    """
+
+
 def write_ids(rows: list[tuple[int, int, str, str]], path: Path = IDS_FILE) -> None:
     with path.open("w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f, lineterminator="\n")  # LF, as in the repo

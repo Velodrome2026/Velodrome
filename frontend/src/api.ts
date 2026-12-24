@@ -5,6 +5,8 @@ export type TeamKey = Schemas['Team']['team']
 export type Team = Schemas['Team']
 export type Rider = Schemas['Rider']
 export type Benchmark = Schemas['Benchmark']
+export type RiderClass = Schemas['RiderClass']
+export type RiderClassKey = NonNullable<RiderClass['rider_class']>
 export type SeriesRequest = Schemas['SeriesRequest']
 export type SummaryRequest = Schemas['SummaryRequest']
 export type SummaryResult = Schemas['SummaryResult']
@@ -83,10 +85,14 @@ export const getGraphs = (signal: AbortSignal) => getJson<Graph[]>('/api/graphs'
 
 export const getTeams = (signal: AbortSignal) => getJson<Team[]>('/api/teams', signal)
 
-export function getRiders(team: TeamKey, season: number, dates: DateRange, signal: AbortSignal) {
-  const query = new URLSearchParams({ team, season: String(season), start_date: dates.start, end_date: dates.end })
-  return getJson<Rider[]>(`/api/riders?${query}`, signal)
-}
+const rosterQuery = (team: TeamKey, season: number, { start, end }: DateRange) =>
+  new URLSearchParams({ team, season: String(season), start_date: start, end_date: end })
+
+export const getRiders = (team: TeamKey, season: number, dates: DateRange, signal: AbortSignal) =>
+  getJson<Rider[]>(`/api/riders?${rosterQuery(team, season, dates)}`, signal)
+
+export const getRiderClasses = (team: TeamKey, season: number, dates: DateRange, signal: AbortSignal) =>
+  getJson<RiderClass[]>(`/api/rider-classes?${rosterQuery(team, season, dates)}`, signal)
 
 export const getBenchmarks = (signal: AbortSignal) => getJson<Benchmark[]>('/api/power-benchmarks', signal)
 

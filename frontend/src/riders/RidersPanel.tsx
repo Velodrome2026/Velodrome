@@ -1,5 +1,5 @@
 import type { Ref } from 'react'
-import type { Rider } from '../api'
+import type { Rider, RiderClass, RiderClassKey } from '../api'
 import { Button } from '../components/Button'
 import { IconButton } from '../components/IconButton'
 import { CheckIcon, CloseIcon, PinIcon } from '../components/icons'
@@ -7,6 +7,7 @@ import { Select } from '../components/Select'
 import { EmptyState, ErrorState, LoadingState } from '../components/States'
 import { formatDay } from '../lib/dates'
 import { useSavedItems } from '../saved/savedItems'
+import { CLASSES, classText } from './classes'
 import { RiderMark } from './RiderMark'
 import { useRiders } from './riders'
 import styles from './RidersPanel.module.css'
@@ -36,7 +37,7 @@ export function RidersPanel({ onClose, closeButtonRef }: Props) {
 }
 
 function RosterMenus() {
-  const { teams, roster, pickRoster } = useRiders()
+  const { teams, roster, pickRoster, classFilter, setClassFilter } = useRiders()
   const team = teams?.find((t) => t.team === roster?.team)
   if (!teams || !roster || !team) return null
 
@@ -64,18 +65,34 @@ function RosterMenus() {
           <option key={season}>{season}</option>
         ))}
       </Select>
+      <Select
+        label="Class"
+        value={classFilter ?? ''}
+        onChange={(e) => setClassFilter((e.target.value || null) as RiderClassKey | null)}
+      >
+        <option value="">No class filter</option>
+        {Object.entries(CLASSES).map(([key, { label }]) => (
+          <option key={key} value={key}>
+            {label}
+          </option>
+        ))}
+      </Select>
     </div>
   )
 }
 
 function RiderList() {
   const { teams, roster, riders, selected, error, retry, sortOrder, dates, toggleRider } = useRiders()
+  const { classes, classesDates, classFilter } = useRiders()
   const { pins } = useSavedItems()
   if (error) return <ErrorState onRetry={retry}>{error}</ErrorState>
   if (teams && !roster) return <EmptyState title="No teams were found" />
   if (!riders) return <LoadingState />
   if (riders.length === 0) return <EmptyState title="No riders on this roster" />
-  const noDataHint = `no rides from ${formatDay(dates.start)} to ${formatDay(dates.end)}`
+  const range = `from ${formatDay(dates.start)} to ${formatDay(dates.end)}`
+  const classOf = (rider: Rider) => classes?.find((c) => c.rider_id === rider.rider_id)
+  // Without the classes nobody can be greyed.
+  const isOutside = (rider: Rider) => !!classes && !!classFilter && classOf(rider)?.rider_class !== classFilter
   return (
     <>
       <div className={styles.counts}>
@@ -84,7 +101,16 @@ function RiderList() {
           <strong>{selected.length}</strong> selected
         </span>
       </div>
-      <PinProblem />
+      <div className={styles.problems}>
+        <PinProblem />
+        <ClassesProblem />
+      </div>
+      {/* Not while new dates load: the classes are still those of the dates before. */}
+      {classFilter && classesDates === dates && riders.every(isOutside) && (
+        <p className={styles.noMatch} role="status">
+          No {CLASSES[classFilter].label.toLowerCase()} {range}.
+        </p>
+      )}
       <ul className={styles.list}>
         {sortRiders(riders, sortOrder, selected, pins.items ?? []).map((rider) => (
           <li key={rider.rider_id} className={styles.row}>
@@ -98,7 +124,9 @@ function RiderList() {
             <RiderButton
               rider={rider}
               selection={selected.find((s) => s.riderId === rider.rider_id)}
-              noDataHint={noDataHint}
+              riderClass={classOf(rider)}
+              isOutside={isOutside(rider)}
+              noDataHint={`no rides ${range}`}
               onToggle={() => toggleRider(rider.rider_id)}
             />
           </li>
@@ -137,6 +165,17 @@ function PinProblem() {
   )
 }
 
+function ClassesProblem() {
+  const { classesError, retryClasses } = useRiders()
+  if (!classesError) return null
+  return (
+    <div className={styles.problem} role="alert">
+      <p>Rider classes could not be loaded. {classesError}</p>
+      <Button onClick={retryClasses}>Try again</Button>
+    </div>
+  )
+}
+
 type PinButtonProps = { name: string; isPinned: boolean; onToggle: () => void }
 
 function PinButton({ name, isPinned, onToggle }: PinButtonProps) {
@@ -162,23 +201,40 @@ type RiderButtonProps = {
   rider: Rider
   /** undefined: not selected. */
   selection: SelectedRider | undefined
+  /** undefined: not loaded. */
+  riderClass: RiderClass | undefined
+  /** Greyed, because the class menu shows another class. */
+  isOutside: boolean
   noDataHint: string
   onToggle: () => void
 }
 
-/** A rider without data can still be selected: the dates may change next. */
-function RiderButton({ rider, selection, noDataHint, onToggle }: RiderButtonProps) {
+/** A rider without data can be selected: the dates may change next. A greyed one can only be removed. */
+function RiderButton({ rider, selection, riderClass, isOutside, noDataHint, onToggle }: RiderButtonProps) {
+  // While new dates load, the class can be newer than `has_rides`: never show both.
+  const key = rider.has_rides ? riderClass?.rider_class : null
+  const hint = rider.has_rides ? key && classText(key, riderClass?.strengths ?? []) : noDataHint
+  const isLocked = isOutside && !selection
   return (
     <button
       type="button"
       className={styles.rider}
       aria-pressed={selection !== undefined}
+      // Not `disabled`: the reason stays readable, and the keyboard focus isn't lost.
+      aria-disabled={isLocked || undefined}
       data-no-data={!rider.has_rides || undefined}
-      // The name too: a long one is cut off.
-      title={rider.has_rides ? rider.name : `${rider.name}: ${noDataHint}`}
-      onClick={onToggle}
+      // The name too: a long one is cut off. Screen readers get the class from here.
+      title={hint ? `${rider.name}: ${hint}` : rider.name}
+      onClick={() => {
+        if (!isLocked) onToggle()
+      }}
     >
       {selection && <RiderMark color={selection.color} shape={selection.shape} />}
+      {key && (
+        <span className={styles.badge} data-class={key} aria-hidden="true">
+          {CLASSES[key].letter}
+        </span>
+      )}
       <span className={styles.riderName}>{rider.name}</span>
       {!rider.has_rides && <span className={styles.noData}>No data</span>}
       {selection && <CheckIcon />}
