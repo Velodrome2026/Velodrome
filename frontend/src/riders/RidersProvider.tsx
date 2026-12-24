@@ -4,6 +4,7 @@ import { isDateChoice, MAX_WEEKS, rangeOf, type DateChoice } from '../lib/dates'
 import { useStored } from '../lib/useStored'
 import { RidersContext } from './riders'
 import { INITIAL_STATE, ridersReducer, type SortOrder } from './state'
+import { usePins } from './usePins'
 
 const DEFAULT_DATES: DateChoice = { weeks: MAX_WEEKS }
 
@@ -14,6 +15,7 @@ export function RidersProvider({ children }: { children: ReactNode }) {
   const dates = useMemo(() => rangeOf(dateChoice), [dateChoice])
   const [sortOrder, setSortOrder] = useState<SortOrder>('name-asc')
   const [isPanelOpen, setPanelOpen] = useState(true)
+  const pins = usePins()
 
   const hasTeams = state.teams !== null
   useEffect(() => {
@@ -54,6 +56,7 @@ export function RidersProvider({ children }: { children: ReactNode }) {
         dateChoice,
         sortOrder,
         isPanelOpen,
+        pins,
         pickRoster: (team, season) => dispatch({ type: 'rosterPicked', team, season }),
         toggleRider: (riderId) => dispatch({ type: 'riderToggled', riderId }),
         setDateChoice,

@@ -2,6 +2,7 @@ import { createContext, useContext, useMemo } from 'react'
 import type { DateRange, TeamKey } from '../api'
 import type { DateChoice } from '../lib/dates'
 import type { RidersState, SelectedRider, SortOrder } from './state'
+import type { Pins } from './usePins'
 
 export type Riders = Omit<RidersState, 'attempt'> & {
   dates: DateRange
@@ -9,6 +10,7 @@ export type Riders = Omit<RidersState, 'attempt'> & {
   dateChoice: DateChoice
   sortOrder: SortOrder
   isPanelOpen: boolean
+  pins: Pins
   pickRoster: (team: TeamKey, season: number) => void
   toggleRider: (riderId: number) => void
   setDateChoice: (choice: DateChoice) => void

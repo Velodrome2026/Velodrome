@@ -30,14 +30,28 @@ const ROSTERS: Record<string, Rider[]> = {
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 
 /**
- * Answers /api/teams and /api/riders. After hold(), roster requests wait until release("main 2024").
- * fail(message) makes the next request an error.
+ * Answers /api/teams, /api/riders and /api/pins. After hold(), roster requests wait until release("main 2024").
+ * fail(message) makes the next request for teams or riders an error, failPins(message) the next one for pins.
+ * `pins` is what the server has stored.
  */
-export function fakeApi() {
+export function fakeApi(pins: number[] = []) {
   const waiting = new Map<string, () => void>()
   let holding = false
   let failure: string | null = null
-  const fetch = vi.fn(async (path: string) => {
+  let pinsFailure: string | null = null
+  const fetch = vi.fn(async (path: string, options?: RequestInit) => {
+    if (path.startsWith('/api/pins')) {
+      if (pinsFailure) {
+        const detail = pinsFailure
+        pinsFailure = null
+        return json({ detail }, 503)
+      }
+      if (path === '/api/pins') return json(pins)
+      const riderId = Number(path.split('/').at(-1))
+      pins = pins.filter((id) => id !== riderId)
+      if (options?.method === 'PUT') pins.push(riderId)
+      return new Response(null, { status: 204 })
+    }
     if (failure) {
       const detail = failure
       failure = null
@@ -60,5 +74,9 @@ export function fakeApi() {
     fail: (message: string) => {
       failure = message
     },
+    failPins: (message: string) => {
+      pinsFailure = message
+    },
+    storedPins: () => pins,
   }
 }
