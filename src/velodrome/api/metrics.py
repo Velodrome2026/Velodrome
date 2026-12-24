@@ -1,6 +1,6 @@
 """/api/metrics, /api/summary: ride, power, weight and questionnaire values.
 
-Still to come: the questionnaire (#40) and the real metric list (#44).
+Still to come: the questionnaire (#40).
 
 Every chart except the maps is drawn from POST /api/summary. It only reads; it is a POST because the
 request is too long for an address.
@@ -13,11 +13,12 @@ from collections.abc import Iterable, Mapping
 from datetime import date
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, model_validator
 
-from velodrome.api.contract import MAX_RIDERS, DateRange, ErrorBody, MetricKey, RiderId, Summary, sample_data
+from velodrome.api.contract import MAX_RIDERS, DateRange, ErrorBody, MetricKey, RiderId, Summary
 from velodrome.api.deps import ReadConnection
+from velodrome.data.last_days import read_last_days
 from velodrome.data.metrics import METRICS, MetricGroup
 from velodrome.data.periods import Granularity, build_periods
 from velodrome.data.ride_values import RIDE_METRICS, read_rides
@@ -41,6 +42,7 @@ class MetricInfo(BaseModel):
     name: str
     unit: str  # "" when the value has none
     group: MetricGroup
+    summaries: list[Summary]  # the ones a user's graph may use; `sum` only when the metric adds up
     data_until: date | None  # the last day anyone has a value
 
 
@@ -87,20 +89,17 @@ class SummaryResult(BaseModel):
 # --- Endpoints
 
 
-@router.get(
-    "/metrics",
-    response_model=list[MetricInfo],
-    summary="Every metric a chart can show",
-    dependencies=[Depends(sample_data)],
-)
-def metrics() -> list[MetricInfo]:
+@router.get("/metrics", response_model=list[MetricInfo], summary="Every metric a chart can show")
+def metrics(conn: ReadConnection) -> list[MetricInfo]:
+    last_days = read_last_days(conn)
     return [
         MetricInfo(
             key=MetricKey(m.key),
             name=m.name,
             unit=m.unit,
             group=m.group,
-            data_until=date(2024, 8, 14) if m.group == "wellness" else date(2026, 12, 23),
+            summaries=m.summaries,
+            data_until=last_days[m.key],
         )
         for m in METRICS.values()
     ]

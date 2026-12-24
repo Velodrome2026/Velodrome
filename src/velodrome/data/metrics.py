@@ -7,7 +7,9 @@ in the unit given here.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal
+from typing import Literal, get_args
+
+from velodrome.data.summary import Summary
 
 MetricGroup = Literal["training", "power", "weight", "wellness"]
 
@@ -28,16 +30,22 @@ class Metric:
     name: str
     unit: str  # "" when the value has none (a ratio or a questionnaire score)
     group: MetricGroup
+    adds_up: bool = False  # 80 km and 40 km make 120 km, but 200 W and 250 W don't make 450 W
+
+    @property
+    def summaries(self) -> list[Summary]:
+        """The summary types that mean something for this metric."""
+        return [s for s in get_args(Summary) if s != "sum" or self.adds_up]
 
 
 _TRAINING = (
-    Metric("distance_km", "Distance", "km", "training"),
-    Metric("elevation_gain_m", "Elevation gain", "m", "training"),
-    Metric("duration_h", "Time", "h", "training"),
-    Metric("tss", "TSS", "TSS", "training"),
+    Metric("distance_km", "Distance", "km", "training", adds_up=True),
+    Metric("elevation_gain_m", "Elevation gain", "m", "training", adds_up=True),
+    Metric("duration_h", "Time", "h", "training", adds_up=True),
+    Metric("tss", "TSS", "TSS", "training", adds_up=True),
     Metric("intensity_factor", "Intensity factor (IF)", "", "training"),
-    Metric("calories", "Calories", "kcal", "training"),
-    Metric("energy_kj", "Energy", "kJ", "training"),
+    Metric("calories", "Calories", "kcal", "training", adds_up=True),
+    Metric("energy_kj", "Energy", "kJ", "training", adds_up=True),
     Metric("temperature_c", "Temperature", "°C", "training"),
 )
 
@@ -60,7 +68,7 @@ _WEIGHT = (
 
 # The team's daily questionnaire (dbo.gs_rider_responses). Its answers end on 2024-08-14.
 _WELLNESS = (
-    Metric("sleep_hours", "Sleep hours", "h", "wellness"),
+    Metric("sleep_hours", "Sleep hours", "h", "wellness", adds_up=True),
     Metric("sleep_quality", "Sleep quality", "", "wellness"),
     Metric("fatigue_sleep_more", "Fatigue: sleep more", "", "wellness"),
     Metric("fatigue_activity_desire", "Fatigue: activity desire", "", "wellness"),
@@ -68,7 +76,7 @@ _WELLNESS = (
     Metric("mood_feeling", "Mood: feeling", "", "wellness"),
     Metric("mood_train_satisfaction", "Mood: training satisfaction", "", "wellness"),
     Metric("stress_level", "Stress level", "", "wellness"),
-    Metric("travel_hours", "Travel hours", "h", "wellness"),
+    Metric("travel_hours", "Travel hours", "h", "wellness", adds_up=True),
 )
 
 METRICS: dict[str, Metric] = {

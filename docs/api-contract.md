@@ -16,7 +16,7 @@ exact fields are in the code and on the docs page: run `python -m velodrome.api`
 | `POST /api/auth/signup` | Saves a pending account | `auth.py` | #50 |
 | `GET /api/teams` | Teams and their seasons | `roster.py` | done |
 | `GET /api/riders` | Roster of a team and season | `roster.py` | done |
-| `GET /api/metrics` | The 54 metrics: name, unit, last day with data | `metrics.py` | #44 |
+| `GET /api/metrics` | The 54 metrics: name, unit, summary types, last day with data | `metrics.py` | done |
 | `POST /api/summary` | Values per rider and period, for every chart | `metrics.py` | done, except the questionnaire (#40) |
 | `GET /api/power-benchmarks` | Benchmark levels, W and W/kg | `power_profile.py` | done |
 | `GET /api/rider-classes` | Sprinter, climber and so on, for a roster | `power_profile.py` | done |
@@ -91,6 +91,12 @@ weight has `null`. In Python, take W/kg from `read_rides()` in `data/ride_values
 **Benchmark levels.** `GET /api/power-benchmarks` gives the fixed table in `data/benchmarks.py`. In Python, import it from
 there, for the rider classes (#32, the 75th percentile) and the power filter (#41) too. A rider reaches a level when the
 value is above it, not equal to it.
+
+**Sum in a user's graph.** `GET /api/metrics` lists the `summaries` each metric allows. `sum` is there only when the
+values add up: distance, climb, time, TSS, calories, energy, sleep hours and travel hours. Saving a graph that sums
+another metric answers 422. This covers `day_summary` (`summary` in a bar total). The metrics of a graph share one
+`period_summary`, so there `sum` is refused only when none of them adds up; a day `count` always does.
+`POST /api/summary` accepts every combination.
 
 To compare with an earlier period, send the request again with earlier dates.
 

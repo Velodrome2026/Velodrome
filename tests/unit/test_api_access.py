@@ -107,4 +107,4 @@ def test_admins_and_coaches_are_never_refused(client, role):
 def test_a_refusal_comes_before_anything_else(client):
     client = client()
     assert client.put("/api/views/not-a-number").status_code == 401
-    assert SAMPLE_HEADER not in client.get("/api/metrics").headers
+    assert SAMPLE_HEADER not in client.get("/api/power-filter").headers
