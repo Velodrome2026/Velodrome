@@ -173,7 +173,8 @@ Write-Host "  backup verified"
 
 # Safety net: scan the raw backup file for secrets that survived the scrub.
 # Add a prefix that identifies the TP refresh token here once tp_auth is in use.
-$secretPattern = 'pbkdf2:sha256|scrypt:'
+# Password hashes: Argon2id (new), and what the old app stored (pbkdf2, scrypt, sha256$salt$hex).
+$secretPattern = 'argon2id[$]v=|pbkdf2:sha256|scrypt:|sha256[$][A-Za-z0-9]+[$][0-9a-f]{64}'
 $hits = Invoke-Docker exec $Container grep -a -c -E $secretPattern $bakInContainer
 if ($LASTEXITCODE -gt 1 -or "$hits".Trim() -notmatch '^\d+$') {
     Fail "Could not scan the backup for secrets (grep exit code $LASTEXITCODE). Backup NOT shared; it is still in the container at $bakInContainer"

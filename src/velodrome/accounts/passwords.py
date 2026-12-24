@@ -1,42 +1,61 @@
-"""Password hashes for dbo.users.password, in werkzeug's text format, with the standard library only.
+"""Password hashes for dbo.users.password.
 
-New hashes are scrypt: `scrypt:32768:8:1$<salt>$<hex>` (162 characters; the column is varchar(200)).
-`verify_password` also accepts what the old app stored:
-- werkzeug's `pbkdf2:<hash>:<iterations>$<salt>$<hex>` (werkzeug 2.3 and later);
+New hashes are Argon2id, in the standard text format `$argon2id$v=19$m=...,t=...,p=...$<salt>$<hash>`
+(97 characters; the column is varchar(200)). `verify_password` also accepts what the old app stored:
+- werkzeug's `scrypt:<n>:<r>:<p>$<salt>$<hex>` and `pbkdf2:<hash>:<iterations>$<salt>$<hex>`;
 - werkzeug's old `sha256$<salt>$<hex>` (before 2.3): HMAC-SHA256 of the password, keyed with the salt.
   Current werkzeug refuses it, which is why most old accounts couldn't sign in.
 
 Found in the data (2026-12-24, Feature Review of 2026-12-08): most old accounts have a `sha256$` hash.
-`needs_rehash` is True for every hash that isn't our scrypt, so the app can store a new hash after the
-next successful sign-in.
+`needs_rehash` is True for every hash that isn't Argon2id with the current settings, so the app can store
+a new hash after the next successful sign-in.
 """
 
 from __future__ import annotations
 
 import hashlib
 import hmac
-import secrets
-import string
 
-SCRYPT_N = 32768  # werkzeug's default cost parameters (N, r, p)
-SCRYPT_R = 8
-SCRYPT_P = 1
+from argon2 import PasswordHasher
+from argon2.exceptions import VerificationError
+from argon2.profiles import RFC_9106_LOW_MEMORY
+
 PBKDF2_DEFAULT_ITERATIONS = 600_000  # werkzeug's default when a pbkdf2 hash names none
-SALT_LENGTH = 16  # characters, as werkzeug
-_SALT_CHARS = string.ascii_letters + string.digits
-_CURRENT_METHOD = f"scrypt:{SCRYPT_N}:{SCRYPT_R}:{SCRYPT_P}"
+_ARGON2_PREFIX = "$argon2id$"
+# 64 MiB, 3 passes, 4 lanes. A named profile, so a library upgrade can't change our settings.
+_HASHER = PasswordHasher.from_parameters(RFC_9106_LOW_MEMORY)
 
 
 def hash_password(password: str) -> str:
-    """Return a new scrypt hash of the password, with a random salt."""
-    salt = "".join(secrets.choice(_SALT_CHARS) for _ in range(SALT_LENGTH))
-    digest = _scrypt(password, salt, SCRYPT_N, SCRYPT_R, SCRYPT_P)
-    return f"{_CURRENT_METHOD}${salt}${digest}"
+    """Return a new Argon2id hash of the password, with a random salt."""
+    return _HASHER.hash(password)
 
 
 def verify_password(stored: str | None, password: str) -> bool:
     """True if the password matches the stored hash. False for unknown or malformed formats."""
-    if not stored or stored.count("$") != 2:
+    if not stored:
+        return False
+    if stored.startswith(_ARGON2_PREFIX):
+        try:
+            return _HASHER.verify(stored, password)
+        except (VerificationError, ValueError):  # wrong password; malformed or non-ASCII hash
+            return False
+    return _verify_werkzeug(stored, password)
+
+
+def needs_rehash(stored: str | None) -> bool:
+    """True unless the stored hash is a current Argon2id hash (store a new one after a successful sign-in)."""
+    if not stored or not stored.startswith(_ARGON2_PREFIX):
+        return True
+    try:
+        return _HASHER.check_needs_rehash(stored)
+    except ValueError:  # malformed
+        return True
+
+
+def _verify_werkzeug(stored: str, password: str) -> bool:
+    """Check a hash the old app stored."""
+    if stored.count("$") != 2:
         return False
     method, salt, expected = stored.split("$")
     parts = method.split(":")
@@ -57,11 +76,6 @@ def verify_password(stored: str | None, password: str) -> bool:
     return hmac.compare_digest(actual.encode(), expected.encode())
 
 
-def needs_rehash(stored: str | None) -> bool:
-    """True if the stored hash isn't a current scrypt hash (store a new one after a successful sign-in)."""
-    return not (stored or "").startswith(f"{_CURRENT_METHOD}$")
-
-
 def _scrypt(password: str, salt: str, n: int, r: int, p: int) -> str:
-    # werkzeug's memory limit, so its hashes and ours are computed the same way
+    # werkzeug's memory limit, so its hashes are computed the same way here
     return hashlib.scrypt(password.encode(), salt=salt.encode(), n=n, r=r, p=p, maxmem=132 * n * r * p).hex()
