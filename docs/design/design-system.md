@@ -24,10 +24,13 @@ screens from 1366 px wide.
 | Part | Use it for |
 |---|---|
 | [Button](../../frontend/src/components/Button.tsx) | Every button with a text label: `primary` or `secondary` |
+| [IconButton](../../frontend/src/components/IconButton.tsx) | A small button with only an icon. `label` is its name and tooltip |
+| [Select](../../frontend/src/components/Select.tsx) | A menu for choosing one of many, with its label inside the box |
 | [LoadingState, EmptyState, ErrorState](../../frontend/src/components/States.tsx) | What an area shows instead of its content |
 | [icons](../../frontend/src/components/icons.tsx) | Decorative line icons, always with a label or a named control |
 | [AppShell, Header](../../frontend/src/layout) | The frame around every page. Menu items are in `nav.tsx` |
 | [RidersLayout](../../frontend/src/layout/RidersLayout.tsx) | Pages with the riders panel (Dashboard, Maps). The panel stays mounted between them |
+| [useRiders](../../frontend/src/riders/riders.ts) | The chosen team, season, dates and riders, on every page. Each selected rider has a colour number for `--rider-color-1` to `-8`: use it in every chart, next to the rider's name |
 | [MessagePage](../../frontend/src/pages/MessagePage.tsx) | A page that is only a title and a short message |
 
 A new page needs a route in [App.tsx](../../frontend/src/App.tsx), one `h1`, and a `<title>` of the form

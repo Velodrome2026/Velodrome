@@ -1,11 +1,14 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
-import { expect, test, vi } from 'vitest'
+import { beforeEach, expect, test, vi } from 'vitest'
 import App from './App'
 import { SessionContext, type User } from './session/session'
+import { fakeApi } from './test/fakeApi'
 
 const ADMIN: User = { name: 'Dana Levi', role: 'admin' }
+
+beforeEach(() => void fakeApi())
 
 function open(path = '/', user: User | null = ADMIN) {
   const logout = vi.fn()

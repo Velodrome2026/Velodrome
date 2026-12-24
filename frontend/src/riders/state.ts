@@ -1,0 +1,120 @@
+import type { Rider, Team, TeamKey } from '../api'
+
+/** `color` is the rider's colour number, 0 to 7: --rider-color-1 to -8. It stays while the rider is selected. */
+export type SelectedRider = { riderId: number; color: number }
+
+export type RidersState = {
+  /** null: not loaded yet. */
+  teams: Team[] | null
+  roster: { team: TeamKey; season: number } | null
+  /** Who is on the roster, by name. null: not loaded yet. */
+  riders: Rider[] | null
+  /** In the order they were selected. */
+  selected: SelectedRider[]
+  error: string | null
+  /** Goes up with every "Try again". */
+  attempt: number
+}
+
+export type RidersAction =
+  | { type: 'teamsLoaded'; teams: Team[] }
+  | { type: 'rosterPicked'; team: TeamKey; season: number }
+  | { type: 'ridersLoaded'; riders: Rider[] }
+  | { type: 'loadFailed'; message: string }
+  | { type: 'retried' }
+  | { type: 'riderToggled'; riderId: number }
+
+export const INITIAL_STATE: RidersState = {
+  teams: null,
+  roster: null,
+  riders: null,
+  selected: [],
+  error: null,
+  attempt: 0,
+}
+
+export const RIDER_COLORS = 8
+const DEFAULT_RIDERS = 3
+
+export function ridersReducer(state: RidersState, action: RidersAction): RidersState {
+  switch (action.type) {
+    case 'teamsLoaded': {
+      // The main team comes first, and each team's newest season first.
+      const team = action.teams.find((t) => t.seasons.length > 0)
+      return {
+        ...state,
+        teams: action.teams,
+        roster: team ? { team: team.team, season: team.seasons[0].season } : null,
+        error: null,
+      }
+    }
+    case 'rosterPicked':
+      if (state.roster?.team === action.team && state.roster.season === action.season) return state
+      return { ...state, roster: { team: action.team, season: action.season }, riders: null, error: null }
+    case 'ridersLoaded':
+      return { ...state, riders: action.riders, selected: selectionOn(action.riders, state), error: null }
+    case 'loadFailed':
+      return { ...state, error: action.message }
+    case 'retried':
+      return { ...state, error: null, attempt: state.attempt + 1 }
+    case 'riderToggled':
+      return { ...state, selected: toggle(state.selected, action.riderId) }
+  }
+}
+
+/** Keeps the selected riders who are on the roster. When a new roster has none of them, selects its first three. */
+function selectionOn(riders: Rider[], { selected, riders: previous }: RidersState): SelectedRider[] {
+  const kept = selected.filter((s) => riders.some((r) => r.rider_id === s.riderId))
+  const isNewRoster = previous === null
+  if (kept.length > 0 || !isNewRoster) return kept
+  // Riders with rides first, so the charts don't open empty.
+  const candidates = [...riders.filter((r) => r.has_rides), ...riders.filter((r) => !r.has_rides)]
+  return candidates.slice(0, DEFAULT_RIDERS).map((r, color) => ({ riderId: r.rider_id, color }))
+}
+
+function toggle(selected: SelectedRider[], riderId: number): SelectedRider[] {
+  if (selected.some((s) => s.riderId === riderId)) return selected.filter((s) => s.riderId !== riderId)
+  return [...selected, { riderId, color: leastUsedColor(selected) }]
+}
+
+/** The first free colour. With more riders than colours, colours repeat evenly. */
+function leastUsedColor(selected: SelectedRider[]): number {
+  const uses = Array.from({ length: RIDER_COLORS }, (_, color) => selected.filter((s) => s.color === color).length)
+  return uses.indexOf(Math.min(...uses))
+}
+
+// --- Order of the list
+
+export type SortOrder = 'selected' | 'name-asc' | 'name-desc'
+
+export function sortRiders(riders: Rider[], order: SortOrder, selected: SelectedRider[]): Rider[] {
+  const byName = riders.toSorted((a, b) => a.name.localeCompare(b.name))
+  if (order === 'name-asc') return byName
+  if (order === 'name-desc') return byName.reverse()
+  const isSelected = (rider: Rider) => selected.some((s) => s.riderId === rider.rider_id)
+  return [...byName.filter(isSelected), ...byName.filter((r) => !isSelected(r))]
+}
+
+// --- The team menu
+
+/** A name a team had, with the seasons it had it, newest first. */
+export type TeamName = { team: TeamKey; name: string; seasons: number[]; isCurrent: boolean }
+
+/** A team's current name, then its earlier ones. */
+export function teamNames({ team, seasons }: Team): TeamName[] {
+  const names: TeamName[] = []
+  for (const { season, name } of seasons) {
+    const last = names.at(-1)
+    if (last?.name === name) last.seasons.push(season)
+    else names.push({ team, name, seasons: [season], isCurrent: names.length === 0 })
+  }
+  return names
+}
+
+/** "Israel - Premier Tech (2022-2024)". The current name has no years. */
+export function teamNameLabel({ name, seasons, isCurrent }: TeamName): string {
+  if (isCurrent) return name
+  const newest = seasons[0]
+  const oldest = seasons[seasons.length - 1]
+  return `${name} (${oldest === newest ? newest : `${oldest}-${newest}`})`
+}

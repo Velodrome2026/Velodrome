@@ -1,0 +1,119 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  width: var(--riders-panel-width);
+  padding: var(--space-5) var(--space-4);
+  overflow-y: auto;
+  background: var(--color-surface);
+  border-right: var(--border-width) solid var(--color-border);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  margin-bottom: var(--space-3);
+}
+
+.title {
+  flex: 1;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.menus {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.counts {
+  display: flex;
+  justify-content: space-between;
+  margin: var(--space-3) 0 var(--space-2);
+  color: var(--color-text-subtle);
+  font-size: var(--text-xs);
+}
+
+.counts strong {
+  color: var(--color-text);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* --- One rider --- */
+.rider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  height: var(--control-height-md);
+  padding: 0 var(--space-3);
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  text-align: left;
+  cursor: pointer;
+}
+
+.rider:hover {
+  border-color: var(--color-border-strong);
+}
+
+.rider[data-no-data] {
+  background: var(--color-bg);
+  border-style: dashed;
+  color: var(--color-text-subtle);
+}
+
+/* After no-data: a selected rider looks selected either way. */
+.rider[aria-pressed='true'] {
+  background: var(--color-ink);
+  border-color: var(--color-ink);
+  border-style: solid;
+  color: var(--color-on-ink);
+}
+
+.rider[aria-pressed='true']:hover {
+  background: var(--color-ink-hover);
+}
+
+.riderName {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The rider's colour in the charts. The ring keeps it visible on ink. */
+.color {
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  background: var(--rider-color);
+  border: 2px solid var(--color-on-ink);
+  border-radius: var(--radius-full);
+}
+
+.noData {
+  flex-shrink: 0;
+  padding: 0 var(--space-1-5);
+  background: var(--color-border);
+  border-radius: var(--radius-full);
+  color: var(--color-text-muted);
+  font-size: var(--text-2xs);
+}

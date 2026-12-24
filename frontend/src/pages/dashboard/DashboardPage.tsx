@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { Button } from '../../components/Button'
 import { ConfigureIcon } from '../../components/icons'
+import { useRiders } from '../../riders/riders'
 import { ChartArea } from './ChartArea'
 import styles from './DashboardPage.module.css'
 
 /** Charts for the selected riders, with the configuration panel above them. */
 export function DashboardPage() {
+  const { selected } = useRiders()
   const [configuring, setConfiguring] = useState(false)
   return (
     <div className={styles.page}>
@@ -30,8 +32,8 @@ export function DashboardPage() {
         </section>
       )}
 
-      {/* No selection yet: riders come with #31, charts with #34. */}
-      <ChartArea riderCount={0} chartCount={0} />
+      {/* No charts yet: they come with #34. */}
+      <ChartArea riderCount={selected.length} chartCount={0} />
     </div>
   )
 }

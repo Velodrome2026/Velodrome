@@ -5,32 +5,14 @@
   min-height: 0;
 }
 
-.panel {
-  flex-shrink: 0;
-  width: var(--riders-panel-width);
-  padding: var(--space-5) var(--space-4);
-  overflow-y: auto;
-  background: var(--color-surface);
-  border-right: var(--border-width) solid var(--color-border);
-}
-
-.title {
-  color: var(--color-text-muted);
-  font-size: var(--text-xs);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.note {
-  margin-top: var(--space-3);
-  color: var(--color-text-subtle);
-  font-size: var(--text-sm);
-}
-
 .page {
   display: flex;
   flex: 1;
   flex-direction: column;
   min-width: 0;
   overflow-y: auto;
+}
+
+.reopen {
+  padding: var(--space-4) var(--space-5) 0;
 }

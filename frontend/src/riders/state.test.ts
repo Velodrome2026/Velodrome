@@ -1,0 +1,86 @@
+import { expect, test } from 'vitest'
+import type { Rider } from '../api'
+import { rider, TEAMS } from '../test/fakeApi'
+import {
+  INITIAL_STATE,
+  RIDER_COLORS,
+  ridersReducer,
+  sortRiders,
+  teamNameLabel,
+  teamNames,
+  type RidersAction,
+  type RidersState,
+} from './state'
+
+const run = (state: RidersState, ...actions: RidersAction[]) => actions.reduce(ridersReducer, state)
+const loaded = (...riders: Rider[]): RidersAction => ({ type: 'ridersLoaded', riders })
+const toggled = (riderId: number): RidersAction => ({ type: 'riderToggled', riderId })
+const picked = (season: number): RidersAction => ({ type: 'rosterPicked', team: 'main', season })
+const ids = (state: RidersState) => state.selected.map((s) => s.riderId)
+
+const [ada, ben, cleo, dan] = [rider(1, 'Ada'), rider(2, 'Ben'), rider(3, 'Cleo'), rider(4, 'Dan')]
+const START = run(INITIAL_STATE, { type: 'teamsLoaded', teams: TEAMS })
+
+test('the main team and its newest season are chosen first', () => {
+  expect(START.roster).toEqual({ team: 'main', season: 2026 })
+})
+
+test('without any roster nothing is chosen', () => {
+  const state = run(INITIAL_STATE, { type: 'teamsLoaded', teams: [{ team: 'main', seasons: [] }] })
+  expect(state.roster).toBeNull()
+})
+
+test('a new roster selects its first three riders, those with rides first', () => {
+  expect(ids(run(START, loaded(ada, ben, cleo, dan)))).toEqual([1, 2, 3])
+  expect(ids(run(START, loaded(rider(1, 'Ada', false), ben, cleo, dan)))).toEqual([2, 3, 4])
+  expect(ids(run(START, loaded(rider(1, 'Ada', false))))).toEqual([1])
+})
+
+test('selected riders who are also on the next roster stay, and the others are dropped', () => {
+  const state = run(START, loaded(ada, ben, cleo), picked(2024), loaded(cleo, dan))
+  expect(ids(state)).toEqual([3])
+  expect(state.selected[0].color).toBe(2)
+})
+
+test('none of the selected riders on the next roster: its first three', () => {
+  expect(ids(run(START, loaded(ada), picked(2024), loaded(ben, cleo, dan)))).toEqual([2, 3, 4])
+})
+
+test('clicks made while the same roster loads again are kept, also when nobody is left selected', () => {
+  const first = run(START, loaded(ada, ben, cleo, dan))
+  expect(ids(run(first, toggled(1), toggled(4), loaded(ada, ben, cleo, dan)))).toEqual([2, 3, 4])
+  expect(ids(run(first, toggled(1), toggled(2), toggled(3), loaded(ada, ben, cleo, dan)))).toEqual([])
+})
+
+test('choosing the open season again changes nothing', () => {
+  const state = run(START, loaded(ada))
+  expect(run(state, picked(2026))).toBe(state)
+})
+
+test('a rider keeps their colour when others leave, and a new rider takes the free one', () => {
+  const state = run(START, loaded(ada, ben, cleo, dan), toggled(1), toggled(4))
+  expect(state.selected).toEqual([
+    { riderId: 2, color: 1 },
+    { riderId: 3, color: 2 },
+    { riderId: 4, color: 0 },
+  ])
+})
+
+test('colours repeat only when all are taken', () => {
+  const clicks = Array.from({ length: RIDER_COLORS + 1 }, (_, i) => toggled(i + 1))
+  expect(run(START, ...clicks).selected.map((s) => s.color)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 0])
+})
+
+test('sorting', () => {
+  const names = (order: Parameters<typeof sortRiders>[1]) =>
+    sortRiders([cleo, ada, dan, ben], order, [{ riderId: 4, color: 0 }, { riderId: 2, color: 1 }]).map((r) => r.name)
+  expect(names('name-asc')).toEqual(['Ada', 'Ben', 'Cleo', 'Dan'])
+  expect(names('name-desc')).toEqual(['Dan', 'Cleo', 'Ben', 'Ada'])
+  expect(names('selected')).toEqual(['Ben', 'Dan', 'Ada', 'Cleo'])
+})
+
+test('earlier team names show their years', () => {
+  expect(teamNames(TEAMS[0]).map(teamNameLabel)).toEqual(['NSN Cycling Team', 'Israel - Premier Tech (2023-2024)'])
+  const oneYear = teamNames({ team: 'main', seasons: [{ season: 2026, name: 'B' }, { season: 2025, name: 'A' }] })
+  expect(oneYear.map(teamNameLabel)).toEqual(['B', 'A (2025)'])
+})

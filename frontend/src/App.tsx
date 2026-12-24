@@ -3,6 +3,7 @@ import { AppShell } from './layout/AppShell'
 import { RidersLayout } from './layout/RidersLayout'
 import { DashboardPage } from './pages/dashboard/DashboardPage'
 import { MessagePage } from './pages/MessagePage'
+import { RidersProvider } from './riders/RidersProvider'
 import { useSession } from './session/session'
 
 const NOT_READY = 'This page is not ready yet.'
@@ -10,7 +11,13 @@ const NOT_READY = 'This page is not ready yet.'
 export default function App() {
   return (
     <Routes>
-      <Route element={<AppShell />}>
+      <Route
+        element={
+          <RidersProvider>
+            <AppShell />
+          </RidersProvider>
+        }
+      >
         <Route element={<RidersLayout />}>
           <Route index element={<DashboardPage />} />
           <Route path="maps" element={<MessagePage title="Maps">{NOT_READY}</MessagePage>} />
