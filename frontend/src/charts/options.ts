@@ -2,7 +2,7 @@ import type { EChartsCoreOption } from 'echarts/core'
 import { axisLabel } from '../lib/dates'
 import type { ChartRider } from '../riders/riders'
 import { RIDER_COLORS } from '../riders/state'
-import { average, dotSeries, formatValue, isTimeData, timeSeries, totals, type ChartData, type Metric, type TimeData, type TotalsData } from './chartData'
+import { average, dotSeries, formatValue, isTimeData, timeSeries, totals, type ChartData, type Level, type Metric, type TimeData, type TotalsData } from './chartData'
 import { buildTooltip, renderTooltip } from './tooltip'
 
 /** Which bars stand together: those of one metric, or those of one rider. */
@@ -268,11 +268,16 @@ function barStyle({ color, shape }: ChartRider, theme: Theme) {
 
 /**
  * A line on polar axes, not ECharts' own radar: that one draws a missing value in the centre, as if it were 0.
- * Each metric is drawn against its own highest rider.
+ * Each metric is drawn against its own highest rider, or with benchmark levels against the highest level. The levels
+ * are close together, so the centre is then half of that level, or less when a rider is lower.
  */
 function radarOption(data: TotalsData, riders: ChartRider[], theme: Theme): EChartsCoreOption {
-  const tops = highest(data, riders)
+  const levels = data.kind === 'radar' ? data.levels : undefined
+  const tops = levels ? levels.at(-1)!.values : highest(data, riders)
   const names = data.metrics.map((m) => m.name)
+  const lines = riders.map((rider) => totals(data, rider.riderId).map((v, i) => share(v, tops[i])))
+  const drawn = lines.flat().filter((v) => v !== null)
+  const centre = levels ? Math.min(0.5, Math.floor(Math.min(...drawn, 1) * 10) / 10) : 0
   return {
     polar: { center: ['50%', '52%'], radius: '74%' },
     // Numbers, not categories: ECharts cuts a category axis off one step before the full circle.
@@ -284,10 +289,16 @@ function radarOption(data: TotalsData, riders: ChartRider[], theme: Theme): ECha
       axisTick: { show: false },
       axisLabel: { ...valueAxis(theme).axisLabel, formatter: (i: number) => names[i] ?? '' },
     },
-    radiusAxis: { ...valueAxis(theme), min: 0, max: 1, axisTick: { show: false }, axisLabel: { show: false } },
-    series: riders.map((rider) => {
-      const points = totals(data, rider.riderId).map((v, i) => [share(v, tops[i]), i])
-      return {
+    radiusAxis: {
+      ...valueAxis(theme),
+      min: centre,
+      max: Math.max(1, ...drawn),
+      axisTick: { show: false },
+      axisLabel: { show: false },
+    },
+    series: [
+      ...levelAreas(levels ?? [], tops, theme),
+      ...riders.map((rider, i) => ({
         type: 'line',
         coordinateSystem: 'polar',
         name: rider.name,
@@ -298,10 +309,31 @@ function radarOption(data: TotalsData, riders: ChartRider[], theme: Theme): ECha
         showAllSymbol: true,
         itemStyle: { color: theme.riders[rider.color] },
         lineStyle: { color: theme.riders[rider.color], width: 2, type: DASHES[rider.shape] },
-        data: [...points, [points[0][0], names.length]],
-      }
-    }),
+        data: closed(lines[i]),
+      })),
+    ],
   }
+}
+
+/** Points as [distance, position], with the first one again at the end. */
+const closed = (values: (number | null)[]) => [...values, values[0]].map((v, i) => [v, i])
+
+/** Each area covers the middle of the one before, so the highest level comes first and what stays visible is a ring. */
+function levelAreas(levels: Level[], tops: number[], theme: Theme): object[] {
+  return levels
+    .map(({ name, values }, i) => ({
+      type: 'line',
+      coordinateSystem: 'polar',
+      name,
+      silent: true,
+      emphasis: { disabled: true }, // or they fade under the mouse
+      symbol: 'none',
+      z: 1, // behind the riders
+      lineStyle: { color: theme.levelEdge, width: 1 },
+      areaStyle: { color: theme.levels[i], opacity: 1 },
+      data: closed(values.map((v, m) => share(v, tops[m]))),
+    }))
+    .reverse()
 }
 
 /** Each metric's highest value among the riders. */
@@ -320,6 +352,8 @@ function readTheme() {
   const token = (name: string) => style.getPropertyValue(name).trim()
   return {
     riders: Array.from({ length: RIDER_COLORS }, (_, i) => token(`--rider-color-${i + 1}`)),
+    levels: Array.from({ length: 5 }, (_, i) => token(`--benchmark-${i + 1}`)),
+    levelEdge: token('--color-surface'),
     text: token('--color-text'),
     muted: token('--color-text-subtle'),
     grid: token('--color-border'),

@@ -4,6 +4,7 @@ type Schemas = components['schemas']
 export type TeamKey = Schemas['Team']['team']
 export type Team = Schemas['Team']
 export type Rider = Schemas['Rider']
+export type Benchmark = Schemas['Benchmark']
 export type SeriesRequest = Schemas['SeriesRequest']
 export type SummaryRequest = Schemas['SummaryRequest']
 export type SummaryResult = Schemas['SummaryResult']
@@ -86,6 +87,8 @@ export function getRiders(team: TeamKey, season: number, dates: DateRange, signa
   const query = new URLSearchParams({ team, season: String(season), start_date: dates.start, end_date: dates.end })
   return getJson<Rider[]>(`/api/riders?${query}`, signal)
 }
+
+export const getBenchmarks = (signal: AbortSignal) => getJson<Benchmark[]>('/api/power-benchmarks', signal)
 
 export const getSummary = (request: SummaryRequest, signal: AbortSignal) =>
   postJson<SummaryResult>('/api/summary', request, signal)
