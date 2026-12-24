@@ -38,6 +38,7 @@ MAX_TSS = 1000
 MAX_CLIMB_M = 8000
 METRES_ABOVE = 1000  # no ride is longer than 1,000 km, so a larger distance is in metres
 MAX_WATTS = 2500
+TEMPERATURE_RANGE_C = (-20, 50)
 WEIGHT_RANGE_KG = (45, 100)
 POWER_COLUMNS = {
     "5 s": "power_5_seconds", "1 min": "power_1_minute", "5 min": "power_5_minutes", "20 min": "power_20_minutes",
@@ -52,7 +53,11 @@ SELECT w.cyclist_id, w.workout_id, w.workout_tp_id, w.workout_datetime, w.total_
             AND d.position_lat <> 0 AND d.position_long <> 0) AS gps_minutes
 FROM dbo.workouts AS w
 LEFT JOIN dbo.workouts_powers AS p ON p.workout_id = w.workout_id
-WHERE w.cyclist_id IN :riders AND w.workout_datetime >= :start AND w.workout_datetime < :after_end
+WHERE w.cyclist_id IN :riders
+  AND (w.workout_datetime >= :start AND w.workout_datetime < :after_end
+       -- Copies of these rides can be on another day.
+       OR w.workout_tp_id IN (SELECT i.workout_tp_id FROM dbo.workouts AS i WHERE i.cyclist_id IN :riders
+                                 AND i.workout_datetime >= :start AND i.workout_datetime < :after_end))
 ORDER BY w.workout_id
 """).bindparams(bindparam("riders", expanding=True))
 
@@ -77,19 +82,19 @@ def real_rides(rows: Iterable[Row]) -> tuple[list[dict], int]:
     """The rides that count, and how many extra copies were left out.
 
     A planned workout that was never ridden has no time, no power and no minute data, and is not a ride.
+    Of a ride stored twice, the copy with a time counts, then the one with power, then the first.
     """
-    seen: set[object] = set()
-    kept, copies = [], 0
+    copies_of: dict[object, list[Row]] = defaultdict(list)
     for row in rows:
-        if not ((row["total_time"] or 0) > 0 or (row["power_average"] or 0) > 0 or row["minutes"]):
-            continue
-        ride = row["workout_tp_id"] if row["workout_tp_id"] is not None else ("no id", row["workout_id"])
-        if ride in seen:
-            copies += 1
-            continue
-        seen.add(ride)
-        kept.append(dict(row))
-    return kept, copies
+        if (row["total_time"] or 0) > 0 or (row["power_average"] or 0) > 0 or row["minutes"]:
+            ride = row["workout_tp_id"] if row["workout_tp_id"] is not None else ("no id", row["workout_id"])
+            copies_of[ride].append(row)
+
+    def worst_last(row: Row) -> tuple[bool, bool, int]:
+        return not (row["total_time"] or 0) > 0, not (row["power_average"] or 0) > 0, row["workout_id"]
+
+    kept = [dict(min(copies, key=worst_last)) for copies in copies_of.values()]
+    return kept, sum(len(copies) - 1 for copies in copies_of.values())
 
 
 def distance_km(value: float | None) -> float | None:
@@ -172,7 +177,8 @@ def rider_report(rides: list[dict], weigh_ins: list[tuple[datetime, float]], pro
             f"{label:<23} total {sum(days.values()):>10.1f}   highest day {days[top]:>8.1f} on {top}"
             f"   highest ride {ride:>8.1f}"
         )
-    temperatures = [r["temp_avg"] for r in rides if r["temp_avg"] is not None]
+    coldest, hottest = TEMPERATURE_RANGE_C
+    temperatures = [t for r in rides if (t := r["temp_avg"]) is not None and coldest <= t <= hottest]
     if temperatures:
         low, high = min(temperatures), max(temperatures)
         lines.append(f"Ride temperature (C)    lowest ride {low:.1f}, highest ride {high:.1f}")
@@ -216,6 +222,7 @@ def print_period(conn: Connection, title: str, start: date, end: date, riders: l
     print(f"\n=== {title}: {start} to {end}, both days included")
     for rider in riders:
         rides, copies = real_rides(r for r in rows if r["cyclist_id"] == rider)
+        rides = [r for r in rides if start <= r["workout_datetime"].date() <= end]
         without_power = sum(not (r["power_20_minutes"] or 0) > 0 for r in rides)
         last_day = [r for r in rides if r["workout_datetime"].date() == end]
         print(f"\nRider {rider}: {len(rides)} rides ({without_power} without power, {len(last_day)} on the last day, "

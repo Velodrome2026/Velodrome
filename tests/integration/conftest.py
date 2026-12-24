@@ -7,8 +7,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from velodrome.accounts.config import AuthConfig
+from velodrome.accounts.users import Account
 from velodrome.api.app import create_app
-from velodrome.api.deps import get_auth_config, get_connection, get_transaction
+from velodrome.api.deps import get_auth_config, get_connection, get_current_user, get_transaction
 from velodrome.db import ConfigError, DbConfig, get_engine
 from velodrome.db.migrate import alembic_config
 
@@ -86,6 +87,14 @@ def api_client(rollback_conn, auth_key):
     app.dependency_overrides[get_transaction] = lambda: transaction
     app.dependency_overrides[get_auth_config] = lambda: AuthConfig(secret_key=auth_key)
     return TestClient(app)
+
+
+@pytest.fixture
+def coach_client(api_client):
+    """`api_client`, already signed in as a coach."""
+    coach = Account(id=1, email="coach@velodrome.test", name="Test Coach", role="coach", status="active")
+    api_client.app.dependency_overrides[get_current_user] = lambda: coach
+    return api_client
 
 
 @pytest.fixture

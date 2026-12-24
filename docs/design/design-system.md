@@ -26,11 +26,15 @@ screens from 1366 px wide.
 | [Button](../../frontend/src/components/Button.tsx) | Every button with a text label: `primary` or `secondary` |
 | [IconButton](../../frontend/src/components/IconButton.tsx) | A small button with only an icon. `label` is its name and tooltip |
 | [Select](../../frontend/src/components/Select.tsx) | A menu for choosing one of many, with its label inside the box |
+| [DateField](../../frontend/src/components/DateField.tsx) | One day, typed as dd/mm/yyyy or picked in a calendar. Never use `<input type="date">` alone: it follows the browser's language |
+| [SegmentedControl](../../frontend/src/components/SegmentedControl.tsx) | Two or three choices side by side, with text or icons |
 | [LoadingState, EmptyState, ErrorState](../../frontend/src/components/States.tsx) | What an area shows instead of its content |
 | [icons](../../frontend/src/components/icons.tsx) | Decorative line icons, always with a label or a named control |
 | [AppShell, Header](../../frontend/src/layout) | The frame around every page. Menu items are in `nav.tsx` |
 | [RidersLayout](../../frontend/src/layout/RidersLayout.tsx) | Pages with the riders panel (Dashboard, Maps). The panel stays mounted between them |
 | [useRiders](../../frontend/src/riders/riders.ts) | The chosen team, season, dates and riders, on every page. Each selected rider has a colour number for `--rider-color-1` to `-8`: use it in every chart, next to the rider's name |
+| [useStored](../../frontend/src/lib/useStored.ts) | A choice that survives a reload. It is kept in the browser, for everyone who uses it: no rider data |
+| [charts.ts](../../frontend/src/pages/dashboard/charts.ts) | The 21 ready-made charts: id, name and group |
 | [MessagePage](../../frontend/src/pages/MessagePage.tsx) | A page that is only a title and a short message |
 
 A new page needs a route in [App.tsx](../../frontend/src/App.tsx), one `h1`, and a `<title>` of the form

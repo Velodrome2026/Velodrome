@@ -46,7 +46,6 @@ def test_contract_file_matches_the_code():
     [
         ("POST", "/api/auth/signup", {"json": {"name": "A", "email": "a@b.test", "password": "long enough"}}, 202),
         ("GET", "/api/metrics", {}, 200),
-        ("POST", "/api/summary", {"json": SUMMARY}, 200),
         ("GET", "/api/power-benchmarks", {}, 200),
         ("GET", "/api/rider-classes", {"params": ROSTER}, 200),
         (
@@ -64,13 +63,6 @@ def test_sample_endpoints_answer_and_say_they_are_samples(client, method, path, 
     response = client.request(method, path, **args)
     assert response.status_code == status, response.text
     assert response.headers[SAMPLE_HEADER] == "true"
-
-
-def test_summary_has_one_result_per_rider_and_series_and_one_value_per_period(client):
-    body = client.post("/api/summary", json=SUMMARY).json()
-    assert body["periods"] == ["2026-12-28", "2027-01-04", "2027-01-11"]
-    assert [(r["rider_id"], r["series"]) for r in body["results"]] == [(1, 0), (1, 1), (2, 0), (2, 1)]
-    assert all(len(r["values"]) == 3 for r in body["results"])
 
 
 @pytest.mark.parametrize(("path", "body"), [
