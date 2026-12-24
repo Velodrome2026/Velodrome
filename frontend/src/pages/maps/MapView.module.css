@@ -9,6 +9,12 @@
   border-radius: var(--radius-md);
 }
 
+/* The map takes the keyboard focus, but its layers cover its own outline. */
+.frame:has(> .map:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
 /* Two classes, to win over Leaflet's own styles. */
 .frame .map {
   position: absolute;
@@ -67,13 +73,16 @@
   overflow: visible;
   stroke: var(--color-surface);
   stroke-width: 1.5px;
-  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 50%));
+  filter: drop-shadow(var(--shadow-raised));
 }
 
 .badge {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
   box-sizing: border-box;
-  width: 48px;
+  width: 60px;
   height: 20px;
   background: var(--color-surface);
   border: 2px solid;
@@ -83,7 +92,11 @@
   font-size: var(--text-2xs);
   font-weight: var(--weight-semibold);
   line-height: 16px;
-  text-align: center;
+}
+
+.badge svg {
+  width: 10px;
+  height: 10px;
 }
 
 .badge[data-end='End'] {

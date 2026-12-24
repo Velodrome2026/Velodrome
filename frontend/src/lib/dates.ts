@@ -14,6 +14,9 @@ export function isoDay(date = new Date()): string {
   return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`
 }
 
+export const tomorrow = (today = new Date()) =>
+  isoDay(new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1))
+
 /** From the same weekday `weeks` weeks ago until today. */
 export function lastWeeks(weeks: number, today = new Date()): DateRange {
   const start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - weeks * 7)

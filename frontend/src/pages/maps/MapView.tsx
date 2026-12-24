@@ -17,8 +17,8 @@ type Props = {
   label: string
   /** Memoised: a new list redraws them all and shows them all. */
   items: MapItem[]
-  /** Moves the map to these points. A new list moves it again. */
-  target: Position[] | null
+  /** Moves the map to one of the items, and puts it above the others. A new object moves it again. */
+  target: { item: MapItem } | null
 }
 
 // OpenStreetMap needs no key. It asks for a credit on the map, and to be told which site its images are for:
@@ -36,16 +36,20 @@ const CLOSEST_FIT = 13 // one marker alone would otherwise zoom in to a single h
 export function MapView({ label, items, target }: Props) {
   const element = useRef<HTMLDivElement>(null)
   const mapRef = useRef<L.Map | null>(null)
+  const drawn = useRef(new Map<MapItem, L.Layer[]>())
   const [view, setView] = useState({ latitude: EUROPE[0], longitude: EUROPE[1], zoom: EUROPE_ZOOM })
   const [hasBackground, setHasBackground] = useState(true)
 
   useEffect(() => {
-    const map = L.map(element.current!, { center: EUROPE, zoom: EUROPE_ZOOM })
+    // Without the zoom animation: while it runs Leaflet ignores other moves, and it fails when the map is removed.
+    const map = L.map(element.current!, { center: EUROPE, zoom: EUROPE_ZOOM, zoomAnimation: false })
     mapRef.current = map
     map.attributionControl.setPrefix(false)
+    let hasImage = false
     L.tileLayer(TILES, { attribution: CREDIT, maxZoom: 19, referrerPolicy: 'strict-origin-when-cross-origin' })
-      .on('tileload', () => setHasBackground(true))
-      .on('tileerror', () => setHasBackground(false))
+      .on('loading', () => (hasImage = false))
+      .on('tileload', () => (hasImage = true))
+      .on('load', () => setHasBackground(hasImage)) // all have loaded or failed
       .addTo(map)
     map.on('moveend', () => {
       const { lat, lng } = map.getCenter().wrap()
@@ -60,13 +64,16 @@ export function MapView({ label, items, target }: Props) {
   }, [])
 
   useEffect(() => {
-    const layer = L.featureGroup(items.flatMap(draw)).addTo(mapRef.current!)
+    drawn.current = new Map(items.map((item) => [item, draw(item)]))
+    const layer = L.featureGroup([...drawn.current.values()].flat()).addTo(mapRef.current!)
     show(mapRef.current!, items.flatMap((item) => item.points))
     return () => void layer.remove()
   }, [items])
 
   useEffect(() => {
-    if (target) show(mapRef.current!, target)
+    if (!target) return
+    show(mapRef.current!, target.item.points)
+    drawn.current.get(target.item)?.forEach(raise)
   }, [target])
 
   return (
@@ -88,6 +95,12 @@ function show(map: L.Map, points: Position[]) {
   if (points.length > 0) map.fitBounds(L.latLngBounds(points.map(latLng)), { padding: FIT_PADDING, maxZoom: CLOSEST_FIT })
 }
 
+/** Riders at one place, or on one road, cover each other. */
+function raise(layer: L.Layer) {
+  if (layer instanceof L.Path) layer.bringToFront()
+  layer.getTooltip()?.bringToFront()
+}
+
 const latLng = ({ latitude, longitude }: Position): L.LatLngTuple => [latitude, longitude]
 
 // --- Drawing. Everything on the map is also in the list beside it, so the markers take no keyboard focus.
@@ -100,7 +113,7 @@ function draw(item: MapItem): L.Layer[] {
         permanent: true,
         direction: 'top',
         offset: [0, -10],
-      }),
+      }).on('mouseover', (e) => raise(e.target)),
     ]
   }
   const line = item.points.map(latLng)
@@ -111,7 +124,7 @@ function draw(item: MapItem): L.Layer[] {
       sticky: true,
     }),
     // On either side of their point, because most rides end where they started.
-    marker(item.points[0], badge(item.rider, 'Start'), [48, 10]).bindTooltip(textNode(text)),
+    marker(item.points[0], badge(item.rider, 'Start'), [60, 10]).bindTooltip(textNode(text)),
     marker(item.points[item.points.length - 1], badge(item.rider, 'End'), [0, 10]).bindTooltip(textNode(text)),
   ]
 }
@@ -121,18 +134,23 @@ function marker(position: Position, html: HTMLElement, iconAnchor: L.PointTuple)
   return L.marker(latLng(position), { icon, keyboard: false, riseOnHover: true })
 }
 
-function pin({ color, shape }: ChartRider): HTMLElement {
+/** The rider's colour and shape, because colours repeat after eight riders. */
+const mark = ({ color, shape }: ChartRider) =>
+  `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${SHAPE_PATHS[shape]}" fill="${riderColor(color)}"/></svg>`
+
+function pin(rider: ChartRider): HTMLElement {
   const element = document.createElement('span')
   element.className = styles.pin
-  element.innerHTML = `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${SHAPE_PATHS[shape]}" fill="${riderColor(color)}"/></svg>`
+  element.innerHTML = mark(rider)
   return element
 }
 
-function badge({ color }: ChartRider, text: 'Start' | 'End'): HTMLElement {
+function badge(rider: ChartRider, text: 'Start' | 'End'): HTMLElement {
   const element = textNode(text)
   element.className = styles.badge
   element.dataset.end = text
-  element.style.borderColor = riderColor(color)
+  element.style.borderColor = riderColor(rider.color)
+  element.insertAdjacentHTML('afterbegin', mark(rider))
   return element
 }
 

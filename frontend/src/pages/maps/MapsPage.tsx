@@ -1,10 +1,10 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { getLocations, getRoutes, type Position } from '../../api'
+import { getLocations, getRoutes } from '../../api'
 import { DateField } from '../../components/DateField'
 import { RidersIcon } from '../../components/icons'
 import { SegmentedControl } from '../../components/SegmentedControl'
 import { EmptyState, ErrorState, LoadingState } from '../../components/States'
-import { FIRST_DAY, formatDay, formatDayTime, formatTime, isoDay } from '../../lib/dates'
+import { FIRST_DAY, formatDay, formatDayTime, formatTime, isoDay, tomorrow } from '../../lib/dates'
 import { RiderMark } from '../../riders/RiderMark'
 import { useChartRiders, useRiders, type ChartRider } from '../../riders/riders'
 import styles from './MapsPage.module.css'
@@ -31,7 +31,8 @@ export function MapsPage() {
           value={tab}
           onChange={setTab}
         />
-        {tab === 'routes' && <DateField label="Day" value={day} min={FIRST_DAY} max={isoDay()} onChange={setDay} />}
+        {/* Until tomorrow: ride times are local to the rider, who can be ahead of us. */}
+        {tab === 'routes' && <DateField label="Day" value={day} min={FIRST_DAY} max={tomorrow()} onChange={setDay} />}
       </div>
       <Riders>
         {(riders) => (tab === 'locations' ? <Locations riders={riders} /> : <Routes riders={riders} day={day} />)}
@@ -132,7 +133,7 @@ type MapWithListProps = {
 }
 
 function MapWithList({ label, riders, items, status, hint, without }: MapWithListProps) {
-  const [target, setTarget] = useState<Position[] | null>(null)
+  const [target, setTarget] = useState<{ item: MapItem } | null>(null)
   return (
     <div className={styles.content}>
       <MapView label={label} items={items} target={target} />
@@ -152,7 +153,7 @@ function MapWithList({ label, riders, items, status, hint, without }: MapWithLis
                   rider={rider}
                   items={items.filter((item) => item.rider.riderId === rider.riderId)}
                   without={without(rider)}
-                  onTravel={(item) => setTarget([...item.points])}
+                  onTravel={(item) => setTarget({ item })}
                 />
               ))}
             </ul>
