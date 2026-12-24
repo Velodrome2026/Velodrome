@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from collections.abc import Collection, Sequence
-from datetime import date, datetime, time, timedelta
+from datetime import date
 
 from sqlalchemy import Connection, RowMapping, bindparam, text
 
 from velodrome.data.metrics import METRICS
+from velodrome.data.periods import day_bounds
 from velodrome.data.rules import clean_rides_cte
 
 # The metrics stored with the ride itself. W/kg and weight need the rider's weight (#30), wellness the
@@ -37,10 +38,5 @@ def read_rides(
         ORDER BY r.cyclist_id, r.workout_datetime, r.workout_id
         """
     ).bindparams(bindparam("rider_ids", expanding=True))
-    last_day = min(end_date, date.max - timedelta(days=1))  # the day after date.max doesn't exist
-    params = {
-        "rider_ids": list(rider_ids),
-        "start": datetime.combine(start_date, time.min),
-        "end": datetime.combine(last_day + timedelta(days=1), time.min),
-    }
-    return conn.execute(query, params).mappings().all()
+    start, end = day_bounds(start_date, end_date)
+    return conn.execute(query, {"rider_ids": list(rider_ids), "start": start, "end": end}).mappings().all()

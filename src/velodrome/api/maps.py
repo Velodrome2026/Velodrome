@@ -1,8 +1,12 @@
 """/api/maps: last known positions, and the routes of one day.
 
 Positions are the one-minute points of dbo.workout_details, which exist for rides from 2023 on.
-Found in the data (2026-12-24): about 2% of the minutes have no position, and of the rides stored twice only one
-copy has GPS, sometimes on another day than the copy without.
+Found in the data (2026-12-24):
+- About 2% of the minutes have no position.
+- 45 rides since 2023 are stored twice, and 34 of them have GPS, always in one copy only. In 33 that copy has no ride
+  time and starts at 00:00, in 17 on another day than the copy with a time. So the day and time of a ride come from the
+  copy that counts everywhere (`best_copy_sql()`), and its points from the copy that has GPS.
+- One ride has minutes up to a week after its start.
 """
 
 from __future__ import annotations
@@ -18,11 +22,12 @@ from sqlalchemy import bindparam, text
 from velodrome.api.contract import RiderId, RiderIds
 from velodrome.api.deps import ReadConnection
 from velodrome.data.periods import day_bounds
-from velodrome.data.rules import ride_happened_sql
+from velodrome.data.rules import best_copy_sql, ride_happened_sql
 
 router = APIRouter(prefix="/api/maps", tags=["maps"])
 
 LAST_KNOWN_DAYS = 7  # an older position is not shown, as in the old app
+MAX_OFFSET_MS = 24 * 60 * 60 * 1000  # a minute later in a ride than this has a wrong time
 
 # --- Models
 
@@ -56,11 +61,15 @@ def _has_position_sql(alias: str) -> str:
     )"""
 
 
-def _has_gps_sql(alias: str) -> str:
-    """SQL value: 1 when this dbo.workouts row has any position, else 0."""
-    return f"""CASE WHEN EXISTS (
-        SELECT 1 FROM dbo.workout_details AS g WHERE g.w_id = {alias}.workout_id AND {_has_position_sql("g")}
-    ) THEN 1 ELSE 0 END"""
+# The stored copy of ride `w` that has GPS, often `w` itself, as gps.workout_id.
+GPS_COPY_SQL = f"""(
+        SELECT TOP 1 o.workout_id
+        FROM dbo.workouts AS o
+        WHERE (o.workout_id = w.workout_id OR o.workout_tp_id = w.workout_tp_id)
+          AND EXISTS (SELECT 1 FROM dbo.workout_details AS g
+                      WHERE g.w_id = o.workout_id AND {_has_position_sql("g")})
+        ORDER BY o.workout_id
+    ) AS gps"""
 
 
 # Per rider: the last position of the newest ride that has one.
@@ -71,33 +80,29 @@ LOCATIONS_SQL = text(
     CROSS APPLY (
         SELECT TOP 1 w.workout_datetime, d.mil_s_offset, d.position_lat, d.position_long
         FROM dbo.workouts AS w
-        JOIN dbo.workout_details AS d ON d.w_id = w.workout_id
+        CROSS APPLY {GPS_COPY_SQL}
+        JOIN dbo.workout_details AS d ON d.w_id = gps.workout_id
         WHERE w.cyclist_id = c.cyclist_id
           AND w.workout_datetime >= :start AND w.workout_datetime < :end
-          AND {_has_position_sql("d")}
+          AND {best_copy_sql("w")}
+          AND {_has_position_sql("d")} AND d.mil_s_offset < {MAX_OFFSET_MS}
         ORDER BY w.workout_datetime DESC, w.workout_id DESC, d.mil_s_offset DESC
     ) AS p
     WHERE c.cyclist_id IN :rider_ids
     """
 ).bindparams(bindparam("rider_ids", expanding=True))
 
-# One row per point; a ride without GPS has one row without a position. Of a ride stored twice, on any day, the copy
-# with GPS counts, then the lowest workout_id.
+# One row per point; a ride without GPS has one row without a position.
 ROUTES_SQL = text(
     f"""
     SELECT w.workout_id, w.cyclist_id, w.workout_datetime, d.position_lat, d.position_long
     FROM dbo.workouts AS w
-    LEFT JOIN dbo.workout_details AS d ON d.w_id = w.workout_id AND {_has_position_sql("d")}
+    OUTER APPLY {GPS_COPY_SQL}
+    LEFT JOIN dbo.workout_details AS d ON d.w_id = gps.workout_id AND {_has_position_sql("d")}
     WHERE w.cyclist_id IN :rider_ids
       AND w.workout_datetime >= :start AND w.workout_datetime < :end
       AND {ride_happened_sql("w")}
-      AND NOT EXISTS (
-          SELECT 1 FROM dbo.workouts AS o
-          WHERE o.workout_tp_id = w.workout_tp_id AND o.workout_id <> w.workout_id
-            AND {ride_happened_sql("o")}
-            AND ({_has_gps_sql("o")} > {_has_gps_sql("w")}
-                 OR ({_has_gps_sql("o")} = {_has_gps_sql("w")} AND o.workout_id < w.workout_id))
-      )
+      AND {best_copy_sql("w")}
     ORDER BY w.cyclist_id, w.workout_datetime, w.workout_id, d.mil_s_offset
     """
 ).bindparams(bindparam("rider_ids", expanding=True))
@@ -138,10 +143,15 @@ def _position(row: Mapping[str, Any]) -> Position:
 # --- Endpoints
 
 
+def _today() -> date:
+    """In a function of its own, so tests can choose the day."""
+    return date.today()
+
+
 @router.get("/locations", response_model=list[RiderLocation], summary="Last known position of each rider")
 def locations(conn: ReadConnection, rider_ids: RiderIds) -> list[RiderLocation]:
     """One entry per requested rider, in the same order."""
-    today = date.today()
+    today = _today()
     # Ride times are local to the rider, so a ride in Australia can already be on tomorrow's date.
     start, end = day_bounds(today - timedelta(days=LAST_KNOWN_DAYS), today + timedelta(days=1))
     rows = conn.execute(LOCATIONS_SQL, {"rider_ids": rider_ids, "start": start, "end": end}).mappings().all()

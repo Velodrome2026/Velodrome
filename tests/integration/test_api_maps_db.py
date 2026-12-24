@@ -5,9 +5,12 @@ from datetime import date, datetime, time, timedelta
 import pytest
 from sqlalchemy import text
 
+from velodrome.api import maps
+
 pytestmark = pytest.mark.integration
 
 DAY = date(2024, 5, 10)
+TODAY = date(2031, 5, 20)
 TP_ID = 9_200_000_000
 HERE, THERE = (31.25, 34.75), (32.0, 35.0)
 NO_GPS = (None, None)
@@ -44,7 +47,9 @@ def add_ride(rollback_conn, test_cyclist):
 
 
 @pytest.fixture
-def location(client, test_cyclist):
+def location(client, test_cyclist, monkeypatch):
+    monkeypatch.setattr(maps, "_today", lambda: TODAY)
+
     def get():
         response = client.get("/api/maps/locations", params={"rider_ids": [test_cyclist]})
         assert response.status_code == 200, response.text
@@ -72,7 +77,7 @@ def routes(client, test_cyclist):
 
 
 def days_ago(days, at=time(9)):
-    return datetime.combine(date.today() - timedelta(days=days), at)
+    return datetime.combine(TODAY - timedelta(days=days), at)
 
 
 # --- locations
@@ -109,6 +114,22 @@ def test_rider_who_does_not_exist_has_no_location(client):
     assert response.json() == [{"rider_id": 2_000_000_000, "position": None, "recorded_at": None}]
 
 
+def test_time_comes_from_the_copy_with_a_ride_time_and_the_position_from_the_one_with_gps(add_ride, location):
+    add_ride(days_ago(4, time(0)), [THERE, HERE], hours=None, tp_id=TP_ID)
+    add_ride(days_ago(2), tp_id=TP_ID)
+    add_ride(days_ago(3), [THERE])
+    assert location() == (HERE, (days_ago(2) + timedelta(minutes=1)).isoformat())
+
+
+def test_minute_with_an_impossible_time_is_skipped(add_ride, rollback_conn, location):
+    ride = add_ride(days_ago(1), [HERE])
+    rollback_conn.execute(
+        text("INSERT INTO dbo.workout_details (w_id, mil_s_offset, position_lat, position_long) VALUES (:r, :o, 1, 1)"),
+        {"r": ride, "o": 7 * 24 * 60 * 60_000},
+    )
+    assert location() == (HERE, days_ago(1).isoformat())
+
+
 # --- routes
 
 
@@ -141,20 +162,23 @@ def test_ride_without_gps_has_no_points_and_a_planned_workout_is_no_ride(add_rid
     assert routes() == {ridden: []}
 
 
-def test_of_a_ride_stored_twice_the_copy_with_gps_counts_then_the_first(add_ride, routes):
-    at = datetime.combine(DAY, time(9))
-    add_ride(at, tp_id=TP_ID)
-    with_gps = add_ride(at, [HERE], tp_id=TP_ID)
-    first = add_ride(at, [THERE], tp_id=TP_ID + 1)
-    add_ride(at, [THERE], tp_id=TP_ID + 1)
-    assert routes() == {with_gps: [HERE], first: [THERE]}
+def test_ride_stored_twice_has_the_day_and_time_of_one_copy_and_the_points_of_the_other(
+    add_ride, routes, client, test_cyclist
+):
+    """As in the real data: the copy with GPS has no ride time and starts at 00:00, often on another day."""
+    day_before = DAY - timedelta(days=1)
+    add_ride(datetime.combine(day_before, time(0)), [HERE, THERE], hours=None, tp_id=TP_ID)
+    timed = add_ride(datetime.combine(DAY, time(9)), tp_id=TP_ID)
+    assert routes() == {timed: [HERE, THERE]}
+    assert routes(day_before) == {}
+    [route] = client.get("/api/maps/routes", params={"rider_ids": [test_cyclist], "day": DAY.isoformat()}).json()
+    assert route["started_at"] == f"{DAY}T09:00:00"
 
 
-def test_copy_without_gps_on_another_day_is_not_a_second_ride(add_ride, routes):
-    add_ride(datetime.combine(DAY + timedelta(days=1), time(0)), tp_id=TP_ID)
-    ride = add_ride(datetime.combine(DAY, time(9)), [HERE], tp_id=TP_ID)
-    assert routes() == {ride: [HERE]}
-    assert routes(DAY + timedelta(days=1)) == {}
+def test_two_equal_copies_are_one_route(add_ride, routes):
+    first = add_ride(datetime.combine(DAY, time(9)), [HERE], tp_id=TP_ID)
+    add_ride(datetime.combine(DAY, time(9)), [HERE], tp_id=TP_ID)
+    assert routes() == {first: [HERE]}
 
 
 def test_planned_copy_does_not_hide_the_ride(add_ride, routes):

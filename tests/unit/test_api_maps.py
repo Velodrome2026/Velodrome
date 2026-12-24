@@ -1,7 +1,8 @@
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 
 import pytest
 
+from velodrome.api import maps
 from velodrome.api.contract import MAX_RIDERS, SAMPLE_HEADER
 from velodrome.api.maps import LOCATIONS_SQL, ROUTES_SQL, build_locations, build_routes
 
@@ -68,11 +69,11 @@ def test_locations_endpoint_returns_real_data(get):
     assert SAMPLE_HEADER not in response.headers
 
 
-def test_locations_look_back_seven_days(get):
+def test_locations_look_back_seven_days(get, monkeypatch):
+    monkeypatch.setattr(maps, "_today", lambda: date(2026, 3, 5))
     conn = FakeConnection()
     get(conn, LOCATIONS, rider_ids=[1])
-    assert conn.params["start"].date() == date.today() - timedelta(days=7)
-    assert conn.params["rider_ids"] == [1]
+    assert conn.params == {"rider_ids": [1], "start": datetime(2026, 2, 26), "end": datetime(2026, 3, 7)}
 
 
 # --- routes
