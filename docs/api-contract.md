@@ -3,7 +3,7 @@
 **For:** everyone who builds or calls an endpoint of the new app.
 **When:** before you start a backend or frontend task, and whenever a request or response has to change.
 
-Every endpoint already exists and returns made-up data, so frontend and backend can work at the same time. The
+Every endpoint already exists. Those not marked "done" return made-up data, so frontend and backend can work at the same time. The
 exact fields are in the code and on the docs page: run `python -m velodrome.api` and open http://localhost:8000/docs.
 
 ## Endpoints
@@ -14,8 +14,8 @@ exact fields are in the code and on the docs page: run `python -m velodrome.api`
 | `POST /api/auth/login` | Token and user | `auth.py` | #23 |
 | `GET /api/auth/me` | The signed-in user | `auth.py` | #23 |
 | `POST /api/auth/signup` | Saves a pending account | `auth.py` | #50 |
-| `GET /api/teams` | Teams and their seasons | `roster.py` | #27 |
-| `GET /api/riders` | Roster of a team and season | `roster.py` | #27 |
+| `GET /api/teams` | Teams and their seasons | `roster.py` | done |
+| `GET /api/riders` | Roster of a team and season | `roster.py` | done |
 | `GET /api/metrics` | The 54 metrics: name, unit, last day with data | `metrics.py` | #44 |
 | `POST /api/summary` | Values per rider and period, for every chart | `metrics.py` | #29, #30, #40 |
 | `GET /api/power-benchmarks` | Benchmark levels, W and W/kg | `power_profile.py` | #38 |

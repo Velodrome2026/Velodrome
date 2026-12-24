@@ -48,7 +48,8 @@ Details: [references/entities.md](references/entities.md).
 
 Apply all of these to rides. The first version of the app implemented them as
 `velodrome.data.rules.clean_rides_cte(where)` (with `power_and_hr_columns()` and `is_race_title`); that code
-was removed on 2026-12-24 and is kept in the git tag `archive/app-v1-2026-12-24`. The rules themselves still hold:
+was removed on 2026-12-24 and is kept in the git tag `archive/app-v1-2026-12-24`. The rules themselves still hold.
+Back in the code so far: "a ride needs a time, power or minute data", as `velodrome.data.rules.ride_happened_sql(alias)`.
 
 | Rule | Why |
 |---|---|
