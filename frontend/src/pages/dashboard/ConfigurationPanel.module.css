@@ -20,7 +20,7 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  width: 112px;
+  width: 136px; /* fits "Last 12 weeks of 2024" */
   height: var(--control-height-lg);
   color: var(--color-text-muted);
   font-size: var(--text-xs);

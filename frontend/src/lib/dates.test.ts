@@ -1,10 +1,24 @@
 import { expect, test } from 'vitest'
-import { axisLabel, formatDay, isDateChoice, lastWeeks, parseDay, periodName } from './dates'
+import { axisLabel, formatDay, isDateChoice, lastWeeks, parseDay, periodName, rangeOf } from './dates'
 
 test('the last weeks end today, on the local day', () => {
   // Just after midnight: in Israel the UTC day is still the day before.
   expect(lastWeeks(12, new Date(2026, 11, 9, 0, 30))).toEqual({ start: '2026-09-16', end: '2026-12-09' })
   expect(lastWeeks(1, new Date(2026, 0, 3, 23, 30))).toEqual({ start: '2025-12-27', end: '2026-01-03' })
+})
+
+test.each([
+  ['a past season: its last day', 2024, { start: '2024-10-08', end: '2024-12-31' }],
+  ['this season: today', 2026, { start: '2026-10-01', end: '2026-12-24' }],
+  ['a season that has not begun: today', 2027, { start: '2026-10-01', end: '2026-12-24' }],
+  ['no season yet: today', undefined, { start: '2026-10-01', end: '2026-12-24' }],
+])('weeks back end on the right day for %s', (_, season, range) => {
+  expect(rangeOf({ weeks: 12 }, season, new Date(2026, 11, 24, 0, 30))).toEqual(range)
+})
+
+test('chosen days stay the same in every season', () => {
+  const days = { start: '2023-03-01', end: '2023-03-31' }
+  expect(rangeOf(days, 2024)).toBe(days)
 })
 
 test('days are shown day first', () => {

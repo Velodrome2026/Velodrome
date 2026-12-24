@@ -1,9 +1,13 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { formatDay, lastWeeks } from '../../lib/dates'
 import { ACCOUNTS, type fakeApi } from '../../test/fakeApi'
 import { openApp } from '../../test/openApp'
+
+// Season 2026 of the test data is the current one. Only the date is fixed; timers run as always.
+beforeEach(() => void vi.setSystemTime(new Date(2026, 11, 24, 12)))
+afterEach(() => void vi.useRealTimers())
 
 async function open() {
   const api = await openApp()
@@ -77,6 +81,30 @@ test('the slider moves the dates, and the riders and their classes are asked for
   const { start, end } = lastWeeks(4)
   const asked = expect.stringContaining(`season=2026&start_date=${start}&end_date=${end}`)
   await waitFor(() => expect(lastAsked(api)).toEqual([asked, asked]))
+})
+
+test('in a past season the weeks count back from its last day', async () => {
+  const api = await open()
+  const pickSeason = (season: string) => userEvent.selectOptions(screen.getByRole('combobox', { name: 'Season' }), season)
+  await pickSeason('2024')
+  expect(shownDates()).toEqual(['08/10/2024', '31/12/2024'])
+  fireEvent.change(panel().getByRole('slider', { name: 'Last 12 weeks of 2024' }), { target: { value: '4' } })
+  expect(shownDates()).toEqual(['03/12/2024', '31/12/2024'])
+  const asked = expect.stringContaining('season=2024&start_date=2024-12-03&end_date=2024-12-31')
+  await waitFor(() => expect(lastAsked(api)).toEqual([asked, asked]))
+  // The season and its dates change together: nothing was asked for 2024 with the dates of 2026.
+  expect(api.paths().filter((path) => path.includes('season=2024&start_date=2026'))).toEqual([])
+  await pickSeason('2026')
+  expect(shownDates()).toEqual(['26/11/2026', '24/12/2026'])
+  expect(panel().getByRole('slider', { name: 'Last 4 weeks' })).toBeInTheDocument()
+})
+
+test('a date range stays the same in another season', async () => {
+  await open()
+  await type('Start', '01/03/2023')
+  await type('End', '31/05/2023')
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Season' }), '2024')
+  expect(shownDates()).toEqual(['01/03/2023', '31/05/2023'])
 })
 
 test('typed dates are day first, and leave weeks back', async () => {

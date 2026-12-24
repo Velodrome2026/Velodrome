@@ -3,7 +3,7 @@ import { DateField } from '../../components/DateField'
 import { CheckIcon, ColumnsIcon } from '../../components/icons'
 import { SegmentedControl } from '../../components/SegmentedControl'
 import { Select } from '../../components/Select'
-import { FIRST_DAY, isoDay, MAX_WEEKS } from '../../lib/dates'
+import { FIRST_DAY, isoDay, isPastSeason, MAX_WEEKS } from '../../lib/dates'
 import { useRiders } from '../../riders/riders'
 import { CHART_GROUPS, CHARTS, type ChartId, type Columns } from './charts'
 import styles from './ConfigurationPanel.module.css'
@@ -74,9 +74,10 @@ export function ConfigurationPanel({ isOpen, shown, onToggleChart, columns, onCo
 
 /** The two days always show the dates in use. Changing one of them leaves "weeks back". */
 function Dates() {
-  const { dates, dateChoice, setDateChoice } = useRiders()
+  const { roster, dates, dateChoice, setDateChoice } = useRiders()
   const sliderId = useId()
   const weeks = 'weeks' in dateChoice ? dateChoice.weeks : null
+  const ofSeason = roster && isPastSeason(roster.season) ? ` of ${roster.season}` : ''
   const limits = { min: FIRST_DAY, max: isoDay() }
   return (
     <>
@@ -107,7 +108,7 @@ function Dates() {
       />
       {weeks !== null && (
         <div className={styles.weeks}>
-          <label htmlFor={sliderId}>{weeks === 1 ? 'Last week' : `Last ${weeks} weeks`}</label>
+          <label htmlFor={sliderId}>{(weeks === 1 ? 'Last week' : `Last ${weeks} weeks`) + ofSeason}</label>
           <input
             id={sliderId}
             type="range"
