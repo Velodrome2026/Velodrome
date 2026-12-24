@@ -6,7 +6,7 @@ users (kept, changed):
 - role           cleaned ('gues' -> 'guest') and checked: admin / coach / guest. Any other value stops
                  the migration (error 50050) instead of guessing.
 - email          widened to varchar(254); unique key renamed UQ_users_email.
-- password       unchanged: varchar(200) fits a scrypt hash in werkzeug's format (velodrome.accounts).
+- password       unchanged: varchar(200) fits an Argon2id hash, 97 characters (velodrome.accounts).
 
 New tables, one row per item (the old tables held one JSON list per user, and saving over an existing
 row was lost):

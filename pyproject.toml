@@ -15,6 +15,7 @@ dependencies = [
     "fastapi>=0.115",
     "uvicorn>=0.30",
     "alembic>=1.13",  # schema migrations (src/velodrome/migrations)
+    "argon2-cffi>=25.1",  # password hashing (accounts)
     "httpx2>=2",  # TrainingPeaks client (importer); also FastAPI's TestClient
 ]
 

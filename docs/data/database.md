@@ -75,9 +75,9 @@ Since migration `0005_accounts_saved_items` (2026-12-24, issue #22).
 
 - **One row per item**, so saving one chart, view or pin never rewrites the others. The old tables held one
   JSON list per user, and saving over an existing row was lost (Feature Review, problem 7).
-- **Passwords** are werkzeug-format hashes. New ones are scrypt (`velodrome.accounts.passwords`). The old
+- **Passwords** are stored only as hashes. New ones are Argon2id (`velodrome.accounts.passwords`). The old
   app's hashes still verify, including werkzeug's old `sha256$` format that current werkzeug refuses;
-  `needs_rehash()` tells the app to store a scrypt hash after the next sign-in. The dev backup holds only the
+  `needs_rehash()` tells the app to store an Argon2id hash after the next sign-in. The dev backup holds only the
   marker `scrubbed-no-login`; for local test users run `python -m velodrome.accounts.seed`.
 - **Role and status** are compared exactly (binary collation in the checks): `Admin` is refused.
 - **Carried over by the migration:** the role typo `gues` became `guest`, and the pins (rider ids that exist

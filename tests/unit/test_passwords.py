@@ -1,4 +1,5 @@
 import pytest
+from argon2 import PasswordHasher
 
 from velodrome.accounts.passwords import hash_password, needs_rehash, verify_password
 
@@ -16,7 +17,7 @@ WERKZEUG_OLD_SHA256 = "sha256$B63R29jHvne44LcP$3807ee22c8e236e0880aa1885b29fc756
 
 def test_new_hash_verifies_and_fits_the_password_column():
     stored = hash_password("Test-pass-1")
-    assert stored.startswith("scrypt:32768:8:1$")
+    assert stored.startswith("$argon2id$")
     assert len(stored) <= 200  # dbo.users.password is varchar(200)
     assert verify_password(stored, "Test-pass-1")
     assert not verify_password(stored, "test-pass-1")
@@ -38,9 +39,11 @@ def test_the_old_apps_sha256_hashes_verify_so_old_accounts_can_sign_in():
     assert not verify_password(WERKZEUG_OLD_SHA256, "wrong")
 
 
-def test_only_a_current_scrypt_hash_needs_no_rehash():
+def test_only_a_current_argon2id_hash_needs_no_rehash():
     assert not needs_rehash(hash_password("Test-pass-1"))
-    for stored in (WERKZEUG_SCRYPT.replace("32768", "16384"), WERKZEUG_PBKDF2, WERKZEUG_OLD_SHA256, None):
+    weaker = PasswordHasher(time_cost=1, memory_cost=8192, parallelism=1).hash("Test-pass-1")
+    assert verify_password(weaker, "Test-pass-1")  # older settings still sign in
+    for stored in (weaker, WERKZEUG_SCRYPT, WERKZEUG_PBKDF2, WERKZEUG_OLD_SHA256, "$argon2id$broken", None):
         assert needs_rehash(stored)
 
 
@@ -56,6 +59,8 @@ def test_only_a_current_scrypt_hash_needs_no_rehash():
         "md5:1$salt$abc",
         "pbkdf2:nohash:1000$salt$abc",
         "scrypt:x:8:1$salt$abc",
+        "$argon2id$broken",
+        "$argon2id$v=19$m=65536,t=3,p=4$\u00e9$\u00e9",
     ],
 )
 def test_unknown_or_unusable_hash_never_verifies(stored):
