@@ -53,13 +53,15 @@ test('team, season, riders and order stay when moving between pages', async () =
   await userEvent.click(riderButton('Finn'))
   await userEvent.click(screen.getByRole('button', { name: 'Sort riders' }))
   await userEvent.click(screen.getByRole('button', { name: 'Sort by Name Z-A' }))
-  const requests = api.fetch.mock.calls.length
+  // The Maps page loads its own data each time. The panel's data is not loaded again.
+  const panelRequests = () => api.requests().filter(({ path }) => !path.startsWith('/api/maps/')).length
+  const before = panelRequests()
   for (const page of ['Maps', 'Dashboard', 'Help', 'Maps']) await goTo(page)
   expect(season()).toHaveValue('2024')
   expect(team()).toHaveDisplayValue('Israel - Premier Tech (2023-2024)')
   expect(riderNames()).toEqual(['Finn', 'Dan'])
   expect(selected()).toEqual(['Finn', 'Dan'])
-  expect(api.fetch).toHaveBeenCalledTimes(requests)
+  expect(panelRequests()).toBe(before)
 })
 
 test('choices made while a roster is loading are not lost, and a late answer changes nothing', async () => {

@@ -1,5 +1,6 @@
 import { vi } from 'vitest'
 import type { Rider, Team, User } from '../api'
+import { fakeMaps } from './fakeMaps'
 
 /** One account per role. All have the same password. */
 export const ACCOUNTS: Record<User['role'], User> = {
@@ -68,6 +69,7 @@ export function fakeApi() {
     if (url.pathname === '/api/teams') return json(TEAMS)
     if (url.pathname === '/api/pins') return json([user.user_id])
     if (url.pathname === '/api/views' || url.pathname === '/api/graphs') return json([])
+    if (url.pathname.startsWith('/api/maps/')) return json(fakeMaps(url))
     const roster = `${url.searchParams.get('team')} ${url.searchParams.get('season')}`
     // Ignores the abort signal on purpose: a cancelled answer can still arrive.
     if (holding) await new Promise<void>((resolve) => waiting.set(roster, resolve))

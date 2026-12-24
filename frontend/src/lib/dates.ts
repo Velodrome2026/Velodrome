@@ -23,6 +23,12 @@ export function lastWeeks(weeks: number, today = new Date()): DateRange {
 /** "2026-12-09" as "09/12/2026", the format of every date in the app. */
 export const formatDay = (day: string) => day.split('-').reverse().join('/')
 
+/** "2026-12-09T08:51:30" as "08:51". Times have no timezone: they are local to the rider, so never convert them. */
+export const formatTime = (time: string) => time.slice(11, 16)
+
+/** "2026-12-09T08:51:30" as "09/12/2026 08:51". */
+export const formatDayTime = (time: string) => `${formatDay(time.slice(0, 10))} ${formatTime(time)}`
+
 /** "9/12/2026" as "2026-12-09". null: not a real day. */
 export function parseDay(text: string): string | null {
   const match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text.trim())

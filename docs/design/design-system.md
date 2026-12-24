@@ -41,6 +41,7 @@ screens from 1366 px wide.
 | [charts.ts](../../frontend/src/pages/dashboard/charts.ts) | The 21 ready-made charts: id, name and group |
 | [ChartCard](../../frontend/src/charts/ChartCard.tsx) | Every chart: line, scatter, bars or radar, with its legend, settings, zoom and states. Get its riders from `useChartRiders()`. All kinds are at `/dev/charts` in development |
 | [RiderMark](../../frontend/src/riders/RiderMark.tsx) | The rider's colour and shape, always next to the rider's name |
+| [MapView](../../frontend/src/pages/maps/MapView.tsx) | A map with riders' places or routes, on OpenStreetMap's images. What it shows must also be in a list or text beside it, because its markers can't be reached with the keyboard |
 | [Popover](../../frontend/src/components/Popover.tsx) | A button that opens a small box: a list of choices, or settings |
 | [MessagePage](../../frontend/src/pages/MessagePage.tsx) | A page that is only a title and a short message |
 
