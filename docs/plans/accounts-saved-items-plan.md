@@ -1,7 +1,7 @@
 # Plan: accounts and saved items (issue #22)
 
 **For:** the team, before the new app's login and saved screens are built.
-**Status:** merged in PR #56, migration `0005_accounts_saved_items`. Not yet run on the VM.
+**Status:** merged in PR #56, migration `0005_accounts_saved_items`. Running it on the VM is a separate step (see Testing).
 
 ## What we found (local dev backup, 2026-12-24)
 
