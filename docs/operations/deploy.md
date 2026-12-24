@@ -1,10 +1,9 @@
 # Deploying to the VM
 
-> **Paused, 2026-12-24: don't push a `v*` tag.** The new app is being rebuilt from zero; its API and web app were
-> removed (archived as the tag `archive/app-v1-2026-12-24`). The deploy's smoke checks need `/api/health`,
-> `/api/seasons` and the web app, so a release without them fails and rolls back. The VM keeps running the last
-> release, and the TrainingPeaks importer runs from it ([importer.md](importer.md)). Resume releases once the new
-> app has an API again.
+> **Staging only for now: push only `-rc` tags.** The new app is being rebuilt from zero and isn't ready for prod.
+> A plain version tag on `main` continues to prod, and the TrainingPeaks importer runs from the prod release
+> ([importer.md](importer.md)). To try the new app on the VM, see "Trying a version on staging first" below. Prod
+> releases resume with [issue #53](https://github.com/Velodrome2026/Velodrome/issues/53).
 
 Velodrome runs on the university VM (`ISE-NODEJS-W15`) in two copies:
 
@@ -49,8 +48,10 @@ by hand. Merging a PR deploys nothing; the team decides when a version is ready 
 If something is wrong after a release, [roll back](#rolling-back) (seconds), then fix it with a new version.
 Never move or re-push an existing tag: use the next number.
 
-**Trying a version on staging first:** tag a commit that is **not** on `main`, with a suffix, e.g.
-`v0.2.0-rc.1` on your branch. The run stops after staging. Open http://127.0.0.1:8001 in a browser on the VM
+**Trying a version on staging first:** tag your branch with a suffix, e.g. `v0.2.0-rc.1`. A tag with a
+`-` suffix always stops after staging. To deploy that version again by hand, run the `deploy.bat` from its own folder,
+`C:\VelodromeApp\staging\releases\<tag>\scripts\`: the one in `C:\VelodromeApp\scripts` comes from the last prod
+release, whose checks still need the old app's `/api/seasons`. Open http://127.0.0.1:8001 in a browser on the VM
 (Remote Desktop) to look at it.
 
 ### What's in the release package
@@ -75,8 +76,8 @@ changes that folder.
 3. **Database check** (`python -m velodrome.db.check`) with that environment's settings file. If it fails,
    stop. The running version keeps running.
 4. **Switch:** stop the service, point `current` at the new release, start the service.
-5. **Smoke checks** for up to 60 seconds: `/api/health` says ok, `/api/seasons` answers, and `/` returns the
-   web app. If one fails, switch `current` back to the previous release and restart.
+5. **Smoke checks** for up to 60 seconds: `/api/health` says ok and `/` returns the web app. If one fails, switch
+   `current` back to the previous release and restart.
 6. **Record** one line in `C:\VelodromeApp\<env>\deployed.log`, and keep the newest 5 releases.
 
 Only one deploy per environment runs at a time (`deploy.lock`).

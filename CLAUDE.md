@@ -11,7 +11,7 @@ since 2026-12-06, as a temporary step back until the new app is ready.
 
 **The new app is being rebuilt from zero.** The first version (FastAPI API + React frontend) was removed on
 2026-12-24 and is tagged `archive/app-v1-2026-12-24`. What remains: the TrainingPeaks importer (the data
-connector), the DB layer and migrations, and the CI/CD pipeline.
+connector), the DB layer and migrations, and the CI/CD pipeline. The new app starts as an empty API and web page.
 
 The team works on Windows laptops. One Windows VM hosts the production database and is the only place
 that talks to TrainingPeaks.
@@ -25,7 +25,8 @@ that talks to TrainingPeaks.
 
 ## Repo layout
 ```
-src/velodrome/      the Python package (db/, data/, importer/, migrations/)
+src/velodrome/      the Python package (api/, db/, data/, importer/, migrations/)
+frontend/           React + TypeScript web app (Vite); /api proxied to 127.0.0.1:8000
 scripts/            PowerShell helper scripts
 tests/              unit/ and integration/
 docs/               guides and reference, see "Read when relevant"
@@ -104,8 +105,8 @@ lists every variable with comments. `.env` is never committed; `.env.example` is
 - **Deploy:** a version tag (`v0.1.0`) → CI → staging → prod (prod only for tags on `main`), run by a
   self-hosted GitHub runner on the VM. VM folder `C:\VelodromeApp`, `.env.prod` / `.env.staging`, services on
   127.0.0.1:8000 (prod, behind Apache) and :8001 (staging, VM only). Rollback: `deploy.bat <staging|prod> <tag>`.
-  See [docs/operations/deploy.md](docs/operations/deploy.md). **No `v*` tag until the new app has an API again:**
-  the deploy's smoke checks need it, and the VM's importer keeps running from the last release.
+  See [docs/operations/deploy.md](docs/operations/deploy.md). **Until issue #53, push only `-rc`
+  tags (staging):** a plain tag on `main` goes to prod, and the VM's importer runs from the prod release.
 
 ## Common commands (Windows PowerShell)
 ```powershell
@@ -117,6 +118,8 @@ python -m velodrome.db.inventory      # read-only data report -> docs/data/data-
 python -m velodrome.db.migrate upgrade # apply schema migrations (first time: stamp 0001_baseline)
 python -m velodrome.importer backfill --dry-run   # TP import plan (live TP calls only on the VM)
 python -m velodrome.data.match_names  # suggest rider ids for team-form names (then review, docs/data/rider-names.md)
+python -m velodrome.api               # API on http://localhost:8000 (endpoints at /docs)
+cd frontend; npm install; npm run dev # web app on http://localhost:5173 (npm run check = types + lint, npm test)
 ```
 
 ## Read when relevant

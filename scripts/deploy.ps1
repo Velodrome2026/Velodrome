@@ -14,7 +14,7 @@
   3. Check the database connection with that environment's settings file. On failure stop here;
      the running version is not touched.
   4. Stop the service, point C:\VelodromeApp\<env>\current at the release, start the service.
-  5. Smoke checks for up to 60 s: /api/health says ok, /api/seasons answers, / returns the web app.
+  5. Smoke checks for up to 60 s: /api/health says ok, / returns the web app.
      On failure switch current back to the previous release, restart, and exit with an error.
   6. Add a line to C:\VelodromeApp\<env>\deployed.log and keep the newest 5 releases.
 
@@ -125,7 +125,6 @@ function Test-Release {
         try {
             $health = (Get-Page '/api/health').Content | ConvertFrom-Json
             if ($health.status -ne 'ok') { $problem = "/api/health status $($health.status)"; Start-Sleep 3; continue }
-            [void](Get-Page '/api/seasons')
             $page = (Get-Page '/').Content
             if ($page -notmatch 'id="root"') { return '/ did not return the web app' }
             return $null
