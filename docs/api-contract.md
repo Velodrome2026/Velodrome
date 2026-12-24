@@ -21,9 +21,9 @@ exact fields are in the code and on the docs page: run `python -m velodrome.api`
 | `GET /api/power-benchmarks` | Benchmark levels, W and W/kg | `power_profile.py` | #38 |
 | `GET /api/rider-classes` | Sprinter, climber and so on | `power_profile.py` | #32 |
 | `GET /api/power-filter` | Riders who reach a level | `power_profile.py` | #41 |
-| `GET /api/pins`, `PUT` and `DELETE /api/pins/{rider_id}` | Pinned riders | `saved_items.py` | #33 |
-| `GET`, `POST /api/views`, `PUT` and `DELETE /api/views/{view_id}` | Saved views | `saved_items.py` | #43 |
-| `GET`, `POST /api/graphs`, `PUT` and `DELETE /api/graphs/{graph_id}` | The user's own graphs | `saved_items.py` | #44 |
+| `GET /api/pins`, `PUT` and `DELETE /api/pins/{rider_id}` | Pinned riders | `saved_items.py` | done |
+| `GET`, `POST /api/views`, `PUT` and `DELETE /api/views/{view_id}` | Saved views | `saved_items.py` | done |
+| `GET`, `POST /api/graphs`, `PUT` and `DELETE /api/graphs/{graph_id}` | The user's own graphs | `saved_items.py` | done |
 | `GET /api/maps/locations`, `GET /api/maps/routes` | Last positions, routes of a day | `maps.py` | #47 |
 
 ## Rules for every endpoint
@@ -35,13 +35,16 @@ exact fields are in the code and on the docs page: run `python -m velodrome.api`
 - **`rider_id`** is `cyclists.cyclist_id`, never the TrainingPeaks id.
 - **Lists in an address** repeat the name: `?rider_ids=1&rider_ids=2`. `W/kg` in an address must be encoded (`W%2Fkg`).
 - **The user comes from the token**, sent as `Authorization: Bearer <token>`. No request carries a user id or a role.
-  Every endpoint needs a token except login, sign-up and health (#24).
+  Every endpoint needs a token except login, sign-up and health.
+- **Admins and coaches see everything. A guest can sign in** and read `/api/auth/me`, but every other request answers
+  403. The role is read from the database on each request, so a change works at once.
+- **Saved items are the user's own.** Another user's item answers 404, like one that doesn't exist.
 - **Errors** are `{"detail": "One sentence."}`, which can be shown to the user:
 
   | Status | Meaning |
   |---|---|
   | 401 | Not signed in, or the session ended |
-  | 403 | Signed in, but not allowed |
+  | 403 | Signed in, but not allowed: a guest. At login: the account is still pending |
   | 404 | No such item, or it belongs to someone else |
   | 409 | The name is already taken |
   | 422 | The request breaks the contract. Here `detail` is FastAPI's list of problems, so show a general message instead |
@@ -77,6 +80,10 @@ To compare with an earlier period, send the request again with earlier dates.
 2. Remove the sample data. Until then the answer carries the header `X-Sample-Data: true`, which comes from
    `Depends(sample_data)` on the file's router. If the file still has other samples, move it to those endpoints.
 3. Move the endpoint's line from `tests/unit/test_api_contract.py` to its own tests.
+
+The login and role check is already there: `api/app.py` adds `require_staff` to every module except `health` and `auth`.
+Register a new module in that same group; `tests/unit/test_api_access.py` fails if a route is left open. If the answer
+depends on the user, take `user: CurrentUser` (`api/deps.py`), filter the SQL by `user.id`, and test it with two users.
 
 Domain rules and SQL that others can use go in `src/velodrome/data/`. API files don't import from each other; what
 they share is in `contract.py`.

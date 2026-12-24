@@ -6,8 +6,9 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
+from velodrome.accounts.users import Account
 from velodrome.api.app import create_app
-from velodrome.api.deps import get_connection
+from velodrome.api.deps import get_connection, get_current_user
 from velodrome.data.identity import aliases
 
 pytestmark = pytest.mark.integration
@@ -20,6 +21,8 @@ MAIN_TEAM = 2523
 def client(rollback_conn):
     app = create_app()
     app.dependency_overrides[get_connection] = lambda: rollback_conn
+    coach = Account(id=1, email="coach@velodrome.test", name="Test Coach", role="coach", status="active")
+    app.dependency_overrides[get_current_user] = lambda: coach
     return TestClient(app)
 
 

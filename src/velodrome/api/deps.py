@@ -79,5 +79,14 @@ def get_current_user(account_id: Annotated[int, Depends(get_token_account_id)], 
     return account
 
 
+CurrentUser = Annotated[Account, Depends(get_current_user)]
+
+
+def require_staff(account: CurrentUser) -> None:
+    """Admins and coaches only. A guest can sign in but gets no rider data (docs/acceptance-checklist.md, 1.11)."""
+    if not account.is_staff:
+        raise HTTPException(status_code=403, detail="Your account has no access to rider data.")
+
+
 def _unauthorized(detail: str) -> HTTPException:
     return HTTPException(status_code=401, detail=detail, headers={"WWW-Authenticate": "Bearer"})

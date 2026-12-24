@@ -24,8 +24,8 @@ SUMMARY = {
 
 
 @pytest.fixture
-def client(make_client):
-    return make_client()
+def client(make_coach_client):
+    return make_coach_client()
 
 
 def test_contract_file_matches_the_code():
@@ -55,17 +55,6 @@ def test_contract_file_matches_the_code():
             {"params": FILTER},
             200,
         ),
-        ("GET", "/api/pins", {}, 200),
-        ("PUT", "/api/pins/5", {}, 204),
-        ("DELETE", "/api/pins/5", {}, 204),
-        ("GET", "/api/views", {}, 200),
-        ("POST", "/api/views", {"json": VIEW}, 201),
-        ("PUT", "/api/views/1", {"json": VIEW}, 200),
-        ("DELETE", "/api/views/1", {}, 204),
-        ("GET", "/api/graphs", {}, 200),
-        ("POST", "/api/graphs", {"json": {"name": "G", "definition": LINE}}, 201),
-        ("PUT", "/api/graphs/1", {"json": {"name": "G", "definition": LINE}}, 200),
-        ("DELETE", "/api/graphs/1", {}, 204),
         ("GET", "/api/maps/locations", {"params": {"rider_ids": [1, 2]}}, 200),
         ("GET", "/api/maps/routes", {"params": {"rider_ids": [1, 2], "day": "2026-12-01"}}, 200),
     ],
@@ -82,18 +71,6 @@ def test_summary_has_one_result_per_rider_and_series_and_one_value_per_period(cl
     assert body["periods"] == ["2026-12-28", "2027-01-04", "2027-01-11"]
     assert [(r["rider_id"], r["series"]) for r in body["results"]] == [(1, 0), (1, 1), (2, 0), (2, 1)]
     assert all(len(r["values"]) == 3 for r in body["results"])
-
-
-@pytest.mark.parametrize("definition", [
-    LINE | LAST_YEAR,
-    {"type": "bar_total", "series": [{"metric": "tss", "summary": "top3"}]},
-    {"type": "bar_time", "series": TSS, **TIME},
-    {"type": "scatter", "series": TSS, "threshold_pct": 30, **TIME},
-])
-def test_each_graph_type_comes_back_as_it_was_sent(client, definition):
-    saved = client.post("/api/graphs", json={"name": "G", "definition": definition}).json()["definition"]
-    assert saved["type"] == definition["type"]
-    assert definition.items() <= saved.items() or definition["type"] == "line"
 
 
 @pytest.mark.parametrize(("path", "body"), [
