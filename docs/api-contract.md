@@ -1,0 +1,105 @@
+# API contract
+
+**For:** everyone who builds or calls an endpoint of the new app.
+**When:** before you start a backend or frontend task, and whenever a request or response has to change.
+
+Every endpoint already exists and returns made-up data, so frontend and backend can work at the same time. The
+exact fields are in the code and on the docs page: run `python -m velodrome.api` and open http://localhost:8000/docs.
+
+## Endpoints
+
+| Endpoint | What it gives | File in `src/velodrome/api/` | Real code |
+|---|---|---|---|
+| `GET /api/health` | API and database status | `health.py` | done |
+| `POST /api/auth/login` | Token and user | `auth.py` | #23 |
+| `GET /api/auth/me` | The signed-in user | `auth.py` | #23 |
+| `POST /api/auth/signup` | Saves a pending account | `auth.py` | #50 |
+| `GET /api/teams` | Teams and their seasons | `roster.py` | #27 |
+| `GET /api/riders` | Roster of a team and season | `roster.py` | #27 |
+| `GET /api/metrics` | The 54 metrics: name, unit, last day with data | `metrics.py` | #44 |
+| `POST /api/summary` | Values per rider and period, for every chart | `metrics.py` | #29, #30, #40 |
+| `GET /api/power-benchmarks` | Benchmark levels, W and W/kg | `power_profile.py` | #38 |
+| `GET /api/rider-classes` | Sprinter, climber and so on | `power_profile.py` | #32 |
+| `GET /api/power-filter` | Riders who reach a level | `power_profile.py` | #41 |
+| `GET /api/pins`, `PUT` and `DELETE /api/pins/{rider_id}` | Pinned riders | `saved_items.py` | #33 |
+| `GET`, `POST /api/views`, `PUT` and `DELETE /api/views/{view_id}` | Saved views | `saved_items.py` | #43 |
+| `GET`, `POST /api/graphs`, `PUT` and `DELETE /api/graphs/{graph_id}` | The user's own graphs | `saved_items.py` | #44 |
+| `GET /api/maps/locations`, `GET /api/maps/routes` | Last positions, routes of a day | `maps.py` | #47 |
+
+## Rules for every endpoint
+
+- **Missing is `null`, never 0.** Charts draw a gap for it.
+- **Units** are in the field name or in the metric. Watts and W/kg are separate metrics (`power_5s_w`, `power_5s_wkg`).
+- **Dates** are `YYYY-MM-DD`, and `start_date` and `end_date` are both included. Times have no timezone. The browser formats them.
+- **Weeks** start on Monday. A period is named by its first day.
+- **`rider_id`** is `cyclists.cyclist_id`, never the TrainingPeaks id.
+- **Lists in an address** repeat the name: `?rider_ids=1&rider_ids=2`. `W/kg` in an address must be encoded (`W%2Fkg`).
+- **The user comes from the token**, sent as `Authorization: Bearer <token>`. No request carries a user id or a role.
+  Every endpoint needs a token except login, sign-up and health (#24).
+- **Errors** are `{"detail": "One sentence."}`, which can be shown to the user:
+
+  | Status | Meaning |
+  |---|---|
+  | 401 | Not signed in, or the session ended |
+  | 403 | Signed in, but not allowed |
+  | 404 | No such item, or it belongs to someone else |
+  | 409 | The name is already taken |
+  | 422 | The request breaks the contract. Here `detail` is FastAPI's list of problems, so show a general message instead |
+  | 429 | Too many failed logins |
+  | 503 | The database is not available |
+
+## How a chart gets its values
+
+`POST /api/summary` works in two steps, like the old app:
+
+1. `day_summary` turns the rides of one day into one value.
+2. `period_summary` turns the days into a week, month, year or the whole range. Days without a value don't count.
+   When it is left out, `sum` and `count` are summed, and `mean`, `max` and `min` stay the same.
+
+The answer has one list of `periods`, and each result has exactly one value per period.
+
+| Chart | `granularity` | Series |
+|---|---|---|
+| Distance Trend | `day` | `distance_km`, day `sum` |
+| TSS Weekly Average | `week` | `tss`, day `sum`, period `mean` |
+| Average Ride Temperature | `day` | `temperature_c`, day `mean`, `band` |
+| Best Powers | `range` | `power_5s_wkg` and three more, day `max` |
+| Team radar | `range` | the 10 radar durations, day `max` |
+| One-rider radar | `month` | the same, for one rider |
+| "Top 3" in a user's graph | `range` | day `max`, `top: 3` |
+
+To compare with an earlier period, send the request again with earlier dates.
+
+## Building a real endpoint
+
+1. Work in the file from the table. Keep the models and the address; replace the function's body.
+2. Remove the sample data. Until then the answer carries the header `X-Sample-Data: true`, which comes from
+   `Depends(sample_data)` on the file's router. If the file still has other samples, move it to those endpoints.
+3. Move the endpoint's line from `tests/unit/test_api_contract.py` to its own tests.
+
+Domain rules and SQL that others can use go in `src/velodrome/data/`. API files don't import from each other; what
+they share is in `contract.py`.
+
+**Never release while an endpoint still returns sample data.**
+
+## Using it in the frontend
+
+`frontend/src/api-types.ts` is generated from the contract. Don't edit it, and don't write these types by hand:
+
+```ts
+import type { components } from './api-types'
+
+type Rider = components['schemas']['Rider']
+```
+
+## Changing the contract
+
+Agree the change first with whoever builds the other side. Then, in one pull request:
+
+```powershell
+python -m velodrome.api.openapi        # writes frontend/openapi.json
+cd frontend; npm run api-types         # writes frontend/src/api-types.ts
+```
+
+Commit both files. If they are missing or out of date, CI fails. That is on purpose: the contract can't change unnoticed.
+If two branches conflict in them, don't merge by hand: resolve the Python files and run both commands again.

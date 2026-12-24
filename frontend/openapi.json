@@ -1,0 +1,2556 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Velodrome API",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "API and database status",
+        "operationId": "health_api_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Sign in",
+        "operationId": "login_api_auth_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unknown email or wrong password: the same message for both",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Right password, but the account is still pending",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many failed attempts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "The signed-in user",
+        "operationId": "me_api_auth_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/signup": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Ask for an account (saved as pending)",
+        "description": "The answer is the same when the email already has an account.",
+        "operationId": "signup_api_auth_signup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teams": {
+      "get": {
+        "tags": [
+          "roster"
+        ],
+        "summary": "Teams and their seasons",
+        "operationId": "teams_api_teams_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Team"
+                  },
+                  "type": "array",
+                  "title": "Response Teams Api Teams Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/riders": {
+      "get": {
+        "tags": [
+          "roster"
+        ],
+        "summary": "The roster of a team and season, by name",
+        "description": "An empty list when there is no roster.",
+        "operationId": "riders_api_riders_get",
+        "parameters": [
+          {
+            "name": "start_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Start Date"
+            }
+          },
+          {
+            "name": "end_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "End Date"
+            }
+          },
+          {
+            "name": "team",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "main",
+                "development"
+              ],
+              "type": "string",
+              "title": "Team"
+            }
+          },
+          {
+            "name": "season",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2100,
+              "minimum": 2015,
+              "description": "Calendar year",
+              "title": "Season"
+            },
+            "description": "Calendar year"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Rider"
+                  },
+                  "title": "Response Riders Api Riders Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/metrics": {
+      "get": {
+        "tags": [
+          "metrics"
+        ],
+        "summary": "Every metric a chart can show",
+        "operationId": "metrics_api_metrics_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MetricInfo"
+                  },
+                  "type": "array",
+                  "title": "Response Metrics Api Metrics Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/summary": {
+      "post": {
+        "tags": [
+          "metrics"
+        ],
+        "summary": "Values per rider and period",
+        "operationId": "summary_api_summary_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SummaryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SummaryResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/power-benchmarks": {
+      "get": {
+        "tags": [
+          "power profile"
+        ],
+        "summary": "Benchmark levels per duration, W and W/kg",
+        "operationId": "benchmarks_api_power_benchmarks_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Benchmark"
+                  },
+                  "type": "array",
+                  "title": "Response Benchmarks Api Power Benchmarks Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rider-classes": {
+      "get": {
+        "tags": [
+          "power profile"
+        ],
+        "summary": "Each rider's class in the date range",
+        "operationId": "rider_classes_api_rider_classes_get",
+        "parameters": [
+          {
+            "name": "start_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Start Date"
+            }
+          },
+          {
+            "name": "end_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "End Date"
+            }
+          },
+          {
+            "name": "team",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "main",
+                "development"
+              ],
+              "type": "string",
+              "title": "Team"
+            }
+          },
+          {
+            "name": "season",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2100,
+              "minimum": 2015,
+              "description": "Calendar year",
+              "title": "Season"
+            },
+            "description": "Calendar year"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RiderClass"
+                  },
+                  "title": "Response Rider Classes Api Rider Classes Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/power-filter": {
+      "get": {
+        "tags": [
+          "power profile"
+        ],
+        "summary": "Riders who reach a benchmark level",
+        "operationId": "power_filter_api_power_filter_get",
+        "parameters": [
+          {
+            "name": "team",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "main",
+                "development"
+              ],
+              "type": "string",
+              "title": "Team"
+            }
+          },
+          {
+            "name": "season",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2100,
+              "minimum": 2015,
+              "description": "Calendar year",
+              "title": "Season"
+            },
+            "description": "Calendar year"
+          },
+          {
+            "name": "duration",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RadarDuration"
+            }
+          },
+          {
+            "name": "unit",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "W",
+                "W/kg"
+              ],
+              "type": "string",
+              "title": "Unit"
+            }
+          },
+          {
+            "name": "percentile",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "10",
+                "25",
+                "50",
+                "75",
+                "90"
+              ],
+              "type": "string",
+              "title": "Percentile"
+            }
+          },
+          {
+            "name": "months",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "3",
+                "6",
+                "12"
+              ],
+              "type": "string",
+              "title": "Months"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PowerFilterResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pins": {
+      "get": {
+        "tags": [
+          "saved items"
+        ],
+        "summary": "Pinned riders",
+        "operationId": "pins_api_pins_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1.0,
+                    "description": "`cyclist_id`, never the TrainingPeaks id"
+                  },
+                  "type": "array",
+                  "title": "Response Pins Api Pins Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pins/{rider_id}": {
+      "put": {
+        "tags": [
+          "saved items"
+        ],
+        "summary": "Pin a rider",
+        "description": "Pinning a pinned rider changes nothing.",
+        "operationId": "pin_api_pins__rider_id__put",
+        "parameters": [
+          {
+            "name": "rider_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Rider Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "The user has no such item",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "saved items"
+        ],
+        "summary": "Unpin a rider",
+        "description": "Unpinning a rider who isn't pinned changes nothing.",
+        "operationId": "unpin_api_pins__rider_id__delete",
+        "parameters": [
+          {
+            "name": "rider_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Rider Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/views": {
+      "get": {
+        "tags": [
+          "saved items"
+        ],
+        "summary": "Saved views, oldest first",
+        "operationId": "views_api_views_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/View"
+                  },
+                  "type": "array",
+                  "title": "Response Views Api Views Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "saved items"
+        ],
+        "summary": "Save a view",
+        "operationId": "create_view_api_views_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ViewInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/View"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The user already has an item with this name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/views/{view_id}": {
+      "put": {
+        "tags": [
+          "saved items"
+        ],
+        "summary": "Rename or change a view",
+        "operationId": "update_view_api_views__view_id__put",
+        "parameters": [
+          {
+            "name": "view_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "View Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ViewInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/View"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The user has no such item",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The user already has an item with this name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "saved items"
+        ],
+        "summary": "Delete a view",
+        "operationId": "delete_view_api_views__view_id__delete",
+        "parameters": [
+          {
+            "name": "view_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "View Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "The user has no such item",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/graphs": {
+      "get": {
+        "tags": [
+          "saved items"
+        ],
+        "summary": "The user's own graphs, oldest first",
+        "operationId": "graphs_api_graphs_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Graph"
+                  },
+                  "type": "array",
+                  "title": "Response Graphs Api Graphs Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "saved items"
+        ],
+        "summary": "Save a graph",
+        "operationId": "create_graph_api_graphs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GraphInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Graph"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The user already has an item with this name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/graphs/{graph_id}": {
+      "put": {
+        "tags": [
+          "saved items"
+        ],
+        "summary": "Change a graph",
+        "operationId": "update_graph_api_graphs__graph_id__put",
+        "parameters": [
+          {
+            "name": "graph_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Graph Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GraphInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Graph"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The user has no such item",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The user already has an item with this name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "saved items"
+        ],
+        "summary": "Delete a graph",
+        "description": "Views that use it keep working: a client skips a graph that no longer exists.",
+        "operationId": "delete_graph_api_graphs__graph_id__delete",
+        "parameters": [
+          {
+            "name": "graph_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Graph Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "The user has no such item",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/maps/locations": {
+      "get": {
+        "tags": [
+          "maps"
+        ],
+        "summary": "Last known position of each rider",
+        "description": "One entry per requested rider, in the same order.",
+        "operationId": "locations_api_maps_locations_get",
+        "parameters": [
+          {
+            "name": "rider_ids",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "`cyclist_id`, never the TrainingPeaks id"
+              },
+              "minItems": 1,
+              "maxItems": 60,
+              "description": "Repeat for each rider",
+              "title": "Rider Ids"
+            },
+            "description": "Repeat for each rider"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RiderLocation"
+                  },
+                  "title": "Response Locations Api Maps Locations Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/maps/routes": {
+      "get": {
+        "tags": [
+          "maps"
+        ],
+        "summary": "Rides of one day",
+        "description": "One entry per ride. A rider without a ride that day has none.",
+        "operationId": "routes_api_maps_routes_get",
+        "parameters": [
+          {
+            "name": "rider_ids",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "`cyclist_id`, never the TrainingPeaks id"
+              },
+              "minItems": 1,
+              "maxItems": 60,
+              "description": "Repeat for each rider",
+              "title": "Rider Ids"
+            },
+            "description": "Repeat for each rider"
+          },
+          {
+            "name": "day",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Day"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Route"
+                  },
+                  "title": "Response Routes Api Maps Routes Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "BarTimeGraph": {
+        "properties": {
+          "granularity": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week",
+              "month",
+              "year"
+            ],
+            "title": "Granularity"
+          },
+          "period_summary": {
+            "type": "string",
+            "enum": [
+              "sum",
+              "mean",
+              "max",
+              "min",
+              "count"
+            ],
+            "title": "Period Summary"
+          },
+          "granularity_configurable": {
+            "type": "boolean",
+            "title": "Granularity Configurable",
+            "default": false
+          },
+          "type": {
+            "type": "string",
+            "const": "bar_time",
+            "title": "Type"
+          },
+          "series": {
+            "$ref": "#/components/schemas/GraphSeries"
+          }
+        },
+        "type": "object",
+        "required": [
+          "granularity",
+          "period_summary",
+          "type",
+          "series"
+        ],
+        "title": "BarTimeGraph"
+      },
+      "BarTotalGraph": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "bar_total",
+            "title": "Type"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/TotalSeries"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Series"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "series"
+        ],
+        "title": "BarTotalGraph"
+      },
+      "Benchmark": {
+        "properties": {
+          "duration": {
+            "$ref": "#/components/schemas/RadarDuration"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "W",
+              "W/kg"
+            ],
+            "title": "Unit"
+          },
+          "p10": {
+            "type": "number",
+            "title": "P10"
+          },
+          "p25": {
+            "type": "number",
+            "title": "P25"
+          },
+          "p50": {
+            "type": "number",
+            "title": "P50"
+          },
+          "p75": {
+            "type": "number",
+            "title": "P75"
+          },
+          "p90": {
+            "type": "number",
+            "title": "P90"
+          }
+        },
+        "type": "object",
+        "required": [
+          "duration",
+          "unit",
+          "p10",
+          "p25",
+          "p50",
+          "p75",
+          "p90"
+        ],
+        "title": "Benchmark"
+      },
+      "ChartRef": {
+        "properties": {
+          "basic": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "trainings-total",
+                  "average-ride-temperature",
+                  "climb-trend",
+                  "distance-trend",
+                  "tss-weekly-average",
+                  "best-powers",
+                  "power-5s",
+                  "power-1min",
+                  "power-5min",
+                  "power-20min",
+                  "peak-power",
+                  "sleep-hours",
+                  "sleep-quality",
+                  "fatigue-sleep-more",
+                  "fatigue-activity-desire",
+                  "fatigue-level-today",
+                  "mood-feeling",
+                  "mood-train-satisfaction",
+                  "stress-levels",
+                  "travel-hours",
+                  "peak-power-per-cyclist"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Basic"
+          },
+          "graph_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Graph Id"
+          }
+        },
+        "type": "object",
+        "title": "ChartRef",
+        "description": "A ready-made chart or one of the user's graphs: exactly one of the two."
+      },
+      "ComparePeriod": {
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Amount"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week",
+              "month",
+              "year"
+            ],
+            "title": "Unit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount",
+          "unit"
+        ],
+        "title": "ComparePeriod",
+        "description": "The same chart, this far back."
+      },
+      "ErrorBody": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "ErrorBody"
+      },
+      "Graph": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^\\S(.*\\S)?$",
+            "title": "Name"
+          },
+          "definition": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LineGraph"
+              },
+              {
+                "$ref": "#/components/schemas/BarTotalGraph"
+              },
+              {
+                "$ref": "#/components/schemas/BarTimeGraph"
+              },
+              {
+                "$ref": "#/components/schemas/ScatterGraph"
+              }
+            ],
+            "title": "Definition",
+            "discriminator": {
+              "propertyName": "type",
+              "mapping": {
+                "bar_time": "#/components/schemas/BarTimeGraph",
+                "bar_total": "#/components/schemas/BarTotalGraph",
+                "line": "#/components/schemas/LineGraph",
+                "scatter": "#/components/schemas/ScatterGraph"
+              }
+            }
+          },
+          "graph_id": {
+            "type": "integer",
+            "title": "Graph Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "definition",
+          "graph_id"
+        ],
+        "title": "Graph"
+      },
+      "GraphInput": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^\\S(.*\\S)?$",
+            "title": "Name"
+          },
+          "definition": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LineGraph"
+              },
+              {
+                "$ref": "#/components/schemas/BarTotalGraph"
+              },
+              {
+                "$ref": "#/components/schemas/BarTimeGraph"
+              },
+              {
+                "$ref": "#/components/schemas/ScatterGraph"
+              }
+            ],
+            "title": "Definition",
+            "discriminator": {
+              "propertyName": "type",
+              "mapping": {
+                "bar_time": "#/components/schemas/BarTimeGraph",
+                "bar_total": "#/components/schemas/BarTotalGraph",
+                "line": "#/components/schemas/LineGraph",
+                "scatter": "#/components/schemas/ScatterGraph"
+              }
+            }
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "definition"
+        ],
+        "title": "GraphInput"
+      },
+      "GraphSeries": {
+        "properties": {
+          "metric": {
+            "$ref": "#/components/schemas/MetricKey"
+          },
+          "day_summary": {
+            "type": "string",
+            "enum": [
+              "sum",
+              "mean",
+              "max",
+              "min",
+              "count"
+            ],
+            "title": "Day Summary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "metric",
+          "day_summary"
+        ],
+        "title": "GraphSeries"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Health": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "database": {
+            "type": "string",
+            "title": "Database"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "database"
+        ],
+        "title": "Health"
+      },
+      "LineGraph": {
+        "properties": {
+          "granularity": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week",
+              "month",
+              "year"
+            ],
+            "title": "Granularity"
+          },
+          "period_summary": {
+            "type": "string",
+            "enum": [
+              "sum",
+              "mean",
+              "max",
+              "min",
+              "count"
+            ],
+            "title": "Period Summary"
+          },
+          "granularity_configurable": {
+            "type": "boolean",
+            "title": "Granularity Configurable",
+            "default": false
+          },
+          "type": {
+            "type": "string",
+            "const": "line",
+            "title": "Type"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/LineSeries"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Series"
+          },
+          "compare": {
+            "items": {
+              "$ref": "#/components/schemas/ComparePeriod"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "title": "Compare",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "granularity",
+          "period_summary",
+          "type",
+          "series"
+        ],
+        "title": "LineGraph"
+      },
+      "LineSeries": {
+        "properties": {
+          "metric": {
+            "$ref": "#/components/schemas/MetricKey"
+          },
+          "day_summary": {
+            "type": "string",
+            "enum": [
+              "sum",
+              "mean",
+              "max",
+              "min",
+              "count"
+            ],
+            "title": "Day Summary"
+          },
+          "band": {
+            "type": "boolean",
+            "title": "Band",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "metric",
+          "day_summary"
+        ],
+        "title": "LineSeries"
+      },
+      "LoginRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "minLength": 3,
+            "pattern": "^[^@\\s]+@[^@\\s]+$",
+            "title": "Email"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "title": "LoginRequest"
+      },
+      "LoginResult": {
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "title": "Access Token"
+          },
+          "expires_in_seconds": {
+            "type": "integer",
+            "title": "Expires In Seconds"
+          },
+          "user": {
+            "$ref": "#/components/schemas/User"
+          }
+        },
+        "type": "object",
+        "required": [
+          "access_token",
+          "expires_in_seconds",
+          "user"
+        ],
+        "title": "LoginResult"
+      },
+      "MetricInfo": {
+        "properties": {
+          "key": {
+            "$ref": "#/components/schemas/MetricKey"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "group": {
+            "type": "string",
+            "enum": [
+              "training",
+              "power",
+              "weight",
+              "wellness"
+            ],
+            "title": "Group"
+          },
+          "data_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Until"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "unit",
+          "group",
+          "data_until"
+        ],
+        "title": "MetricInfo"
+      },
+      "MetricKey": {
+        "type": "string",
+        "enum": [
+          "distance_km",
+          "elevation_gain_m",
+          "duration_h",
+          "tss",
+          "intensity_factor",
+          "calories",
+          "energy_kj",
+          "temperature_c",
+          "power_average_w",
+          "power_normalized_w",
+          "variability_index",
+          "power_5s_w",
+          "power_10s_w",
+          "power_12s_w",
+          "power_20s_w",
+          "power_30s_w",
+          "power_1min_w",
+          "power_2min_w",
+          "power_5min_w",
+          "power_6min_w",
+          "power_10min_w",
+          "power_12min_w",
+          "power_20min_w",
+          "power_30min_w",
+          "power_60min_w",
+          "power_90min_w",
+          "power_180min_w",
+          "power_5s_wkg",
+          "power_10s_wkg",
+          "power_12s_wkg",
+          "power_20s_wkg",
+          "power_30s_wkg",
+          "power_1min_wkg",
+          "power_2min_wkg",
+          "power_5min_wkg",
+          "power_6min_wkg",
+          "power_10min_wkg",
+          "power_12min_wkg",
+          "power_20min_wkg",
+          "power_30min_wkg",
+          "power_60min_wkg",
+          "power_90min_wkg",
+          "power_180min_wkg",
+          "weight_kg",
+          "profile_weight_kg",
+          "sleep_hours",
+          "sleep_quality",
+          "fatigue_sleep_more",
+          "fatigue_activity_desire",
+          "fatigue_level_today",
+          "mood_feeling",
+          "mood_train_satisfaction",
+          "stress_level",
+          "travel_hours"
+        ],
+        "title": "MetricKey"
+      },
+      "Position": {
+        "properties": {
+          "latitude": {
+            "type": "number",
+            "title": "Latitude"
+          },
+          "longitude": {
+            "type": "number",
+            "title": "Longitude"
+          }
+        },
+        "type": "object",
+        "required": [
+          "latitude",
+          "longitude"
+        ],
+        "title": "Position"
+      },
+      "PowerFilterResult": {
+        "properties": {
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date",
+            "title": "End Date"
+          },
+          "threshold": {
+            "type": "number",
+            "title": "Threshold"
+          },
+          "rider_ids": {
+            "items": {
+              "type": "integer",
+              "minimum": 1.0,
+              "description": "`cyclist_id`, never the TrainingPeaks id"
+            },
+            "type": "array",
+            "title": "Rider Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start_date",
+          "end_date",
+          "threshold",
+          "rider_ids"
+        ],
+        "title": "PowerFilterResult"
+      },
+      "RadarDuration": {
+        "type": "string",
+        "enum": [
+          "5s",
+          "10s",
+          "30s",
+          "1min",
+          "5min",
+          "10min",
+          "20min",
+          "30min",
+          "60min",
+          "180min"
+        ],
+        "title": "RadarDuration"
+      },
+      "Rider": {
+        "properties": {
+          "rider_id": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Rider Id",
+            "description": "`cyclist_id`, never the TrainingPeaks id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "short_name": {
+            "type": "string",
+            "title": "Short Name"
+          },
+          "has_rides": {
+            "type": "boolean",
+            "title": "Has Rides"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rider_id",
+          "name",
+          "short_name",
+          "has_rides"
+        ],
+        "title": "Rider"
+      },
+      "RiderClass": {
+        "properties": {
+          "rider_id": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Rider Id",
+            "description": "`cyclist_id`, never the TrainingPeaks id"
+          },
+          "rider_class": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "sprinter",
+                  "puncher",
+                  "climber",
+                  "time_trialist",
+                  "all_rounder",
+                  "domestique"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rider Class"
+          },
+          "strengths": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "sprinter",
+                "puncher",
+                "climber",
+                "time_trialist",
+                "all_rounder",
+                "domestique"
+              ]
+            },
+            "type": "array",
+            "title": "Strengths"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rider_id",
+          "rider_class",
+          "strengths"
+        ],
+        "title": "RiderClass"
+      },
+      "RiderLocation": {
+        "properties": {
+          "rider_id": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Rider Id",
+            "description": "`cyclist_id`, never the TrainingPeaks id"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Position"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recorded_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recorded At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rider_id",
+          "position",
+          "recorded_at"
+        ],
+        "title": "RiderLocation"
+      },
+      "Route": {
+        "properties": {
+          "ride_id": {
+            "type": "integer",
+            "title": "Ride Id"
+          },
+          "rider_id": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Rider Id",
+            "description": "`cyclist_id`, never the TrainingPeaks id"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/Position"
+            },
+            "type": "array",
+            "title": "Points"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ride_id",
+          "rider_id",
+          "started_at",
+          "points"
+        ],
+        "title": "Route"
+      },
+      "ScatterGraph": {
+        "properties": {
+          "granularity": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week",
+              "month",
+              "year"
+            ],
+            "title": "Granularity"
+          },
+          "period_summary": {
+            "type": "string",
+            "enum": [
+              "sum",
+              "mean",
+              "max",
+              "min",
+              "count"
+            ],
+            "title": "Period Summary"
+          },
+          "granularity_configurable": {
+            "type": "boolean",
+            "title": "Granularity Configurable",
+            "default": false
+          },
+          "type": {
+            "type": "string",
+            "const": "scatter",
+            "title": "Type"
+          },
+          "series": {
+            "$ref": "#/components/schemas/GraphSeries"
+          },
+          "threshold_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Threshold Pct",
+            "default": 20
+          },
+          "threshold_configurable": {
+            "type": "boolean",
+            "title": "Threshold Configurable",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "granularity",
+          "period_summary",
+          "type",
+          "series"
+        ],
+        "title": "ScatterGraph"
+      },
+      "SeriesRequest": {
+        "properties": {
+          "metric": {
+            "$ref": "#/components/schemas/MetricKey"
+          },
+          "day_summary": {
+            "type": "string",
+            "enum": [
+              "sum",
+              "mean",
+              "max",
+              "min",
+              "count"
+            ],
+            "title": "Day Summary"
+          },
+          "period_summary": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "sum",
+                  "mean",
+                  "max",
+                  "min",
+                  "count"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Summary"
+          },
+          "band": {
+            "type": "boolean",
+            "title": "Band",
+            "default": false
+          },
+          "top": {
+            "type": "integer",
+            "maximum": 3.0,
+            "minimum": 0.0,
+            "title": "Top",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "metric",
+          "day_summary"
+        ],
+        "title": "SeriesRequest"
+      },
+      "SeriesResult": {
+        "properties": {
+          "rider_id": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Rider Id",
+            "description": "`cyclist_id`, never the TrainingPeaks id"
+          },
+          "series": {
+            "type": "integer",
+            "title": "Series"
+          },
+          "values": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Values"
+          },
+          "low": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low"
+          },
+          "high": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High"
+          },
+          "top": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/TopDay"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top"
+          },
+          "uses_profile_weight": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uses Profile Weight"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rider_id",
+          "series",
+          "values",
+          "low",
+          "high",
+          "top",
+          "uses_profile_weight"
+        ],
+        "title": "SeriesResult"
+      },
+      "SignupRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "minLength": 3,
+            "pattern": "^[^@\\s]+@[^@\\s]+$",
+            "title": "Email"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 8,
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "email",
+          "password"
+        ],
+        "title": "SignupRequest",
+        "description": "No role: an admin decides it when approving the account."
+      },
+      "SummaryRequest": {
+        "properties": {
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date",
+            "title": "End Date"
+          },
+          "rider_ids": {
+            "items": {
+              "type": "integer",
+              "minimum": 1.0,
+              "description": "`cyclist_id`, never the TrainingPeaks id"
+            },
+            "type": "array",
+            "maxItems": 60,
+            "minItems": 1,
+            "title": "Rider Ids"
+          },
+          "granularity": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week",
+              "month",
+              "year",
+              "range"
+            ],
+            "title": "Granularity"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/SeriesRequest"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Series"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start_date",
+          "end_date",
+          "rider_ids",
+          "granularity",
+          "series"
+        ],
+        "title": "SummaryRequest"
+      },
+      "SummaryResult": {
+        "properties": {
+          "periods": {
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "array",
+            "title": "Periods"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/SeriesResult"
+            },
+            "type": "array",
+            "title": "Results"
+          }
+        },
+        "type": "object",
+        "required": [
+          "periods",
+          "results"
+        ],
+        "title": "SummaryResult"
+      },
+      "Team": {
+        "properties": {
+          "team": {
+            "type": "string",
+            "enum": [
+              "main",
+              "development"
+            ],
+            "title": "Team"
+          },
+          "seasons": {
+            "items": {
+              "$ref": "#/components/schemas/TeamSeason"
+            },
+            "type": "array",
+            "title": "Seasons"
+          }
+        },
+        "type": "object",
+        "required": [
+          "team",
+          "seasons"
+        ],
+        "title": "Team"
+      },
+      "TeamSeason": {
+        "properties": {
+          "season": {
+            "type": "integer",
+            "title": "Season"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "season",
+          "name"
+        ],
+        "title": "TeamSeason"
+      },
+      "TopDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "value"
+        ],
+        "title": "TopDay"
+      },
+      "TotalSeries": {
+        "properties": {
+          "metric": {
+            "$ref": "#/components/schemas/MetricKey"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "sum",
+                  "mean",
+                  "max",
+                  "min",
+                  "count"
+                ]
+              },
+              {
+                "type": "string",
+                "const": "top3"
+              }
+            ],
+            "title": "Summary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "metric",
+          "summary"
+        ],
+        "title": "TotalSeries"
+      },
+      "User": {
+        "properties": {
+          "user_id": {
+            "type": "integer",
+            "title": "User Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "coach",
+              "guest"
+            ],
+            "title": "Role"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id",
+          "name",
+          "email",
+          "role"
+        ],
+        "title": "User"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "View": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^\\S(.*\\S)?$",
+            "title": "Name"
+          },
+          "shown": {
+            "items": {
+              "$ref": "#/components/schemas/ChartRef"
+            },
+            "type": "array",
+            "title": "Shown"
+          },
+          "available": {
+            "items": {
+              "$ref": "#/components/schemas/ChartRef"
+            },
+            "type": "array",
+            "title": "Available"
+          },
+          "view_id": {
+            "type": "integer",
+            "title": "View Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "shown",
+          "available",
+          "view_id"
+        ],
+        "title": "View"
+      },
+      "ViewInput": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^\\S(.*\\S)?$",
+            "title": "Name"
+          },
+          "shown": {
+            "items": {
+              "$ref": "#/components/schemas/ChartRef"
+            },
+            "type": "array",
+            "title": "Shown"
+          },
+          "available": {
+            "items": {
+              "$ref": "#/components/schemas/ChartRef"
+            },
+            "type": "array",
+            "title": "Available"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "shown",
+          "available"
+        ],
+        "title": "ViewInput"
+      }
+    }
+  }
+}
