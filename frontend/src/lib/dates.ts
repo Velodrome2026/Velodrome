@@ -5,7 +5,7 @@ export const FIRST_DAY = '2015-01-01'
 
 export const MAX_WEEKS = 12
 
-/** What the user chose. Weeks back always end today, also when the page is opened again on another day. */
+/** What the user chose. Weeks back have no fixed days: they follow the season and today (`rangeOf`). */
 export type DateChoice = { weeks: number } | DateRange
 
 /** The local day as YYYY-MM-DD. Not toISOString(), which gives the UTC day. */
@@ -14,11 +14,13 @@ export function isoDay(date = new Date()): string {
   return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`
 }
 
-/** From the same weekday `weeks` weeks ago until today. */
-export function lastWeeks(weeks: number, today = new Date()): DateRange {
-  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - weeks * 7)
-  return { start: isoDay(start), end: isoDay(today) }
+/** From the same weekday `weeks` weeks before the last day, until that day. */
+export function lastWeeks(weeks: number, lastDay = new Date()): DateRange {
+  const start = new Date(lastDay.getFullYear(), lastDay.getMonth(), lastDay.getDate() - weeks * 7)
+  return { start: isoDay(start), end: isoDay(lastDay) }
 }
+
+export const isPastSeason = (season: number, today = new Date()) => season < today.getFullYear()
 
 /** "2026-12-09" as "09/12/2026", the format of every date in the app. */
 export const formatDay = (day: string) => day.split('-').reverse().join('/')
@@ -32,7 +34,12 @@ export function parseDay(text: string): string | null {
   return isDay(iso) ? iso : null
 }
 
-export const rangeOf = (choice: DateChoice): DateRange => ('weeks' in choice ? lastWeeks(choice.weeks) : choice)
+/** Weeks back end on the last day of the season, or today when the season isn't over. Chosen days stay as they are. */
+export function rangeOf(choice: DateChoice, season?: number, today = new Date()): DateRange {
+  if (!('weeks' in choice)) return choice
+  const isOver = season !== undefined && isPastSeason(season, today)
+  return lastWeeks(choice.weeks, isOver ? new Date(season, 11, 31) : today)
+}
 
 /** Checks a choice that was read from the browser's storage. */
 export function isDateChoice(value: unknown): value is DateChoice {

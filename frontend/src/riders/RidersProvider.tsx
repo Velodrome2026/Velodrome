@@ -12,7 +12,9 @@ const DEFAULT_DATES: DateChoice = { weeks: MAX_WEEKS }
 export function RidersProvider({ children }: { children: ReactNode }) {
   const [{ attempt, classesAttempt, ...state }, dispatch] = useReducer(ridersReducer, INITIAL_STATE)
   const [dateChoice, setDateChoice] = useStored('velodrome.dates', DEFAULT_DATES, isDateChoice)
-  const dates = useMemo(() => rangeOf(dateChoice), [dateChoice])
+  const team = state.roster?.team
+  const season = state.roster?.season
+  const dates = useMemo(() => rangeOf(dateChoice, season), [dateChoice, season])
   const [sortOrder, setSortOrder] = useState<SortOrder>('name-asc')
   const [classFilter, setClassFilter] = useState<RiderClassKey | null>(null)
   const [isPanelOpen, setPanelOpen] = useState(true)
@@ -24,8 +26,6 @@ export function RidersProvider({ children }: { children: ReactNode }) {
   }, [hasTeams, attempt])
 
   // A new choice cancels the request before it, so a slow old roster can't replace the new one.
-  const team = state.roster?.team
-  const season = state.roster?.season
   useEffect(() => {
     if (team === undefined || season === undefined) return
     return load(
