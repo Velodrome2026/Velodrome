@@ -1,5 +1,4 @@
-import type { ChartRider } from '../../riders/riders'
-import { isTimeData, type ChartData } from '../chartData'
+import { isTimeData, type ChartData, type ChartLine } from '../chartData'
 import type { ZoomRange } from '../EChart'
 import type { ChartSettings } from '../options'
 import { addDays } from '../../lib/dates'
@@ -15,7 +14,7 @@ export type Format = 'png' | 'jpeg' | 'svg' | 'pdf' | 'csv' | 'xlsx'
 export type ShownChart = {
   heading: Heading
   data: ChartData
-  riders: ChartRider[]
+  riders: ChartLine[]
   settings: ChartSettings
   zoom: ZoomRange[]
 }
@@ -29,7 +28,7 @@ export type ShownChart = {
 export async function downloadChart(chart: ShownChart, format: Format): Promise<void> {
   const { heading, blob } = await makeFile(chart, format)
   const { start, end } = heading.dates
-  save(blob, `${heading.title} ${start} to ${end}.${format === 'jpeg' ? 'jpg' : format}`)
+  save(blob, `${heading.fileTitle ?? heading.title} ${start} to ${end}.${format === 'jpeg' ? 'jpg' : format}`)
 }
 
 async function makeFile(chart: ShownChart, format: Format): Promise<{ heading: Heading; blob: Blob }> {

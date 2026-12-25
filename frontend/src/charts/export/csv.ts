@@ -1,8 +1,8 @@
-import { datesText, type Cell, type Heading, type Table } from './table'
+import { headingRows, type Cell, type Heading, type Table } from './table'
 
 /** Dates are YYYY-MM-DD, which every program reads the same way. Numbers are not rounded. */
-export function toCsv({ title, subtitle, dates }: Heading, { columns, rows }: Table): Blob {
-  const lines: Cell[][] = [[title], [subtitle], [`Dates: ${datesText(dates)}`], [], columns, ...rows]
+export function toCsv(heading: Heading, { columns, rows }: Table): Blob {
+  const lines: Cell[][] = [...headingRows(heading), columns, ...rows]
   const csv = lines.map((line) => line.map(csvCell).join(',')).join('\r\n')
   return new Blob(['\uFEFF', csv, '\r\n'], { type: 'text/csv' }) // without the first mark, Excel misreads accents
 }

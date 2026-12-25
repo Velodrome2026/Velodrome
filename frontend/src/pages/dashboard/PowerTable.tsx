@@ -1,29 +1,35 @@
-import { useState } from 'react'
-import { isLoaded, totals, type Level, type TotalsData } from '../../charts/chartData'
+import { isLoaded, totals, type ChartLine, type Level, type TotalsData } from '../../charts/chartData'
+import { PERIOD_NAMES } from '../../charts/export/table'
 import { SegmentedControl } from '../../components/SegmentedControl'
 import { RiderMark } from '../../riders/RiderMark'
-import type { ChartRider } from '../../riders/riders'
 import styles from './PowerTable.module.css'
+import { useTableChoices, type Sort } from './tableChoices'
 
-type Props = { data: TotalsData; levels: Level[]; riders: ChartRider[] }
+type Props = {
+  data: TotalsData
+  levels: Level[]
+  riders: ChartLine[]
+  /** From useTableChoices() above the card, to keep the choices while other values load. The card removes the table then. */
+  choices?: ReturnType<typeof useTableChoices>
+}
 
-/** `column` is a position in the metrics, or the riders' names. */
-type Sort = { column: number | 'name'; isDescending: boolean }
+/** Made once: making one for each of thousands of cells takes longer than drawing them. */
+const [WATTS, WATTS_PER_KG] = [0, 2].map(
+  (digits) => new Intl.NumberFormat('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits }),
+)
 
-/** Riders by duration. A value above the chosen benchmark level has a colour, and an arrow and bold text. */
-export function PowerTable({ data, levels, riders }: Props) {
-  const [levelName, setLevelName] = useState('75th') // the level that the rider classes use
-  const [sort, setSort] = useState<Sort | null>(null) // null: the order in which the riders were selected
+/** Riders, or the periods of one rider, by duration. A value above the chosen benchmark level has a colour, and an arrow and bold text. */
+export function PowerTable({ data, levels, riders, choices }: Props) {
+  const own = useTableChoices()
+  const { levelName, setLevelName, sort, setSort } = choices ?? own
   const level = levels.find((l) => l.name === levelName)!
   const { metrics } = data
   const { unit } = metrics[0]
-  const format = (value: number) => {
-    const digits = unit === 'W' ? 0 : 2
-    return value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })
-  }
+  const period = riders[0]?.period
+  const { format } = unit === 'W' ? WATTS : WATTS_PER_KG
   const rows = sortRows(riders.map((rider) => ({ rider, values: totals(data, rider.riderId) })), sort)
 
-  /** The best riders first, then the other way around. Names start from A. */
+  /** The best values first, then the other way around. Names start from A, and periods from the oldest. */
   function sortBy(column: Sort['column']) {
     setSort({ column, isDescending: sort?.column === column ? !sort.isDescending : column !== 'name' })
   }
@@ -56,11 +62,11 @@ export function PowerTable({ data, levels, riders }: Props) {
         />
       </div>
       {/* Ten columns are wider than a small card. It can be focused, so the arrow keys scroll it. */}
-      <div className={styles.scroll} role="group" aria-label={`Best powers in ${unit}`} tabIndex={0}>
+      <div className={styles.scroll} role="group" aria-label={`Best powers in ${unit}`} tabIndex={0} data-scrolls={period !== undefined}>
         <table className={styles.table}>
           <thead>
             <tr>
-              {header('name', 'Cyclist')}
+              {header('name', period ? PERIOD_NAMES[period.granularity] : 'Cyclist')}
               {metrics.map((metric, i) => header(i, metric.name))}
             </tr>
             <tr className={styles.level}>
@@ -116,17 +122,20 @@ function PowerCell({ value, level, format }: CellProps) {
   )
 }
 
-type Row = { rider: ChartRider; values: (number | null)[] }
+type Row = { rider: ChartLine; values: (number | null)[] }
 
-/** Riders without a value come last, in both directions. */
+/** Rows without a value come last, in both directions. */
 function sortRows(rows: Row[], sort: Sort | null): Row[] {
   if (!sort) return rows
   const { column, isDescending } = sort
   const sign = isDescending ? -1 : 1
   return rows.toSorted((a, b) => {
-    if (column === 'name') return sign * a.rider.name.localeCompare(b.rider.name)
+    if (column === 'name') return sign * nameKey(a.rider).localeCompare(nameKey(b.rider))
     const [x, y] = [a.values[column], b.values[column]]
     if (x === null || y === null) return Number(x === null) - Number(y === null)
     return sign * (x - y)
   })
 }
+
+/** Periods sort by their first day, not by their name: 12/2023 comes before 01/2024. */
+const nameKey = ({ name, period }: ChartLine) => period?.day ?? name

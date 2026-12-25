@@ -146,6 +146,35 @@ test('the benchmark levels of a radar are named in the picture and have rows in 
   expect(words).toEqual(expect.arrayContaining(['Benchmark percentiles', '10th', '90th', 'Ada']))
 })
 
+test('a radar of periods: the picture and the Excel file name the periods and have every note', async () => {
+  const day = (month: number) => `2024-${String(month).padStart(2, '0')}-01`
+  const metrics = ['5 s', '1 min', '5 min'].map((name) => ({ name, unit: 'W' }))
+  const data: ChartData = {
+    kind: 'radar',
+    metrics,
+    summary: { periods: [day(1)], results: [1, 2].flatMap((id) => metrics.map((_, i) => result(id, i, [500 + id]))) },
+  }
+  const riders = [1, 2].map((id) => ({ ...ADA, riderId: id, name: `0${id}/2024`, period: { day: day(id), granularity: 'month' as const } }))
+  const missing = Array.from({ length: 40 }, (_, i) => `month-${i}`)
+  const notes = ['Showing 2 of 9 months with power', `No power data: ${missing.join(', ')}`]
+  const heading = { ...CHART.heading, notes, fileTitle: 'Peak: Power - A/B "C" by month' }
+
+  const { name, text } = await download('svg', { data, riders, heading })
+  expect(name).toBe('Peak- Power - A-B -C- by month 2026-03-01 to 2026-03-04.svg')
+  const svg = new DOMParser().parseFromString(text, 'image/svg+xml')
+  const words = [...svg.querySelectorAll('text')].map((t) => t.textContent)
+  expect(words).toEqual(expect.arrayContaining(['01/2024', '02/2024', notes[0]]))
+  expect(words.every((line) => line.length <= 130)).toBe(true) // a long note is on several lines
+  expect(words.join(' ')).toContain(notes[1])
+  const without = await download('svg', { data, riders })
+  const height = (picture: string) => Number(/ height="(\d+)"/.exec(picture)![1])
+  expect(height(text)).toBeGreaterThan(height(without.text)) // the notes don't cover the chart
+
+  const sheet = unzip((await download('xlsx', { data, riders, heading })).bytes)['xl/worksheets/sheet1.xml']
+  for (const note of notes) expect(sheet).toContain(note)
+  expect(sheet).toContain('>Month<')
+})
+
 test('a zoomed picture shows and names the zoomed dates; the numbers have them all', async () => {
   const zoom = zoomTo(1, 2)
   const picture = await download('svg', { zoom })

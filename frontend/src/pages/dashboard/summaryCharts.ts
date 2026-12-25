@@ -1,5 +1,6 @@
 import type { Benchmark, Granularity, SeriesRequest, SummaryResult } from '../../api'
-import type { ChartData, Metric } from '../../charts/chartData'
+import type { ChartData, Level, Metric } from '../../charts/chartData'
+import { PERCENTILES, POWER_DURATIONS } from '../../lib/power'
 import type { ChartId } from './charts'
 
 export type PowerUnit = 'W' | 'W/kg'
@@ -40,6 +41,20 @@ export const bestPower = (duration: PowerDuration, name: string): SummarySeries[
   { name, unit: 'W', powerUnit: 'W', request: ask(`power_${duration}_w`, 'max') },
   { name, unit: 'W/kg', powerUnit: 'W/kg', request: ask(`power_${duration}_wkg`, 'max') },
 ]
+
+/** The team radar. Both units are loaded, so switching asks for nothing. */
+export const POWER_RADAR: SummaryChartDefinition = {
+  subtitle: 'Best of the whole range, against the benchmark levels',
+  kind: 'radar',
+  granularity: 'range',
+  series: POWER_DURATIONS.flatMap(([duration, name]) => bestPower(duration, name)),
+}
+
+/** The benchmark levels behind a radar, lowest first. */
+export function toLevels(benchmarks: Benchmark[], unit: PowerUnit): Level[] {
+  const rows = POWER_DURATIONS.map(([duration]) => benchmarks.find((b) => b.duration === duration && b.unit === unit)!)
+  return PERCENTILES.map((p) => ({ name: `${p}th`, values: rows.map((row) => row[`p${p}`]) }))
+}
 
 const dailyPower = (duration: PowerDuration, name: string): SummaryChartDefinition => ({
   subtitle: 'Best of each day',

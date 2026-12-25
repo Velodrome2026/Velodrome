@@ -27,7 +27,21 @@
 }
 
 .scroll {
+  position: relative; /* or the text for screen readers in the hidden cells would stretch the page */
   overflow-x: auto;
+  isolation: isolate; /* the fixed names stay under an open menu */
+}
+
+/* A year of days scrolls here, under the names of the columns. Twelve months fit. */
+.scroll[data-scrolls='true'] {
+  max-height: 400px;
+}
+
+.scroll[data-scrolls='true'] thead {
+  position: sticky;
+  top: 0;
+  z-index: 1; /* over the fixed first column */
+  background: var(--color-surface);
 }
 
 .table {

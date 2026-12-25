@@ -26,6 +26,11 @@ export function DataTableDialog({ heading, table, onClose }: Props) {
           </h2>
           <p className={styles.subtitle}>{heading.subtitle}</p>
           <p className={styles.subtitle}>{datesText(heading.dates)}</p>
+          {heading.notes?.map((note) => (
+            <p key={note} className={styles.subtitle}>
+              {note}
+            </p>
+          ))}
         </div>
         <Button onClick={() => dialog.current!.close()}>Close</Button>
       </div>

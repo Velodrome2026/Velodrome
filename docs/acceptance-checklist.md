@@ -139,7 +139,7 @@ Compare with `scripts/expected_totals.py` for the three riders, in periods A, B 
 | 6.18 | Mood train satisfaction | As 6.13 | 31 | #40 |
 | 6.19 | Stress levels | As 6.13 | 31 | #40 |
 | 6.20 | Travel hours | As 6.13 | 31 | #40 |
-| 6.21 | Absolute/Relative Peak Power Per Cyclist | One rider, one line per month; a month without power data is named, not drawn as 0 | 31 | #39 |
+| 6.21 | Absolute/Relative Peak Power Per Cyclist | One rider, chosen in the settings, and one line per month (or day, week or year). A month without power data is named, not drawn as 0. With more than 6 periods the latest 6 start on; the legend turns any of them on and off, and the table has them all. Files have the periods that are on, and say how many that is and which have no data | 31 | #39 |
 | 6.22 | Any wellness chart, for this month | It says that the answers end on 14 August 2024 (**fix**) | 34 | #40 |
 
 ## 7. The user's own graphs

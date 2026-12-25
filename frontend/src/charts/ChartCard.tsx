@@ -7,9 +7,8 @@ import { Popover } from '../components/Popover'
 import { Select } from '../components/Select'
 import { EmptyState, ErrorState, LoadingState } from '../components/States'
 import { RiderMark } from '../riders/RiderMark'
-import type { ChartRider } from '../riders/riders'
 import styles from './ChartCard.module.css'
-import { hasData, isLoaded, isTimeData, legendNote, type ChartData } from './chartData'
+import { hasData, isLoaded, isTimeData, legendNote, toggled, type ChartData, type ChartLine } from './chartData'
 import { DataTableDialog } from './DataTableDialog'
 import { EChart, type EChartHandle } from './EChart'
 import { downloadChart, printChart, type ShownChart } from './export/exportChart'
@@ -33,8 +32,8 @@ type Props = {
   dates: DateRange
   /** The chart's type, also while its data loads: it decides which settings there are. */
   kind: ChartData['kind']
-  /** From useChartRiders(). */
-  riders: ChartRider[]
+  /** From useChartRiders(), or the periods of one rider. */
+  riders: ChartLine[]
   /**
    * null: nothing to show yet. When only the riders change, keep passing the last answer until the new one arrives:
    * the chart and its zoom stay, and a new rider is marked as loading.
@@ -45,16 +44,52 @@ type Props = {
   settings?: ChartSetting[]
   /** Shown under the legend, only when there is data: a table of the same values. */
   children?: ReactNode
+  /** The ids that are off in the legend, when the caller decides. Without it the card starts with everything on. */
+  hidden?: number[]
+  /** A click on a name in the legend. Needed with `hidden`. */
+  onToggle?: (id: number) => void
+  /** For a chart whose lines aren't riders: what the legend lists, and what is drawn, for screen readers. */
+  legendLabel?: string
+  drawingOf?: string
+  emptyText?: string
+  /** What the user should know about the values. In the card, and in everything that is exported. */
+  notes?: string[]
+  /** The start of the exported files' names, instead of the title. */
+  fileTitle?: string
+}
+
+/** A long list of periods scrolls. The latest ones, which start on, are at its end. */
+function scrollToEnd(list: HTMLElement | null) {
+  if (list) list.scrollTop = list.scrollHeight
 }
 
 const KIND_NAMES = { line: 'Line chart', scatter: 'Scatter chart', bars: 'Bar chart', radar: 'Radar chart' }
 
 /** One chart with its title, settings, legend and full-screen view. Every chart in the app is one of these. */
-export function ChartCard({ title, subtitle, dates, kind, riders, data, error, onRetry, settings = [], children }: Props) {
+export function ChartCard({
+  title,
+  subtitle,
+  dates,
+  kind,
+  riders,
+  data,
+  error,
+  onRetry,
+  settings = [],
+  children,
+  hidden: givenHidden,
+  onToggle,
+  legendLabel = 'Riders',
+  drawingOf = riders.map((r) => r.name).join(', '),
+  emptyText = 'The selected riders have no values for these dates',
+  notes,
+  fileTitle,
+}: Props) {
   const titleId = useId()
   const card = useRef<HTMLElement>(null)
   const isFullScreen = useIsFullScreen(card)
-  const [hidden, setHidden] = useState<number[]>([])
+  const [ownHidden, setOwnHidden] = useState<number[]>([])
+  const hidden = givenHidden ?? ownHidden
   const [showAverage, setShowAverage] = useState(false)
   const [groupBy, setGroupBy] = useState<GroupBy>('metrics')
   const drawing = useRef<EChartHandle>(null)
@@ -66,15 +101,16 @@ export function ChartCard({ title, subtitle, dates, kind, riders, data, error, o
   const isEmpty = !isLoading && !riders.some((r) => hasData(data, r.riderId))
 
   // A rider who leaves the selection and comes back is shown again.
-  if (hidden.some((id) => !riders.some((r) => r.riderId === id))) {
-    setHidden(hidden.filter((id) => riders.some((r) => r.riderId === id)))
+  if (ownHidden.some((id) => !riders.some((r) => r.riderId === id))) {
+    setOwnHidden(ownHidden.filter((id) => riders.some((r) => r.riderId === id)))
   }
 
   function toggleRider(riderId: number) {
-    setHidden((ids) => (ids.includes(riderId) ? ids.filter((id) => id !== riderId) : [...ids, riderId]))
+    if (onToggle) onToggle(riderId)
+    else setOwnHidden((ids) => toggled(ids, riderId))
   }
 
-  const heading = { title, subtitle, dates }
+  const heading = { title, subtitle, dates, notes, fileTitle }
   const shown = data ? riders.filter((r) => !hidden.includes(r.riderId) && isLoaded(data, r.riderId)) : []
   const canExport = !error && !isLoading && !isEmpty && shown.length > 0
 
@@ -169,20 +205,25 @@ export function ChartCard({ title, subtitle, dates, kind, riders, data, error, o
           <LoadingState />
         ) : isEmpty ? (
           <EmptyState title="No data" icon={<ChartIcon />}>
-            The selected riders have no values for these dates
+            {emptyText}
           </EmptyState>
         ) : (
           <>
             <Plot
               ref={drawing}
-              title={title}
+              label={`${title}. ${KIND_NAMES[data.kind]} of ${drawingOf}.`}
               data={data}
               riders={riders}
               hidden={hidden}
               showAverage={showAverage}
               groupBy={groupBy}
             />
-            <ul className={styles.legend} aria-label="Riders">
+            <ul
+              ref={scrollToEnd}
+              className={styles.legend}
+              data-scrolls={riders[0].period !== undefined}
+              aria-label={legendLabel}
+            >
               {riders.map((rider) => (
                 <li key={rider.riderId}>
                   <button
@@ -209,6 +250,13 @@ export function ChartCard({ title, subtitle, dates, kind, riders, data, error, o
                 ))}
               </ul>
             )}
+            {notes && notes.length > 0 && (
+              <div className={styles.notes}>
+                {notes.map((note) => (
+                  <p key={note}>{note}</p>
+                ))}
+              </div>
+            )}
             {children}
           </>
         )}
@@ -217,9 +265,9 @@ export function ChartCard({ title, subtitle, dates, kind, riders, data, error, o
   )
 }
 
-type PlotProps = ChartSettings & { ref: Ref<EChartHandle>; title: string; data: ChartData; riders: ChartRider[]; hidden: number[] }
+type PlotProps = ChartSettings & { ref: Ref<EChartHandle>; label: string; data: ChartData; riders: ChartLine[]; hidden: number[] }
 
-function Plot({ ref, title, data, riders, hidden, showAverage, groupBy }: PlotProps) {
+function Plot({ ref, label, data, riders, hidden, showAverage, groupBy }: PlotProps) {
   const option = useMemo(() => {
     const shown = riders.filter((r) => !hidden.includes(r.riderId) && isLoaded(data, r.riderId))
     return buildOption(data, shown, { showAverage, groupBy })
@@ -229,7 +277,7 @@ function Plot({ ref, title, data, riders, hidden, showAverage, groupBy }: PlotPr
     <EChart
       ref={ref}
       option={option}
-      label={`${title}. ${KIND_NAMES[data.kind]} of ${riders.map((r) => r.name).join(', ')}.`}
+      label={label}
       // Other dates or periods: the old zoom means nothing there.
       zoomKey={isTimeData(data) ? `${data.granularity} ${periods[0]} ${periods.length} ${data.metric.unit}` : null}
     />

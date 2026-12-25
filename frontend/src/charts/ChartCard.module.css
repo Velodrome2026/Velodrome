@@ -94,6 +94,12 @@
   list-style: none;
 }
 
+/* Periods can be hundreds. Riders are few, so their names always show. */
+.legend[data-scrolls='true'] {
+  max-height: 104px; /* four rows of names */
+  overflow-y: auto;
+}
+
 .rider {
   display: flex;
   align-items: center;
@@ -150,4 +156,10 @@
 
 .note {
   color: var(--color-text-subtle);
+}
+
+.notes {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  text-align: center;
 }
