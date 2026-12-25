@@ -1,38 +1,23 @@
 import { useMemo, useState } from 'react'
-import type { Benchmark } from '../../api'
 import { ChartCard } from '../../charts/ChartCard'
-import type { Level } from '../../charts/chartData'
 import { useBenchmarks } from '../../charts/useBenchmarks'
 import { useSummary } from '../../charts/useSummary'
-import { PERCENTILES, POWER_DURATIONS } from '../../lib/power'
 import { useChartRiders, useRiders } from '../../riders/riders'
 import { PowerTable } from './PowerTable'
-import { bestPower, POWER_UNITS, toChartData, type PowerUnit, type SummaryChartDefinition } from './summaryCharts'
+import { POWER_UNITS, POWER_RADAR, toChartData, toLevels, type PowerUnit } from './summaryCharts'
 
-/** Both units are loaded, so switching asks for nothing. */
-const DEFINITION: SummaryChartDefinition = {
-  subtitle: 'Best of the whole range, against the benchmark levels',
-  kind: 'radar',
-  granularity: 'range',
-  series: POWER_DURATIONS.flatMap(([duration, name]) => bestPower(duration, name)),
-}
-const SERIES = DEFINITION.series.map((s) => s.request)
-
-function toLevels(benchmarks: Benchmark[], unit: PowerUnit): Level[] {
-  const rows = POWER_DURATIONS.map(([duration]) => benchmarks.find((b) => b.duration === duration && b.unit === unit)!)
-  return PERCENTILES.map((p) => ({ name: `${p}th`, values: rows.map((row) => row[`p${p}`]) }))
-}
+const SERIES = POWER_RADAR.series.map((s) => s.request)
 
 /** The team's best powers at 10 durations: a radar over the benchmark levels, and the same values in a table. */
 export function PowerRadar({ title }: { title: string }) {
   const { dates } = useRiders()
   const riders = useChartRiders()
   const [unit, setUnit] = useState<PowerUnit>('W/kg')
-  const powers = useSummary(DEFINITION.granularity, SERIES, dates, riders.map((r) => r.riderId))
+  const powers = useSummary(POWER_RADAR.granularity, SERIES, dates, riders.map((r) => r.riderId))
   const levels = useBenchmarks()
   const data = useMemo(() => {
     if (!powers.summary || !levels.benchmarks) return null
-    return { ...toChartData(DEFINITION, powers.summary, unit), levels: toLevels(levels.benchmarks, unit) }
+    return { ...toChartData(POWER_RADAR, powers.summary, unit), levels: toLevels(levels.benchmarks, unit) }
   }, [powers.summary, levels.benchmarks, unit])
 
   function retry() {
@@ -43,7 +28,7 @@ export function PowerRadar({ title }: { title: string }) {
   return (
     <ChartCard
       title={title}
-      subtitle={`${DEFINITION.subtitle} · ${unit}`}
+      subtitle={`${POWER_RADAR.subtitle} · ${unit}`}
       dates={dates}
       kind="radar"
       riders={riders}

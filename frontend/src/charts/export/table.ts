@@ -1,19 +1,25 @@
 import type { DateRange, Granularity } from '../../api'
 import { formatDay, periodName } from '../../lib/dates'
-import type { ChartRider } from '../../riders/riders'
-import { dotSeries, formatValue, isTimeData, timeSeries, totals, type ChartData, type Level, type Metric } from '../chartData'
+import { dotSeries, formatValue, isTimeData, timeSeries, totals, type ChartData, type ChartLine, type Level, type Metric, type Period } from '../chartData'
 
 /** What every exported file says above the chart or the numbers. */
-export type Heading = { title: string; subtitle: string; dates: DateRange }
+export type Heading = {
+  title: string
+  subtitle: string
+  dates: DateRange
+  /** What the card says about its values, such as which periods are missing. */
+  notes?: string[]
+  /** The start of the file's name, when the title alone doesn't tell files apart. */
+  fileTitle?: string
+}
 
-/** The first day of a period. Not text, so Excel gets a real date. */
-export type Period = { day: string; granularity: Granularity }
+/** A period is not text, so Excel gets a real date. */
 export type Cell = string | number | null | Period
 
 /** The numbers of a chart. The first column names the row: a period, or a rider. */
 export type Table = { columns: string[]; rows: Cell[][] }
 
-const PERIOD_NAMES: Record<Granularity, string> = {
+export const PERIOD_NAMES: Record<Granularity, string> = {
   day: 'Day',
   week: 'Week starting',
   month: 'Month',
@@ -26,13 +32,14 @@ export const levelsOf = (data: ChartData): Level[] => (data.kind === 'radar' ? (
 
 const withUnit = (name: string, unit: string) => (unit && unit !== name ? `${name} [${unit}]` : name)
 
-/** `riders` are the ones shown in the chart. Every period is included, also those without a value. */
-export function buildTable(data: ChartData, riders: ChartRider[]): Table {
+/** `riders` are the ones shown in the chart. Every period over time is included, also those without a value. */
+export function buildTable(data: ChartData, riders: ChartLine[]): Table {
   if (!isTimeData(data)) {
+    const period = riders[0]?.period
     return {
-      columns: ['Rider', ...data.metrics.map((m) => withUnit(m.name, m.unit))],
+      columns: [period ? PERIOD_NAMES[period.granularity] : 'Rider', ...data.metrics.map((m) => withUnit(m.name, m.unit))],
       rows: [
-        ...riders.map((rider) => [rider.name, ...totals(data, rider.riderId)]),
+        ...riders.map((rider) => [rider.period ?? rider.name, ...totals(data, rider.riderId)]),
         ...levelsOf(data).map(({ name, values }) => [`${name} percentile (benchmark)`, ...values]),
       ],
     }
@@ -65,6 +72,15 @@ export function cellText(cell: Cell): string {
   if (typeof cell === 'string') return cell
   return typeof cell === 'number' ? formatValue(cell) : periodName(cell.day, cell.granularity)
 }
+
+/** The rows above the names of the columns, in files with numbers. */
+export const headingRows = ({ title, subtitle, dates, notes = [] }: Heading): Cell[][] => [
+  [title],
+  [subtitle],
+  [`Dates: ${datesText(dates)}`],
+  ...notes.map((note) => [note]),
+  [],
+]
 
 export const datesText = ({ start, end }: DateRange) => `${formatDay(start)} to ${formatDay(end)}`
 

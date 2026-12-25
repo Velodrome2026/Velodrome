@@ -2,7 +2,7 @@ import type { EChartsCoreOption } from 'echarts/core'
 import { axisLabel } from '../lib/dates'
 import type { ChartRider } from '../riders/riders'
 import { RIDER_COLORS } from '../riders/state'
-import { average, dotSeries, formatValue, isTimeData, timeSeries, totals, type ChartData, type Level, type Metric, type TimeData, type TotalsData } from './chartData'
+import { average, dotSeries, formatValue, isTimeData, timeSeries, totals, type ChartData, type ChartLine, type Level, type Metric, type TimeData, type TotalsData } from './chartData'
 import { buildTooltip, renderTooltip } from './tooltip'
 
 /** Which bars stand together: those of one metric, or those of one rider. */
@@ -23,7 +23,7 @@ const HOLLOW_MARKERS = ['emptyCircle', 'emptyRect', 'emptyTriangle', 'emptyDiamo
 const DASHES = ['solid', 'dashed', 'dotted', [8, 3, 2, 3]]
 
 /** The option for ECharts. `riders` are the ones to draw: hidden riders are left out. */
-export function buildOption(data: ChartData, riders: ChartRider[], settings: ChartSettings): EChartsCoreOption {
+export function buildOption(data: ChartData, riders: ChartLine[], settings: ChartSettings): EChartsCoreOption {
   const theme = readTheme()
   const option = isTimeData(data)
     ? timeOption(data, riders, settings.showAverage, theme)
@@ -271,7 +271,7 @@ function barStyle({ color, shape }: ChartRider, theme: Theme) {
  * Each metric is drawn against its own highest rider, or with benchmark levels against the highest level. The levels
  * are close together, so the centre is then half of that level, or less when a rider is lower.
  */
-function radarOption(data: TotalsData, riders: ChartRider[], theme: Theme): EChartsCoreOption {
+function radarOption(data: TotalsData, riders: ChartLine[], theme: Theme): EChartsCoreOption {
   const levels = data.kind === 'radar' ? data.levels : undefined
   const tops = levels ? levels.at(-1)!.values : highest(data, riders)
   const names = data.metrics.map((m) => m.name)
@@ -308,7 +308,7 @@ function radarOption(data: TotalsData, riders: ChartRider[], theme: Theme): ECha
         symbolSize: 6,
         showAllSymbol: true,
         itemStyle: { color: theme.riders[rider.color] },
-        lineStyle: { color: theme.riders[rider.color], width: 2, type: DASHES[rider.shape] },
+        lineStyle: { color: theme.riders[rider.color], width: 2, type: DASHES[rider.dash ?? rider.shape] },
         data: closed(lines[i]),
       })),
     ],

@@ -1,7 +1,6 @@
 import { init, type EChartsCoreOption } from 'echarts/core'
-import type { ChartRider } from '../../riders/riders'
 import { SHAPE_PATHS } from '../../riders/shapes'
-import { legendNote, type ChartData } from '../chartData'
+import { legendNote, type ChartData, type ChartLine } from '../chartData'
 import type { ZoomRange } from '../EChart'
 import { buildOption, readTheme, type ChartSettings } from '../options'
 import { datesText, levelsOf, unitsText, type Heading } from './table'
@@ -12,6 +11,9 @@ const WIDTH = 960
 const PLOT_HEIGHT = 440
 const MARGIN = 24
 const PLOT_TOP = 92
+const NOTE_ROW = 18
+/** About as many as fit beside each other. */
+const NOTE_CHARACTERS = 130
 const LEGEND_ROW = 20
 const LEGEND_COLUMNS = 4
 
@@ -24,7 +26,7 @@ type Props = {
   heading: Heading
   data: ChartData
   /** The riders shown in the chart. */
-  riders: ChartRider[]
+  riders: ChartLine[]
   settings: ChartSettings
   /** The part of the chart that is zoomed in on. */
   zoom: ZoomRange[]
@@ -35,7 +37,9 @@ export function toSvg({ heading, data, riders, settings, zoom }: Props): Picture
   const theme = readTheme()
   const plotWidth = WIDTH - 2 * MARGIN
   const option = { ...buildOption(data, riders, settings), animation: false, textStyle: { fontFamily: FONT } }
-  const legendTop = PLOT_TOP + PLOT_HEIGHT + 24
+  const notes = (heading.notes ?? []).flatMap(wrap)
+  const plotTop = PLOT_TOP + notes.length * NOTE_ROW
+  const legendTop = plotTop + PLOT_HEIGHT + 24
   const levels = levelsOf(data)
   const levelsTop = legendTop + Math.ceil(riders.length / LEGEND_COLUMNS) * LEGEND_ROW
   const height = levelsTop + (levels.length > 0 ? LEGEND_ROW : 0) + 12
@@ -63,11 +67,23 @@ export function toSvg({ heading, data, riders, settings, zoom }: Props): Picture
     text(36, 20, theme.text, heading.title, 600) +
     text(56, 13, theme.muted, heading.subtitle) +
     text(76, 13, theme.muted, datesText(heading.dates) + (units && ` · Units: ${units}`)) +
-    `<g transform="translate(${MARGIN} ${PLOT_TOP})">${drawPlot(option, plotWidth, zoom)}</g>` +
+    notes.map((note, i) => text(94 + i * NOTE_ROW, 13, theme.muted, note)).join('') +
+    `<g transform="translate(${MARGIN} ${plotTop})">${drawPlot(option, plotWidth, zoom)}</g>` +
     legend.join('') +
     (levels.length > 0 ? text(levelsTop + 10, 12, theme.muted, 'Benchmark percentiles') : '') +
     `${levelNames.join('')}</svg>`
   return { svg, width: WIDTH, height }
+}
+
+/** SVG text doesn't wrap, and a note can name many months. */
+function wrap(note: string): string[] {
+  const lines = ['']
+  for (const word of note.split(' ')) {
+    const longer = `${lines.at(-1)} ${word}`.trim()
+    if (longer.length > NOTE_CHARACTERS) lines.push(word)
+    else lines[lines.length - 1] = longer
+  }
+  return lines
 }
 
 /** Drawn again outside the page, so the chart on the screen doesn't move. */

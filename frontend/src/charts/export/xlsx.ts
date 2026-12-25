@@ -1,4 +1,4 @@
-import { datesText, type Cell, type Heading, type Table } from './table'
+import { headingRows, type Cell, type Heading, type Table } from './table'
 import { escapeXml } from './xml'
 
 /*
@@ -23,10 +23,10 @@ const PARTS = {
   'xl/styles.xml': `<styleSheet xmlns="${MAIN}"><numFmts count="1"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="3"><xf/><xf fontId="1" applyFont="1"/><xf numFmtId="164" applyNumberFormat="1"/></cellXfs></styleSheet>`,
 }
 
-export function toXlsx({ title, subtitle, dates }: Heading, { columns, rows }: Table): Blob {
-  const heading = [[title], [subtitle], [`Dates: ${datesText(dates)}`], []]
-  const bold = [0, heading.length] // the title and the names of the columns
-  const lines: Cell[][] = [...heading, columns, ...rows]
+export function toXlsx(heading: Heading, { columns, rows }: Table): Blob {
+  const top = headingRows(heading)
+  const bold = [0, top.length] // the title and the names of the columns
+  const lines: Cell[][] = [...top, columns, ...rows]
   const sheetRows = lines.map((line, i) => `<row>${line.map((c) => cellXml(c, bold.includes(i))).join('')}</row>`)
   const sheet = `<worksheet xmlns="${MAIN}"><cols><col min="1" max="${columns.length}" width="18" customWidth="1"/></cols><sheetData>${sheetRows.join('')}</sheetData></worksheet>`
   const files = Object.entries({ ...PARTS, 'xl/worksheets/sheet1.xml': sheet })

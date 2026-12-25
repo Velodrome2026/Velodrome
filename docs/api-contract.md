@@ -85,7 +85,7 @@ weight has `null`. In Python, take W/kg from `read_rides()` in `data/ride_values
 | Best Powers | `range` | `power_5s_w`, `power_5s_wkg` and the same for 1, 5 and 20 min, day `max` |
 | Power 5s Sprint, 60s Surge, 5min, 20min | `day` | `power_5s_w` and `power_5s_wkg` (or the other duration), day `max`; `ride_weight_kg`, day `mean` |
 | Team radar | `range` | the 10 radar durations, day `max` |
-| One-rider radar | `month` | the same, for one rider |
+| One-rider radar | `day`, `week`, `month` or `year`, as chosen in the chart | the same, for one rider |
 | "Top 3" in a user's graph | `range` | day `max`, `top: 3` |
 
 **Benchmark levels.** `GET /api/power-benchmarks` gives the fixed table in `data/benchmarks.py`. In Python, import it from
