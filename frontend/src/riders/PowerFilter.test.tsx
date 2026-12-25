@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test } from 'vitest'
 import { fakeApi } from '../test/fakeApi'
@@ -6,12 +6,15 @@ import { openApp } from '../test/openApp'
 
 const panel = () => within(screen.getByRole('complementary', { name: 'Cyclists' }))
 const filter = () => within(panel().getByRole('group', { name: 'Filter by power' }))
-const riderNames = () => panel().getAllByRole('listitem').map((item) => item.textContent)
+/** Without the class letter. */
+const nameIn = (element: HTMLElement) =>
+  [...element.querySelectorAll('span:not([aria-hidden])')].map((span) => span.textContent).join('')
+const riderNames = () => panel().getAllByRole('listitem').map(nameIn)
 const selected = () =>
   panel()
     .getAllByRole('button', { pressed: true })
     .filter((button) => button.closest('li'))
-    .map((button) => button.textContent)
+    .map(nameIn)
 const toggle = () => filter().getByRole('button', { name: 'Filter by power' })
 const apply = () => userEvent.click(filter().getByRole('button', { name: 'Filter' }))
 const filterRequests = (api: ReturnType<typeof fakeApi>) => api.paths().filter((p) => p.startsWith('/api/power-filter'))
@@ -108,4 +111,81 @@ test('the level is not rounded, so it is the same number as in the radar table',
   await openFilter({ found: [5], threshold: 17.99 })
   await apply()
   await waitFor(() => expect(filter().getByRole('status')).toHaveTextContent('above 17.99 W/kg'))
+})
+
+const greyed = () =>
+  panel()
+    .getAllByRole('listitem')
+    .filter((item) => item.querySelector('[aria-disabled]'))
+    .map(nameIn)
+
+test('the power filter covers the whole roster, and the class menu only greys', async () => {
+  // Dan is a domestique, Eli a sprinter.
+  const api = await openFilter({ found: [4, 5] })
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Class' }), 'Sprinter')
+  await waitFor(() => expect(greyed()).toEqual(['BenNo data']))
+  await apply()
+  // Dan was found, so he is selected and not greyed, although he is no sprinter.
+  await waitFor(() => expect(riderNames()).toEqual(['Dan', 'Eli', 'Ada', 'BenNo data', 'Cleo']))
+  expect(selected()).toEqual(['Dan', 'Eli'])
+  expect(greyed()).toEqual(['BenNo data', 'Cleo'])
+  // Another class changes neither the order nor the selection, and asks for nothing.
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Class' }), 'All-rounder')
+  expect(riderNames()).toEqual(['Dan', 'Eli', 'Ada', 'BenNo data', 'Cleo'])
+  expect(selected()).toEqual(['Dan', 'Eli'])
+  expect(greyed()).toEqual(['Ada', 'BenNo data'])
+  expect(filterRequests(api)).toHaveLength(1)
+  await userEvent.click(filter().getByRole('button', { name: 'Reset filter' }))
+  expect(selected()).toEqual(['Ada', 'Cleo', 'Dan'])
+  expect(screen.getByRole('combobox', { name: 'Class' })).toHaveDisplayValue('All-rounder')
+})
+
+test('new dates keep the filter that is applied, and Reset still works', async () => {
+  const api = await openFilter({ found: [5] })
+  await apply()
+  await waitFor(() => expect(selected()).toEqual(['Eli']))
+  await userEvent.click(screen.getByRole('button', { name: 'Configure' }))
+  fireEvent.change(screen.getByRole('slider'), { target: { value: '4' } })
+  await waitFor(() => expect(api.paths().filter((p) => p.startsWith('/api/riders?'))).toHaveLength(2))
+  expect(riderNames()[0]).toBe('Eli')
+  expect(selected()).toEqual(['Eli'])
+  expect(filterRequests(api)).toHaveLength(1)
+  await userEvent.click(filter().getByRole('button', { name: 'Reset filter' }))
+  expect(selected()).toEqual(['Ada', 'Cleo', 'Dan'])
+})
+
+/** Holds back the filter's answer until it is released. */
+function holdFilter(api: ReturnType<typeof fakeApi>) {
+  const answer = api.fetch.getMockImplementation()!
+  let release = () => {}
+  const waiting = new Promise<void>((resolve) => (release = resolve))
+  api.fetch.mockImplementation(async (path, init) => {
+    if (path.startsWith('/api/power-filter')) await waiting
+    return answer(path, init)
+  })
+  return () => act(async () => release())
+}
+
+test('new dates while the filter loads do not lose it', async () => {
+  const api = await openFilter({ found: [5] })
+  const release = holdFilter(api)
+  await apply()
+  expect(filter().getByRole('status')).toHaveTextContent('Filtering...')
+  await userEvent.click(screen.getByRole('button', { name: 'Configure' }))
+  fireEvent.change(screen.getByRole('slider'), { target: { value: '4' } })
+  await release()
+  await waitFor(() => expect(selected()).toEqual(['Eli']))
+  expect(filterRequests(api)).toHaveLength(1)
+})
+
+test('another season while the filter loads cancels it, and its late answer changes nothing', async () => {
+  const api = await openFilter({ found: [6] })
+  const release = holdFilter(api)
+  await apply()
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Season' }), '2024')
+  await screen.findByText('2 riders')
+  const before = selected()
+  await release()
+  expect(selected()).toEqual(before)
+  expect(filter().getByRole('status')).toBeEmptyDOMElement()
 })

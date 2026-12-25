@@ -12,6 +12,16 @@ HTMLDialogElement.prototype.close = function () {
   this.dispatchEvent(new Event('close'))
 }
 
+// jsdom has no layout, so there are no sizes to watch.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
+// Leaflet draws lines only when the browser has this SVG method.
+Object.defineProperty(SVGSVGElement.prototype, 'createSVGRect', { value: () => ({}) })
+
 afterEach(() => {
   cleanup()
   localStorage.clear()

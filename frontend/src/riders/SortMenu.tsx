@@ -1,7 +1,7 @@
 import { IconButton } from '../components/IconButton'
 import { CheckIcon, SortIcon } from '../components/icons'
 import { Popover } from '../components/Popover'
-import styles from './SortMenu.module.css'
+import styles from '../components/Popover.module.css'
 import type { SortOrder } from './state'
 
 const ORDERS: { value: SortOrder; label: string }[] = [
@@ -28,7 +28,7 @@ export function SortMenu({ value, onChange }: Props) {
         <button
           key={order.value}
           type="button"
-          className={styles.order}
+          className={styles.choice}
           aria-pressed={order.value === value}
           onClick={() => onChange(order.value)}
         >

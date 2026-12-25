@@ -94,6 +94,12 @@ export const PinIcon = () => (
   </Icon>
 )
 
+export const MoreIcon = () => (
+  <Icon>
+    <path d="M12 5v.01M12 12v.01M12 19v.01" strokeWidth="3" />
+  </Icon>
+)
+
 export const CheckIcon = () => (
   <Icon>
     <path d="M5 12.5l4.5 4.5L19 7.5" />
@@ -125,6 +131,12 @@ export const FullScreenIcon = () => (
 export const ExitFullScreenIcon = () => (
   <Icon>
     <path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" />
+  </Icon>
+)
+
+export const DownloadIcon = () => (
+  <Icon>
+    <path d="M12 4v11M7 10.5l5 5 5-5M4 20h16" />
   </Icon>
 )
 

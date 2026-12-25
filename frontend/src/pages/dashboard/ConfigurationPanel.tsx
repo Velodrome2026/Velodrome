@@ -1,18 +1,21 @@
-import { useId, useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { DateField } from '../../components/DateField'
 import { CheckIcon, ColumnsIcon } from '../../components/icons'
 import { SegmentedControl } from '../../components/SegmentedControl'
 import { Select } from '../../components/Select'
-import { FIRST_DAY, isoDay, MAX_WEEKS } from '../../lib/dates'
+import { FIRST_DAY, isoDay, isPastSeason, MAX_WEEKS } from '../../lib/dates'
 import { useRiders } from '../../riders/riders'
 import { CHART_GROUPS, CHARTS, type ChartId, type Columns } from './charts'
 import styles from './ConfigurationPanel.module.css'
 
 type Props = {
+  isOpen: boolean
   shown: ChartId[]
   onToggleChart: (id: ChartId) => void
   columns: Columns
   onColumnsChange: (columns: Columns) => void
+  /** The saved views, above the charts. */
+  viewTabs: ReactNode
 }
 
 const LAYOUTS: { value: Columns; label: string }[] = [
@@ -24,10 +27,10 @@ const LAYOUTS: { value: Columns; label: string }[] = [
 const ALL = 'All graphs'
 
 /** What the charts show: the dates, which charts, and how many in a row. */
-export function ConfigurationPanel({ shown, onToggleChart, columns, onColumnsChange }: Props) {
+export function ConfigurationPanel({ isOpen, shown, onToggleChart, columns, onColumnsChange, viewTabs }: Props) {
   const [group, setGroup] = useState<string>(ALL)
   return (
-    <section className={styles.panel} aria-label="Configuration">
+    <section className={styles.panel} aria-label="Configuration" hidden={!isOpen}>
       <div className={styles.controls}>
         <div className={styles.type}>
           <Select label="Current type" value={group} onChange={(e) => setGroup(e.target.value)}>
@@ -46,6 +49,8 @@ export function ConfigurationPanel({ shown, onToggleChart, columns, onColumnsCha
           />
         </div>
       </div>
+
+      {viewTabs}
 
       <h2 className={styles.title}>Basic Graphs</h2>
       <ul className={styles.chips}>
@@ -69,9 +74,10 @@ export function ConfigurationPanel({ shown, onToggleChart, columns, onColumnsCha
 
 /** The two days always show the dates in use. Changing one of them leaves "weeks back". */
 function Dates() {
-  const { dates, dateChoice, setDateChoice } = useRiders()
+  const { roster, dates, dateChoice, setDateChoice } = useRiders()
   const sliderId = useId()
   const weeks = 'weeks' in dateChoice ? dateChoice.weeks : null
+  const ofSeason = roster && isPastSeason(roster.season) ? ` of ${roster.season}` : ''
   const limits = { min: FIRST_DAY, max: isoDay() }
   return (
     <>
@@ -102,7 +108,7 @@ function Dates() {
       />
       {weeks !== null && (
         <div className={styles.weeks}>
-          <label htmlFor={sliderId}>{weeks === 1 ? 'Last week' : `Last ${weeks} weeks`}</label>
+          <label htmlFor={sliderId}>{(weeks === 1 ? 'Last week' : `Last ${weeks} weeks`) + ofSeason}</label>
           <input
             id={sliderId}
             type="range"

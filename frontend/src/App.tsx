@@ -4,6 +4,7 @@ import { LoadingState } from './components/States'
 import { AppShell } from './layout/AppShell'
 import { RidersLayout } from './layout/RidersLayout'
 import { DashboardPage } from './pages/dashboard/DashboardPage'
+import { MapsPage } from './pages/maps/MapsPage'
 import { MessagePage } from './pages/MessagePage'
 import { RidersProvider } from './riders/RidersProvider'
 import { SavedItemsProvider } from './saved/SavedItemsProvider'
@@ -25,7 +26,7 @@ export default function App() {
       <Route element={isGuest ? <AppShell /> : <StaffShell />}>
         <Route element={isGuest ? <NoAccessPage /> : <RidersLayout />}>
           <Route index element={<DashboardPage />} />
-          <Route path="maps" element={<MessagePage title="Maps">{NOT_READY}</MessagePage>} />
+          <Route path="maps" element={<MapsPage />} />
           {ChartSamplesPage && (
             <Route
               path="dev/charts"

@@ -1,5 +1,16 @@
 import { expect, test } from 'vitest'
-import { axisLabel, formatDay, isDateChoice, lastWeeks, parseDay, periodName } from './dates'
+import {
+  axisLabel,
+  formatDay,
+  formatDayTime,
+  isDateChoice,
+  lastWeeks,
+  moveToSeason,
+  parseDay,
+  periodName,
+  rangeOf,
+  tomorrow,
+} from './dates'
 
 test('the last weeks end today, on the local day', () => {
   // Just after midnight: in Israel the UTC day is still the day before.
@@ -7,8 +18,43 @@ test('the last weeks end today, on the local day', () => {
   expect(lastWeeks(1, new Date(2026, 0, 3, 23, 30))).toEqual({ start: '2025-12-27', end: '2026-01-03' })
 })
 
+test('tomorrow can be in the next year', () => {
+  expect(tomorrow(new Date(2026, 11, 31, 23, 30))).toBe('2027-01-01')
+})
+
+test.each([
+  ['a past season: its last day', 2024, { start: '2024-10-08', end: '2024-12-31' }],
+  ['this season: today', 2026, { start: '2026-10-01', end: '2026-12-24' }],
+  ['a season that has not begun: today', 2027, { start: '2026-10-01', end: '2026-12-24' }],
+  ['no season yet: today', undefined, { start: '2026-10-01', end: '2026-12-24' }],
+])('weeks back end on the right day for %s', (_, season, range) => {
+  expect(rangeOf({ weeks: 12 }, season, new Date(2026, 11, 24, 0, 30))).toEqual(range)
+})
+
+test('chosen days stay the same in every season', () => {
+  const days = { start: '2023-03-01', end: '2023-03-31' }
+  expect(rangeOf(days, 2024)).toBe(days)
+})
+
+test.each([
+  ['the same days', '2026-03-01', '2026-05-31', 2024, '2024-03-01', '2024-05-31'],
+  ['a range already in that year', '2024-03-01', '2024-05-31', 2024, '2024-03-01', '2024-05-31'],
+  ['across New Year', '2023-12-25', '2024-01-07', 2022, '2021-12-25', '2022-01-07'],
+  ['29 February to a year without it', '2024-02-29', '2024-02-29', 2023, '2023-02-28', '2023-02-28'],
+  ['an end that is still to come: today', '2024-10-01', '2024-12-31', 2026, '2026-10-01', '2026-12-24'],
+  ['only days still to come: the last weeks', '2024-12-26', '2024-12-31', 2026, '2026-10-01', '2026-12-24'],
+  ['before the first season', '2024-12-01', '2025-01-31', 2015, '2015-01-01', '2015-01-31'],
+])('a range moves to another season: %s', (_, start, end, season, newStart, newEnd) => {
+  expect(moveToSeason({ start, end }, season, new Date(2026, 11, 24))).toEqual({ start: newStart, end: newEnd })
+})
+
 test('days are shown day first', () => {
   expect(formatDay('2026-12-09')).toBe('09/12/2026')
+})
+
+test('a time is shown as it was recorded, without seconds', () => {
+  expect(formatDayTime('2026-12-09T08:51:30')).toBe('09/12/2026 08:51')
+  expect(formatDayTime('2026-12-09T23:05:59.123000')).toBe('09/12/2026 23:05')
 })
 
 test.each([

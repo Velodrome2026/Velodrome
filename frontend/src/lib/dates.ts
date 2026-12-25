@@ -5,7 +5,7 @@ export const FIRST_DAY = '2015-01-01'
 
 export const MAX_WEEKS = 12
 
-/** What the user chose. Weeks back always end today, also when the page is opened again on another day. */
+/** What the user chose. Weeks back have no fixed days: they follow the season and today (`rangeOf`). */
 export type DateChoice = { weeks: number } | DateRange
 
 /** The local day as YYYY-MM-DD. Not toISOString(), which gives the UTC day. */
@@ -14,14 +14,25 @@ export function isoDay(date = new Date()): string {
   return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`
 }
 
-/** From the same weekday `weeks` weeks ago until today. */
-export function lastWeeks(weeks: number, today = new Date()): DateRange {
-  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - weeks * 7)
-  return { start: isoDay(start), end: isoDay(today) }
+export const tomorrow = (today = new Date()) =>
+  isoDay(new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1))
+
+/** From the same weekday `weeks` weeks before the last day, until that day. */
+export function lastWeeks(weeks: number, lastDay = new Date()): DateRange {
+  const start = new Date(lastDay.getFullYear(), lastDay.getMonth(), lastDay.getDate() - weeks * 7)
+  return { start: isoDay(start), end: isoDay(lastDay) }
 }
+
+export const isPastSeason = (season: number, today = new Date()) => season < today.getFullYear()
 
 /** "2026-12-09" as "09/12/2026", the format of every date in the app. */
 export const formatDay = (day: string) => day.split('-').reverse().join('/')
+
+/** "2026-12-09T08:51:30" as "08:51". Times have no timezone: they are local to the rider, so never convert them. */
+export const formatTime = (time: string) => time.slice(11, 16)
+
+/** "2026-12-09T08:51:30" as "09/12/2026 08:51". */
+export const formatDayTime = (time: string) => `${formatDay(time.slice(0, 10))} ${formatTime(time)}`
 
 /** "9/12/2026" as "2026-12-09". null: not a real day. */
 export function parseDay(text: string): string | null {
@@ -32,7 +43,33 @@ export function parseDay(text: string): string | null {
   return isDay(iso) ? iso : null
 }
 
-export const rangeOf = (choice: DateChoice): DateRange => ('weeks' in choice ? lastWeeks(choice.weeks) : choice)
+/** Weeks back end on the last day of the season, or today when the season isn't over. Chosen days stay as they are. */
+export function rangeOf(choice: DateChoice, season?: number, today = new Date()): DateRange {
+  if (!('weeks' in choice)) return choice
+  const isOver = season !== undefined && isPastSeason(season, today)
+  return lastWeeks(choice.weeks, isOver ? new Date(season, 11, 31) : today)
+}
+
+/**
+ * The same days and months in the year of another season; the end decides the year of a range across New Year.
+ * It never ends after today. When all its days are still to come, it is the last weeks instead.
+ */
+export function moveToSeason(range: DateRange, season: number, today = new Date()): DateRange {
+  const years = season - Number(range.end.slice(0, 4))
+  if (years === 0) return range
+  const start = addYears(range.start, years)
+  const end = addYears(range.end, years)
+  const lastDay = isoDay(today)
+  if (start > lastDay) return rangeOf({ weeks: MAX_WEEKS }, season, today)
+  return { start: start < FIRST_DAY ? FIRST_DAY : start, end: end > lastDay ? lastDay : end }
+}
+
+/** 29 February becomes the 28th in a year without it. */
+function addYears(day: string, years: number): string {
+  const month = `${Number(day.slice(0, 4)) + years}${day.slice(4, 8)}`
+  const moved = month + day.slice(8)
+  return isDay(moved) ? moved : `${month}28`
+}
 
 /** Checks a choice that was read from the browser's storage. */
 export function isDateChoice(value: unknown): value is DateChoice {
@@ -65,7 +102,7 @@ export function axisLabel(day: string, granularity: Granularity, periods: string
   return crossesNewYear ? `${date}/${month}\n${year}` : `${date}/${month}`
 }
 
-function addDays(day: string, count: number): string {
+export function addDays(day: string, count: number): string {
   const [year, month, date] = day.split('-').map(Number)
   return isoDay(new Date(year, month - 1, date + count))
 }

@@ -37,12 +37,14 @@ screens from 1366 px wide.
 | [useRiders](../../frontend/src/riders/riders.ts) | The chosen team, season, dates and riders, on every page. A guest has none, so use it only on pages under `RidersLayout`. Each selected rider has a colour number for `--rider-color-1` to `-8`, and a shape for when colours repeat |
 | [useStored](../../frontend/src/lib/useStored.ts) | A choice that survives a reload and a logout. It is kept in the browser, one per user: no rider data |
 | [useSession](../../frontend/src/session/session.ts) | Who is signed in. Keep a user's data in components inside `SessionProvider`: signing out removes them, and the data with them |
-| [useSavedItems](../../frontend/src/saved/savedItems.ts) | The user's pins, views and graphs, loaded right after signing in. Not for guests, like `useRiders` |
+| [useSavedItems](../../frontend/src/saved/savedItems.ts) | The user's pins, views and graphs, loaded right after signing in. It also saves changes to pins and views. Not for guests, like `useRiders` |
 | [charts.ts](../../frontend/src/pages/dashboard/charts.ts) | The 21 ready-made charts: id, name and group |
-| [ChartCard](../../frontend/src/charts/ChartCard.tsx) | Every chart: line, scatter, bars or radar, with its legend, settings, zoom and states. Get its riders from `useChartRiders()`. All kinds are at `/dev/charts` in development |
+| [ChartCard](../../frontend/src/charts/ChartCard.tsx) | Every chart: line, scatter, bars or radar, with its legend, settings, zoom, states, data table, print and downloads. Get its riders from `useChartRiders()`. All kinds are at `/dev/charts` in development |
 | [PowerTable](../../frontend/src/pages/dashboard/PowerTable.tsx) | Riders by power duration, against a benchmark level. An arrow and bold text say the same as the colour |
 | [PowerFilter](../../frontend/src/riders/PowerFilter.tsx) | Riders above a benchmark level, in the riders panel. The durations and percentiles are in `lib/power.ts`, for the radar too |
 | [RiderMark](../../frontend/src/riders/RiderMark.tsx) | The rider's colour and shape, always next to the rider's name |
+| [MapView](../../frontend/src/pages/maps/MapView.tsx) | A map with riders' places or routes, on OpenStreetMap's images. What it shows must also be in a list or text beside it, because its markers can't be reached with the keyboard |
+| [classes.ts](../../frontend/src/riders/classes.ts) | The names and letters of the rider classes. Their colours are `--class-sprinter` and so on: only for the class badge, always with its letter |
 | [Popover](../../frontend/src/components/Popover.tsx) | A button that opens a small box: a list of choices, or settings |
 | [MessagePage](../../frontend/src/pages/MessagePage.tsx) | A page that is only a title and a short message |
 

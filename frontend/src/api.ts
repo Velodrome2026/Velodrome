@@ -8,13 +8,19 @@ export type Benchmark = Schemas['Benchmark']
 export type PowerFilterResult = Schemas['PowerFilterResult']
 /** What the power filter looks for. The team and season are the panel's. */
 export type PowerChoice = Omit<paths['/api/power-filter']['get']['parameters']['query'], 'team' | 'season'>
+export type RiderClass = Schemas['RiderClass']
+export type RiderClassKey = NonNullable<RiderClass['rider_class']>
 export type SeriesRequest = Schemas['SeriesRequest']
 export type SummaryRequest = Schemas['SummaryRequest']
 export type SummaryResult = Schemas['SummaryResult']
 export type Granularity = Schemas['SummaryRequest']['granularity']
 export type User = Schemas['User']
 export type View = Schemas['View']
+export type ViewInput = Schemas['ViewInput']
 export type Graph = Schemas['Graph']
+export type Position = Schemas['Position']
+export type RiderLocation = Schemas['RiderLocation']
+export type Route = Schemas['Route']
 
 /** Both days are included, as YYYY-MM-DD. */
 export type DateRange = { start: string; end: string }
@@ -65,31 +71,30 @@ async function requestJson<T>(path: string, init: RequestInit): Promise<T> {
   return (await send(path, init)).json()
 }
 
-const getJson = <T>(path: string, signal: AbortSignal) => requestJson<T>(path, { signal })
+const getJson = <T>(path: string, signal?: AbortSignal) => requestJson<T>(path, { signal })
 
-const postJson = <T>(path: string, body: object, signal?: AbortSignal) =>
-  requestJson<T>(path, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-    signal,
-  })
+const sendJson = <T>(method: 'POST' | 'PUT', path: string, body: object, signal?: AbortSignal) =>
+  requestJson<T>(path, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal })
 
 export const postLogin = (email: string, password: string) =>
-  postJson<Schemas['LoginResult']>('/api/auth/login', { email, password })
+  sendJson<Schemas['LoginResult']>('POST', '/api/auth/login', { email, password })
 
 export const getMe = (signal: AbortSignal) => getJson<User>('/api/auth/me', signal)
 
 export const getPins = (signal: AbortSignal) => getJson<number[]>('/api/pins', signal)
-export const getViews = (signal: AbortSignal) => getJson<View[]>('/api/views', signal)
+export const getViews = (signal?: AbortSignal) => getJson<View[]>('/api/views', signal)
 export const getGraphs = (signal: AbortSignal) => getJson<Graph[]>('/api/graphs', signal)
 
 export const getTeams = (signal: AbortSignal) => getJson<Team[]>('/api/teams', signal)
 
-export function getRiders(team: TeamKey, season: number, dates: DateRange, signal: AbortSignal) {
-  const query = new URLSearchParams({ team, season: String(season), start_date: dates.start, end_date: dates.end })
-  return getJson<Rider[]>(`/api/riders?${query}`, signal)
-}
+const rosterQuery = (team: TeamKey, season: number, { start, end }: DateRange) =>
+  new URLSearchParams({ team, season: String(season), start_date: start, end_date: end })
+
+export const getRiders = (team: TeamKey, season: number, dates: DateRange, signal: AbortSignal) =>
+  getJson<Rider[]>(`/api/riders?${rosterQuery(team, season, dates)}`, signal)
+
+export const getRiderClasses = (team: TeamKey, season: number, dates: DateRange, signal: AbortSignal) =>
+  getJson<RiderClass[]>(`/api/rider-classes?${rosterQuery(team, season, dates)}`, signal)
 
 export const getBenchmarks = (signal: AbortSignal) => getJson<Benchmark[]>('/api/power-benchmarks', signal)
 
@@ -98,10 +103,25 @@ export function getPowerFilter(team: TeamKey, season: number, choice: PowerChoic
   return getJson<PowerFilterResult>(`/api/power-filter?${query}`, signal)
 }
 
+const ridersQuery = (riderIds: number[]) => riderIds.map((id) => ['rider_ids', String(id)])
+
+export const getLocations = (riderIds: number[], signal: AbortSignal) =>
+  getJson<RiderLocation[]>(`/api/maps/locations?${new URLSearchParams(ridersQuery(riderIds))}`, signal)
+
+export const getRoutes = (riderIds: number[], day: string, signal: AbortSignal) =>
+  getJson<Route[]>(`/api/maps/routes?${new URLSearchParams([...ridersQuery(riderIds), ['day', day]])}`, signal)
+
 export const getSummary = (request: SummaryRequest, signal: AbortSignal) =>
-  postJson<SummaryResult>('/api/summary', request, signal)
+  sendJson<SummaryResult>('POST', '/api/summary', request, signal)
 
 /** Pins or unpins one rider. Doing it twice changes nothing. */
 export async function savePin(riderId: number, isPinned: boolean): Promise<void> {
   await send(`/api/pins/${riderId}`, { method: isPinned ? 'PUT' : 'DELETE' })
+}
+
+export const createView = (view: ViewInput) => sendJson<View>('POST', '/api/views', view)
+export const updateView = (viewId: number, view: ViewInput) => sendJson<View>('PUT', `/api/views/${viewId}`, view)
+
+export async function deleteView(viewId: number): Promise<void> {
+  await send(`/api/views/${viewId}`, { method: 'DELETE' })
 }

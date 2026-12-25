@@ -378,3 +378,23 @@ CREATE TABLE dbo.pinned_cyclists (
     [pinned_ids] text NULL,
     CONSTRAINT PK_test_pinned_cyclists PRIMARY KEY ([id])
 );
+
+-- The team's daily questionnaire (columns as in NewVelodromeDatabase, 2026-12-24).
+IF OBJECT_ID(N'dbo.gs_rider_responses', N'U') IS NULL
+CREATE TABLE dbo.gs_rider_responses (
+    [rider_name] varchar(100) NOT NULL,
+    [team] varchar(50) NULL,
+    [date_] date NOT NULL,
+    [sleep_fall_asleep] varchar(20) NULL,
+    [sleep_wake_up] varchar(20) NULL,
+    [sleep_hours] float NULL,
+    [sleep_quality] float NULL,
+    [fatigue_sleep_more] float NULL,
+    [fatigue_activity_desire] float NULL,
+    [fatigue_level_today] float NULL,
+    [mood_feeling] float NULL,
+    [mood_train_satisfaction] float NULL,
+    [stress_level] float NULL,
+    [travel_hours] int NULL,
+    CONSTRAINT PK_test_gs_rider_responses PRIMARY KEY ([rider_name], [date_])
+);

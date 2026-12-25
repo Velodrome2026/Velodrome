@@ -16,10 +16,10 @@ exact fields are in the code and on the docs page: run `python -m velodrome.api`
 | `POST /api/auth/signup` | Saves a pending account | `auth.py` | #50 |
 | `GET /api/teams` | Teams and their seasons | `roster.py` | done |
 | `GET /api/riders` | Roster of a team and season | `roster.py` | done |
-| `GET /api/metrics` | The 54 metrics: name, unit, last day with data | `metrics.py` | #44 |
+| `GET /api/metrics` | The 54 metrics: name, unit, summary types, last day with data | `metrics.py` | done |
 | `POST /api/summary` | Values per rider and period, for every chart | `metrics.py` | done, except the questionnaire (#40) |
 | `GET /api/power-benchmarks` | Benchmark levels, W and W/kg | `power_profile.py` | done |
-| `GET /api/rider-classes` | Sprinter, climber and so on | `power_profile.py` | #32 |
+| `GET /api/rider-classes` | Sprinter, climber and so on, for a roster | `power_profile.py` | done |
 | `GET /api/power-filter` | Riders who reach a level | `power_profile.py` | done |
 | `GET /api/pins`, `PUT` and `DELETE /api/pins/{rider_id}` | Pinned riders | `saved_items.py` | done |
 | `GET`, `POST /api/views`, `PUT` and `DELETE /api/views/{view_id}` | Saved views | `saved_items.py` | done |
@@ -92,9 +92,15 @@ weight has `null`. In Python, take W/kg from `read_rides()` in `data/ride_values
 there, for the rider classes (#32, the 75th percentile) and the power filter (#41) too. A rider reaches a level when the
 value is above it, not equal to it.
 
-**Power filter.** `GET /api/power-filter` compares the same values as the team radar, but over 3, 6 or 12 months back
-from today, not over the page's dates. The answer has the period that was used: always show it. An empty `rider_ids`
-means that nobody is above the level.
+**Power filter.** `GET /api/power-filter` compares the same values as the team radar, but over 3, 6 or 12 months, not
+over the page's dates. They count back from today. The answer has the period that
+was used: always show it. An empty `rider_ids` means that nobody is above the level.
+
+**Sum in a user's graph.** `GET /api/metrics` lists the `summaries` each metric allows. `sum` is there only when the
+values add up: distance, climb, time, TSS, calories, energy, sleep hours and travel hours. Saving a graph that sums
+another metric answers 422. This covers `day_summary` (`summary` in a bar total). The metrics of a graph share one
+`period_summary`, so there `sum` is refused only when none of them adds up; a day `count` always does.
+`POST /api/summary` accepts every combination.
 
 To compare with an earlier period, send the request again with earlier dates.
 

@@ -1,4 +1,5 @@
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
+import type { DateRange } from '../api'
 import { Button } from '../components/Button'
 import { IconButton } from '../components/IconButton'
 import { ChartIcon, ConfigureIcon, ExitFullScreenIcon, FullScreenIcon } from '../components/icons'
@@ -8,8 +9,12 @@ import { EmptyState, ErrorState, LoadingState } from '../components/States'
 import { RiderMark } from '../riders/RiderMark'
 import type { ChartRider } from '../riders/riders'
 import styles from './ChartCard.module.css'
-import { average, formatValue, hasData, isLoaded, isTimeData, timeSeries, type ChartData } from './chartData'
-import { EChart } from './EChart'
+import { hasData, isLoaded, isTimeData, legendNote, type ChartData } from './chartData'
+import { DataTableDialog } from './DataTableDialog'
+import { EChart, type EChartHandle } from './EChart'
+import { downloadChart, printChart, type ShownChart } from './export/exportChart'
+import { buildTable } from './export/table'
+import { ExportMenu } from './ExportMenu'
 import { buildOption, type ChartSettings, type GroupBy } from './options'
 
 /** A choice in the card's settings that changes which data is loaded: W or W/kg, granularity, one rider. */
@@ -24,6 +29,8 @@ type Props = {
   title: string
   /** What the values are, e.g. "Daily climb - m". */
   subtitle: string
+  /** The dates that were asked for. Exported files name them. */
+  dates: DateRange
   /** The chart's type, also while its data loads: it decides which settings there are. */
   kind: ChartData['kind']
   /** From useChartRiders(). */
@@ -43,13 +50,16 @@ type Props = {
 const KIND_NAMES = { line: 'Line chart', scatter: 'Scatter chart', bars: 'Bar chart', radar: 'Radar chart' }
 
 /** One chart with its title, settings, legend and full-screen view. Every chart in the app is one of these. */
-export function ChartCard({ title, subtitle, kind, riders, data, error, onRetry, settings = [], children }: Props) {
+export function ChartCard({ title, subtitle, dates, kind, riders, data, error, onRetry, settings = [], children }: Props) {
   const titleId = useId()
   const card = useRef<HTMLElement>(null)
   const isFullScreen = useIsFullScreen(card)
   const [hidden, setHidden] = useState<number[]>([])
   const [showAverage, setShowAverage] = useState(false)
   const [groupBy, setGroupBy] = useState<GroupBy>('metrics')
+  const drawing = useRef<EChartHandle>(null)
+  const [isTableOpen, setTableOpen] = useState(false)
+  const [exportError, setExportError] = useState<string | null>(null)
 
   const isTime = kind === 'line' || kind === 'scatter'
   const isLoading = data === null || !riders.some((r) => isLoaded(data, r.riderId))
@@ -62,6 +72,20 @@ export function ChartCard({ title, subtitle, kind, riders, data, error, onRetry,
 
   function toggleRider(riderId: number) {
     setHidden((ids) => (ids.includes(riderId) ? ids.filter((id) => id !== riderId) : [...ids, riderId]))
+  }
+
+  const heading = { title, subtitle, dates }
+  const shown = data ? riders.filter((r) => !hidden.includes(r.riderId) && isLoaded(data, r.riderId)) : []
+  const canExport = !error && !isLoading && !isEmpty && shown.length > 0
+
+  /** Runs an export on what the card shows now. */
+  async function runExport(name: string, run: (chart: ShownChart) => void | Promise<void>) {
+    setExportError(null)
+    try {
+      await run({ heading, data: data!, riders: shown, settings: { showAverage, groupBy }, zoom: drawing.current?.zoom() ?? [] })
+    } catch {
+      setExportError(`${name} failed. Please try again.`)
+    }
   }
 
   function toggleFullScreen() {
@@ -117,10 +141,26 @@ export function ChartCard({ title, subtitle, kind, riders, data, error, onRetry,
             </div>
           </Popover>
         )}
+        {canExport && (
+          <ExportMenu
+            onViewTable={() => setTableOpen(true)}
+            onPrint={() => runExport('Printing', printChart)}
+            onDownload={(format) => runExport('The download', (chart) => downloadChart(chart, format))}
+          />
+        )}
         <IconButton label={isFullScreen ? 'Exit full screen' : 'Full screen'} onClick={toggleFullScreen}>
           {isFullScreen ? <ExitFullScreenIcon /> : <FullScreenIcon />}
         </IconButton>
       </div>
+
+      {exportError && (
+        <p className={styles.exportError} role="alert">
+          {exportError}
+        </p>
+      )}
+      {isTableOpen && canExport && (
+        <DataTableDialog heading={heading} table={buildTable(data!, shown)} onClose={() => setTableOpen(false)} />
+      )}
 
       <div className={styles.content}>
         {error ? (
@@ -134,6 +174,7 @@ export function ChartCard({ title, subtitle, kind, riders, data, error, onRetry,
         ) : (
           <>
             <Plot
+              ref={drawing}
               title={title}
               data={data}
               riders={riders}
@@ -153,7 +194,7 @@ export function ChartCard({ title, subtitle, kind, riders, data, error, onRetry,
                   >
                     <RiderMark color={rider.color} shape={rider.shape} />
                     <span className={styles.riderName}>{rider.name}</span>
-                    <LegendNote data={data} riderId={rider.riderId} showAverage={showAverage} />
+                    <span className={styles.note}>{legendNote(data, rider.riderId, showAverage)}</span>
                   </button>
                 </li>
               ))}
@@ -176,9 +217,9 @@ export function ChartCard({ title, subtitle, kind, riders, data, error, onRetry,
   )
 }
 
-type PlotProps = ChartSettings & { title: string; data: ChartData; riders: ChartRider[]; hidden: number[] }
+type PlotProps = ChartSettings & { ref: Ref<EChartHandle>; title: string; data: ChartData; riders: ChartRider[]; hidden: number[] }
 
-function Plot({ title, data, riders, hidden, showAverage, groupBy }: PlotProps) {
+function Plot({ ref, title, data, riders, hidden, showAverage, groupBy }: PlotProps) {
   const option = useMemo(() => {
     const shown = riders.filter((r) => !hidden.includes(r.riderId) && isLoaded(data, r.riderId))
     return buildOption(data, shown, { showAverage, groupBy })
@@ -186,21 +227,13 @@ function Plot({ title, data, riders, hidden, showAverage, groupBy }: PlotProps) 
   const { periods } = data.summary
   return (
     <EChart
+      ref={ref}
       option={option}
       label={`${title}. ${KIND_NAMES[data.kind]} of ${riders.map((r) => r.name).join(', ')}.`}
       // Other dates or periods: the old zoom means nothing there.
       zoomKey={isTimeData(data) ? `${data.granularity} ${periods[0]} ${periods.length} ${data.metric.unit}` : null}
     />
   )
-}
-
-/** Beside the rider's name: that they are loading or have no data, or the value of their average line. */
-function LegendNote({ data, riderId, showAverage }: { data: ChartData; riderId: number; showAverage: boolean }) {
-  if (!isLoaded(data, riderId)) return <span className={styles.note}>Loading</span>
-  if (!hasData(data, riderId)) return <span className={styles.note}>No data</span>
-  if (!showAverage || !isTimeData(data)) return null
-  const mean = average(timeSeries(data, riderId).values)
-  return mean === null ? null : <span className={styles.note}>avg {formatValue(mean, data.metric.unit)}</span>
 }
 
 /** Escape also leaves full screen, so the browser is asked, not remembered. */

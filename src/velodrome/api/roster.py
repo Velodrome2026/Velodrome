@@ -16,7 +16,7 @@ from sqlalchemy import bindparam, text
 
 from velodrome.api.contract import RiderId, RosterQuery, TeamKey
 from velodrome.api.deps import ReadConnection
-from velodrome.data.identity import team_roster_sql
+from velodrome.data.identity import season_roster_sql, team_roster_sql
 from velodrome.data.periods import day_bounds
 from velodrome.data.rules import ride_happened_sql
 from velodrome.teams import ALL_TEAM_IDS, TEAM_IDS, sql_id_list
@@ -63,7 +63,6 @@ SEASONS_SQL = text(
     """
 )
 
-# DISTINCT: a rider can have two roster rows on one team in a season (trainee, then rider).
 RIDERS_SQL = text(
     f"""
     SELECT ro.cyclist_id, c.full_name,
@@ -73,11 +72,7 @@ RIDERS_SQL = text(
                  AND w.workout_datetime >= :start AND w.workout_datetime < :end
                  AND {ride_happened_sql("w")}
            ) THEN 1 ELSE 0 END AS has_rides
-    FROM (
-        SELECT DISTINCT ct.cyclist_id
-        FROM ({team_roster_sql()}) AS ct
-        WHERE ct.season = :season AND ct.team_id IN :team_ids
-    ) AS ro
+    FROM ({season_roster_sql()}) AS ro
     JOIN dbo.cyclists AS c ON c.cyclist_id = ro.cyclist_id
     """
 ).bindparams(bindparam("team_ids", expanding=True))

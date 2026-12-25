@@ -1,6 +1,18 @@
 import { vi } from 'vitest'
-import type { Benchmark, PowerFilterResult, Rider, SummaryRequest, SummaryResult, Team, User } from '../api'
+import type {
+  Benchmark,
+  PowerFilterResult,
+  Rider,
+  RiderClass,
+  SummaryRequest,
+  SummaryResult,
+  Team,
+  User,
+  View,
+  ViewInput,
+} from '../api'
 import { result } from './chartData'
+import { fakeMaps } from './fakeMaps'
 
 /** One account per role. All have the same password. */
 export const ACCOUNTS: Record<User['role'], User> = {
@@ -37,6 +49,20 @@ const ROSTERS: Record<string, Rider[]> = {
   'development 2026': [rider(8, 'Hal'), rider(9, 'Ido')],
 }
 
+const CLASSES: Record<string, RiderClass[]> = {
+  'main 2026': [
+    { rider_id: 1, rider_class: 'sprinter', strengths: ['sprinter'] },
+    { rider_id: 2, rider_class: null, strengths: [] },
+    { rider_id: 3, rider_class: 'all_rounder', strengths: ['puncher', 'time_trialist'] },
+    { rider_id: 4, rider_class: 'domestique', strengths: [] },
+    { rider_id: 5, rider_class: 'sprinter', strengths: ['sprinter'] },
+  ],
+  'main 2024': [
+    { rider_id: 4, rider_class: 'climber', strengths: ['climber'] },
+    { rider_id: 6, rider_class: 'domestique', strengths: [] },
+  ],
+}
+
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 
 /** The same levels for every duration: 100 to 500 W, and 1 to 5 W/kg. */
@@ -63,6 +89,8 @@ type Options = {
   /** The pins that are already saved. */
   coachPins?: number[]
   adminPins?: number[]
+  /** The classes of each roster: "main 2026". */
+  classes?: Record<string, RiderClass[]>
   /** Answers the charts; it may wait or throw. */
   summary?: (request: SummaryRequest) => SummaryResult | Promise<SummaryResult>
   /** The riders that the power filter finds. */
@@ -72,16 +100,44 @@ type Options = {
 }
 
 /** Answers like the real API: without a good token it refuses. */
-export function fakeApi({ coachPins = [], adminPins = [], summary = noValues, found = [], threshold }: Options = {}) {
+export function fakeApi({
+  coachPins = [],
+  adminPins = [],
+  classes = CLASSES,
+  summary = noValues,
+  found = [],
+  threshold,
+}: Options = {}) {
   const pins = new Map([
     [ACCOUNTS.coach.user_id, coachPins],
     [ACCOUNTS.admin.user_id, adminPins],
   ])
+  const views = new Map<number, View[]>()
+  let lastViewId = 0
   const waiting = new Map<string, () => void>()
   let holding = false
   const expired = new Set<string>()
   const failures = new Map<string, string>()
   const summaries: SummaryRequest[] = []
+  function answerViews(user: User, path: string, { method = 'GET', body }: RequestInit) {
+    const saved = views.get(user.user_id) ?? []
+    if (method === 'GET') return json(saved)
+    const viewId = method === 'POST' ? ++lastViewId : Number(path.split('/').at(-1))
+    const others = saved.filter((view) => view.view_id !== viewId)
+    if (method !== 'POST' && others.length === saved.length) {
+      return json({ detail: "This item doesn't exist any more." }, 404)
+    }
+    if (method === 'DELETE') {
+      views.set(user.user_id, others)
+      return new Response(null, { status: 204 })
+    }
+    const view: View = { ...(JSON.parse(String(body)) as ViewInput), view_id: viewId }
+    if (others.some((other) => other.name.toLowerCase() === view.name.toLowerCase())) {
+      return json({ detail: 'You already use this name. Choose another one.' }, 409)
+    }
+    views.set(user.user_id, [...others, view].toSorted((a, b) => a.view_id - b.view_id))
+    return json(view, method === 'POST' ? 201 : 200)
+  }
   const fetch = vi.fn(async (path: string, init: RequestInit = {}) => {
     const url = new URL(path, 'http://test')
     const failure = failures.get(url.pathname)
@@ -106,11 +162,12 @@ export function fakeApi({ coachPins = [], adminPins = [], summary = noValues, fo
     if (url.pathname === '/api/teams') return json(TEAMS)
     if (url.pathname === '/api/power-benchmarks') return json(BENCHMARKS)
     if (url.pathname === '/api/power-filter') {
-      const { duration, unit, percentile } = Object.fromEntries(url.searchParams)
+      const { season, duration, unit, percentile } = Object.fromEntries(url.searchParams)
       const level = BENCHMARKS.find((b) => b.duration === duration && b.unit === unit)!
+      const isPast = season !== '2026'
       const answer: PowerFilterResult = {
-        start_date: '2026-09-24',
-        end_date: '2026-12-24',
+        start_date: isPast ? `${season}-09-30` : '2026-09-24',
+        end_date: isPast ? `${season}-12-31` : '2026-12-24',
         threshold: threshold ?? level[`p${percentile}` as 'p10'],
         rider_ids: found,
       }
@@ -124,7 +181,9 @@ export function fakeApi({ coachPins = [], adminPins = [], summary = noValues, fo
       pins.set(user.user_id, init.method === 'PUT' ? [...others, riderId] : others)
       return new Response(null, { status: 204 })
     }
-    if (url.pathname === '/api/views' || url.pathname === '/api/graphs') return json([])
+    if (url.pathname === '/api/graphs') return json([])
+    if (url.pathname.startsWith('/api/views')) return answerViews(user, url.pathname, init)
+    if (url.pathname.startsWith('/api/maps/')) return json(fakeMaps(url))
     if (url.pathname === '/api/summary') {
       const request = JSON.parse(String(init.body)) as SummaryRequest
       summaries.push(request)
@@ -135,20 +194,23 @@ export function fakeApi({ coachPins = [], adminPins = [], summary = noValues, fo
       }
     }
     const roster = `${url.searchParams.get('team')} ${url.searchParams.get('season')}`
+    const isClasses = url.pathname === '/api/rider-classes'
     // Ignores the abort signal on purpose: a cancelled answer can still arrive.
-    if (holding) await new Promise<void>((resolve) => waiting.set(roster, resolve))
+    if (holding) await new Promise<void>((resolve) => waiting.set(isClasses ? `classes ${roster}` : roster, resolve))
     if (isExpired()) return json({ detail: 'Session expired.' }, 401)
-    return json(ROSTERS[roster])
+    return json(isClasses ? (classes[roster] ?? []) : ROSTERS[roster])
   })
   vi.stubGlobal('fetch', fetch)
   return {
     fetch,
-    /** The addresses asked for so far, without the charts' requests. */
+    /** The addresses asked for so far, without the requests of the charts and the maps. */
     paths: () =>
-      fetch.mock.calls.map(([path]) => path).filter((path) => !['/api/summary', '/api/power-benchmarks'].includes(path)),
+      fetch.mock.calls
+        .map(([path]) => path)
+        .filter((path) => !/^\/api\/(summary$|power-benchmarks$|maps\/)/.test(path)),
     /** The charts' requests so far. */
     summaries,
-    /** From now on roster requests wait until release("main 2024"). */
+    /** From now on roster requests wait until release("main 2024"), and their classes until "classes main 2024". */
     hold: () => {
       holding = true
     },
@@ -156,6 +218,7 @@ export function fakeApi({ coachPins = [], adminPins = [], summary = noValues, fo
     /** Makes the next request to that path an error. */
     fail: (path: string, message: string) => void failures.set(path, message),
     storedPins: (role: 'coach' | 'admin' = 'coach') => pins.get(ACCOUNTS[role].user_id),
+    storedViews: (role: 'coach' | 'admin' = 'coach') => views.get(ACCOUNTS[role].user_id) ?? [],
     /** Ends that user's token. */
     expire: (role: User['role']) => void expired.add(tokenOf(ACCOUNTS[role])),
     /** The paths that were asked for, without their query, and the token each request carried. */

@@ -7,7 +7,6 @@ from velodrome.api.contract import SAMPLE_HEADER
 from velodrome.api.openapi import CONTRACT_FILE, render
 from velodrome.data.metrics import METRICS
 
-ROSTER = {"team": "main", "season": 2026, "start_date": "2026-12-01", "end_date": "2026-12-20"}
 VIEW = {"name": "Power", "shown": [{"basic": "power-5s"}], "available": [{"basic": "power-5s"}, {"graph_id": 3}]}
 TIME = {"granularity": "week", "period_summary": "max"}
 TSS = {"metric": "tss", "day_summary": "sum"}
@@ -44,8 +43,6 @@ def test_contract_file_matches_the_code():
     ("method", "path", "args", "status"),
     [
         ("POST", "/api/auth/signup", {"json": {"name": "A", "email": "a@b.test", "password": "long enough"}}, 202),
-        ("GET", "/api/metrics", {}, 200),
-        ("GET", "/api/rider-classes", {"params": ROSTER}, 200),
     ],
 )
 def test_sample_endpoints_answer_and_say_they_are_samples(client, method, path, args, status):

@@ -89,8 +89,8 @@ Run it on the same database the app uses. Values may differ in the last shown di
 |---|---|---|---|---|
 | 4.1 | Open and close the panel | It opens above the charts | 21 | #34 |
 | 4.2 | First use | The last 12 weeks; Trainings Total, Average Ride Temperature and Climb Trend are shown | 22, 24 | #34 |
-| 4.3 | Choose dates by typing and in the calendar | Day-first dates; no licence watermark (**fix**) | 22, 25 | #34 |
-| 4.4 | Use the weeks-back slider, 1 to 12 | The dates follow | 22 | #34 |
+| 4.3 | Choose dates by typing and in the calendar, then another season | Day-first dates; no licence watermark (**fix**). The same days are shown in the year of the new season (**fix**) | 22, 25 | #34 |
+| 4.4 | Use the weeks-back slider, 1 to 12, in this season and in season 2024 | This season: the dates end today. 2024: they end on 31 December 2024 (**fix**) | 22 | #34 |
 | 4.5 | Choose each "Current type" | 21 charts in all: Training 5, Performance 6, Metrics 9, Rider Comparison 1 | 21 | #34 |
 | 4.6 | Click a chart's chip on and off | The chart appears at the top, then disappears | 22 | #34 |
 | 4.7 | Choose one, two and three charts per row | The layout changes | 22 | #34 |
@@ -160,6 +160,7 @@ Compare with `scripts/expected_totals.py` for the three riders, in periods A, B 
 | 7.12 | Start another new graph | The form is empty (**fix**) | 40 | #45 |
 | 7.13 | Open the graph drawer | My Graphs and Basic Graphs, with a tick box and details for each | 35 | #46 |
 | 7.14 | Delete a graph that a saved view uses | It asks first (**fix**); the view still opens | 39 | #46 |
+| 7.15 | Choose the summary type of a power metric | Average, Maximum, Minimum and Count, but no Sum: watts don't add up (**fix**). Distance does offer Sum. | 39 | #44, #45 |
 
 ## 8. Saved views
 
@@ -216,6 +217,10 @@ Every problem in the review's table (pages 50-53), and the line that proves it i
 
 Not copied: the old server functions that no screen used (pages 46-47), and the coach, profile and user-management pages,
 which were never published.
+
+Changed on purpose (Roii, 24 December 2026): the chosen season sets the year of the dates. In a past season, "weeks back"
+counts from its last day (4.4), and a date range moves to its year when the season is chosen (4.3). In the old app, weeks
+back always counted from today.
 
 ## Rules kept from the old app
 

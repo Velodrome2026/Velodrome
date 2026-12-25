@@ -19,6 +19,7 @@ from velodrome.accounts import saved_items as store
 from velodrome.accounts.saved_items import GRAPHS, VIEWS, NameTakenError
 from velodrome.api.contract import ErrorBody, MetricKey, RiderId, Summary
 from velodrome.api.deps import CurrentUser, ReadConnection, Transaction
+from velodrome.data.metrics import METRICS
 
 router = APIRouter(prefix="/api", tags=["saved items"])
 
@@ -76,9 +77,19 @@ class View(ViewInput):
 # --- Models: graphs
 
 
+def _check_summary(metric: MetricKey, summary: Summary) -> None:
+    if summary not in METRICS[metric].summaries:
+        raise ValueError(f"{summary.capitalize()} is not available for {METRICS[metric].name}")
+
+
 class GraphSeries(BaseModel):
     metric: MetricKey
     day_summary: Summary
+
+    @model_validator(mode="after")
+    def _summary_fits_metric(self) -> GraphSeries:
+        _check_summary(self.metric, self.day_summary)
+        return self
 
 
 class LineSeries(GraphSeries):
@@ -95,6 +106,12 @@ class TotalSeries(BaseModel):
     metric: MetricKey
     summary: Summary | Literal["top3"]
 
+    @model_validator(mode="after")
+    def _summary_fits_metric(self) -> TotalSeries:
+        if self.summary != "top3":
+            _check_summary(self.metric, self.summary)
+        return self
+
 
 class ComparePeriod(BaseModel):
     """The same chart, this far back."""
@@ -104,9 +121,21 @@ class ComparePeriod(BaseModel):
 
 
 class TimeOptions(BaseModel):
+    series: list[LineSeries] | GraphSeries  # each graph type narrows it
     granularity: ChartGranularity
     period_summary: Summary
     granularity_configurable: bool = False  # the user can change it in the chart's settings
+
+    @model_validator(mode="after")
+    def _period_sum_fits_a_metric(self) -> TimeOptions:
+        """The metrics share `period_summary`, so one that adds up is enough. Counted rides always add up."""
+        series = self.series if isinstance(self.series, list) else [self.series]
+        if self.period_summary == "sum" and not any(
+            s.day_summary == "count" or METRICS[s.metric].adds_up for s in series
+        ):
+            names = ", ".join(METRICS[s.metric].name for s in series)
+            raise ValueError(f"Sum per period is not available for {names}")
+        return self
 
 
 class LineGraph(TimeOptions):

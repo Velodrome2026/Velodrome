@@ -29,7 +29,7 @@ class FakeConnection:
         elif statement is PROFILES_SQL:
             self.rows = self.profiles
         elif "team_ids" in params:
-            self.rows = self.roster
+            self.rows = [{"cyclist_id": rider} for rider in self.roster]
             self.params["roster"] = params
         else:
             self.rows = self.rides
@@ -38,8 +38,6 @@ class FakeConnection:
 
     def mappings(self):
         return self
-
-    scalars = mappings
 
     def all(self):
         return self.rows
@@ -82,10 +80,10 @@ def test_w_per_kg_uses_the_riders_weight_and_leaves_out_a_rider_without_one(ask)
 @pytest.mark.parametrize(("months", "start"), [("3", 9), ("6", 6), ("12", 12)])
 def test_the_whole_roster_is_asked_for_the_months_before_today_with_both_end_days(ask, months, start):
     conn = FakeConnection([1, 2])
-    answer = ask(conn, months=months, team="development", season=2025)
+    answer = ask(conn, months=months, team="development")
     first = date(2025 if months == "12" else 2026, start, 24)
-    assert answer["start_date"] == str(first)
-    assert conn.params["roster"] == {"season": 2025, "team_ids": [5034, 8003, 8002]}
+    assert (answer["start_date"], answer["end_date"]) == (str(first), "2026-12-24")
+    assert conn.params["roster"] == {"season": 2026, "team_ids": (5034, 8003, 8002)}
     assert conn.params["rides"] == {
         "rider_ids": [1, 2], "start": datetime(first.year, first.month, 24), "end": datetime(2026, 12, 25)
     }

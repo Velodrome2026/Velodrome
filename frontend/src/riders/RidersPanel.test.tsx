@@ -5,14 +5,17 @@ import { fakeApi } from '../test/fakeApi'
 import { openApp } from '../test/openApp'
 
 const panel = () => within(screen.getByRole('complementary', { name: 'Cyclists' }))
-const riderNames = () => panel().getAllByRole('listitem').map((item) => item.textContent)
+/** Without the class letter. */
+const nameIn = (element: HTMLElement) =>
+  [...element.querySelectorAll('span:not([aria-hidden])')].map((span) => span.textContent).join('')
+const riderNames = () => panel().getAllByRole('listitem').map(nameIn)
 const riderButton = (name: string) => panel().getByRole('button', { name: new RegExp(`^${name}`) })
 const selected = () =>
   panel()
     .getAllByRole('listitem')
     .map((item) => within(item).getByRole('button', { name: /^(?!Pin )/ }))
     .filter((button) => button.getAttribute('aria-pressed') === 'true')
-    .map((button) => button.textContent)
+    .map(nameIn)
 const team = () => screen.getByRole('combobox', { name: 'Team' })
 const season = () => screen.getByRole('combobox', { name: 'Season' })
 const goTo = (page: string) =>
@@ -124,6 +127,121 @@ test.each(['teams', 'roster'])('when the %s request fails, the panel says so and
   expect(await screen.findByRole('alert')).toHaveTextContent('The database is not available.')
   await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
   expect(await screen.findByText(request === 'teams' ? '5 riders' : '2 riders')).toBeInTheDocument()
+})
+
+// --- Classes
+
+const classMenu = () => screen.getByRole('combobox', { name: 'Class' })
+/** Each rider with their badge: "S Ada". */
+const badges = () =>
+  panel()
+    .getAllByRole('listitem')
+    .map((item) => `${item.querySelector('[data-class]')?.textContent ?? '-'} ${nameIn(item)}`)
+const greyed = () =>
+  panel()
+    .getAllByRole('listitem')
+    .filter((item) => item.querySelector('[aria-disabled]'))
+    .map(nameIn)
+
+test('each rider has a badge with a text, except one without rides', async () => {
+  await openApp()
+  await screen.findByText('5 riders')
+  await waitFor(() => expect(badges()).toEqual(['S Ada', '- BenNo data', 'A Cleo', 'D Dan', 'S Eli']))
+  expect(riderButton('Ada').title).toBe('Ada: Sprinter')
+  expect(riderButton('Cleo')).toHaveAccessibleDescription('Cleo: All-rounder: puncher, time trialist')
+  expect(greyed()).toEqual([])
+  await userEvent.selectOptions(season(), '2024')
+  await waitFor(() => expect(badges()).toEqual(['C Dan', 'D Finn']))
+})
+
+test('a class greys the other riders, who can be removed but not added', async () => {
+  await openApp()
+  await waitFor(() => expect(badges()[0]).toBe('S Ada'))
+  const order = riderNames()
+  await userEvent.selectOptions(classMenu(), 'Domestique')
+  // Ada and Cleo are selected, so they stay as they are.
+  expect(greyed()).toEqual(['BenNo data', 'Eli'])
+  expect([riderNames(), selected()]).toEqual([order, ['Ada', 'Cleo', 'Dan']])
+  await userEvent.click(riderButton('Eli'))
+  expect(selected()).toEqual(['Ada', 'Cleo', 'Dan'])
+  await userEvent.click(riderButton('Ada'))
+  expect(selected()).toEqual(['Cleo', 'Dan'])
+  expect(greyed()).toEqual(['Ada', 'BenNo data', 'Eli'])
+  expect(riderButton('Ada')).toHaveFocus()
+  await userEvent.selectOptions(classMenu(), 'No class filter')
+  expect(greyed()).toEqual([])
+})
+
+test('the class filter stays on another season and page, and says when nobody matches', async () => {
+  await openApp()
+  await waitFor(() => expect(badges()[0]).toBe('S Ada'))
+  await userEvent.selectOptions(classMenu(), 'Sprinter')
+  expect(screen.queryByText(/^No sprinter from/)).not.toBeInTheDocument()
+  await userEvent.selectOptions(season(), '2024')
+  expect(await screen.findByText(/^No sprinter from \d\d\/\d\d\/\d{4} to \d\d\/\d\d\/\d{4}\.$/)).toBeInTheDocument()
+  expect(greyed()).toEqual(['Finn'])
+  await goTo('Maps')
+  expect(classMenu()).toHaveDisplayValue('Sprinter')
+})
+
+test('a late answer with the classes of an earlier season changes nothing', async () => {
+  const api = await openApp()
+  await screen.findByText('5 riders')
+  api.hold()
+  await userEvent.selectOptions(season(), '2024')
+  await userEvent.selectOptions(season(), '2026')
+  await act(async () => api.release('main 2026'))
+  await act(async () => api.release('classes main 2024'))
+  expect(badges()[3]).toBe('- Dan')
+  await act(async () => api.release('classes main 2026'))
+  expect(badges()[3]).toBe('D Dan')
+})
+
+test('when the classes can not be loaded, the list works without them and can try again', async () => {
+  const api = fakeApi()
+  api.fail('/api/rider-classes', 'The database is not available.')
+  await openApp({ api })
+  await screen.findByText('5 riders')
+  const message = 'Rider classes could not be loaded. The database is not available.'
+  expect(screen.getByRole('alert')).toHaveTextContent(message)
+  await userEvent.selectOptions(classMenu(), 'Sprinter')
+  expect(greyed()).toEqual([])
+  await userEvent.click(riderButton('Eli'))
+  expect(selected()).toContain('Eli')
+  // Only the classes: a problem with the riders must not take the list away.
+  const rosterRequests = () => api.paths().filter((path) => path.startsWith('/api/riders?')).length
+  const before = rosterRequests()
+  await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+  await waitFor(() => expect(badges()[0]).toBe('S Ada'))
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  expect(greyed()).toEqual(['BenNo data'])
+  expect(rosterRequests()).toBe(before)
+})
+
+test('while the classes of new dates load, nothing is said about them yet', async () => {
+  const api = await openApp()
+  await waitFor(() => expect(badges()[0]).toBe('S Ada'))
+  await userEvent.selectOptions(classMenu(), 'Puncher')
+  const noPuncher = () => screen.queryByText(/^No puncher from/)
+  const before = noPuncher()?.textContent
+  expect(before).toBeDefined()
+  await userEvent.click(screen.getByRole('button', { name: 'Configure' }))
+  api.hold()
+  fireEvent.change(screen.getByRole('slider'), { target: { value: '4' } })
+  expect(noPuncher()).not.toBeInTheDocument()
+  // The badges and the greying stay, so the list doesn't flicker with every step of the slider.
+  expect(badges()[0]).toBe('S Ada')
+  expect(greyed()).toEqual(['BenNo data', 'Eli'])
+  await waitFor(() => api.release('classes main 2026'))
+  await waitFor(() => expect(noPuncher()).toBeInTheDocument())
+  expect(noPuncher()?.textContent).not.toBe(before)
+})
+
+test('a rider without rides never shows a badge', async () => {
+  // While new dates load, the class can be newer than the riders.
+  const classes = [1, 2].map((rider_id) => ({ rider_id, rider_class: 'climber' as const, strengths: [] }))
+  await openApp({ api: fakeApi({ classes: { 'main 2026': classes } }) })
+  await waitFor(() => expect(badges().slice(0, 2)).toEqual(['C Ada', '- BenNo data']))
 })
 
 // --- Pins
