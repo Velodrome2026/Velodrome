@@ -16,14 +16,14 @@ const DEFAULT_CHOICE: PowerChoice = { duration: '5min', unit: 'W/kg', percentile
 const PERIODS: { value: PowerChoice['months']; label: string }[] = [
   { value: '3', label: 'Last 3 months' },
   { value: '6', label: 'Last 6 months' },
-  { value: '12', label: 'Last year' },
+  { value: '12', label: 'Last 12 months' },
 ]
 
 /** Finds the riders whose best power is above a benchmark level: they move to the top and are selected. */
 export function PowerFilter() {
   const { roster, riders, filter, filterByPower, resetFilter } = useRiders()
   const [isOpen, setOpen] = useState(false)
-  const [choice, setChoice] = useState(filter.applied?.choice ?? DEFAULT_CHOICE)
+  const [choice, setChoice] = useState(filter.request ?? filter.applied?.choice ?? DEFAULT_CHOICE)
   const formId = useId()
   const toggle = useRef<HTMLButtonElement>(null)
   const { request, error, applied } = filter
@@ -31,12 +31,13 @@ export function PowerFilter() {
   if (!roster) return null
 
   // The API decides the period. This says in advance how it counts, and the result shows the days it used.
-  const periodEnd = isPastSeason(roster.season) ? `the end of ${roster.season}` : 'today'
+  // Keep it short: a label that wraps covers the select's value.
+  const periodEnd = isPastSeason(roster.season) ? `31/12/${roster.season}` : 'today'
   const change = (part: Partial<PowerChoice>) => setChoice({ ...choice, ...part })
 
-  /** The Reset button disappears, so the keyboard focus moves to the button that opens the filter. */
-  function reset() {
-    flushSync(resetFilter)
+  /** For the buttons that disappear when clicked: the keyboard focus moves to the button that opens the filter. */
+  function runAndMoveFocus(action: () => void) {
+    flushSync(action)
     toggle.current?.focus()
   }
 
@@ -79,7 +80,7 @@ export function PowerFilter() {
           </Select>
         </div>
         <Select
-          label={`Period, back from ${periodEnd}`}
+          label={`Period to ${periodEnd}`}
           value={choice.months}
           onChange={(e) => change({ months: e.target.value as PowerChoice['months'] })}
         >
@@ -100,7 +101,7 @@ export function PowerFilter() {
       {error !== null && request && (
         <div className={styles.error} role="alert">
           <p>The filter could not be applied. {error}</p>
-          <Button onClick={() => filterByPower(request)}>Try again</Button>
+          <Button onClick={() => runAndMoveFocus(() => filterByPower(request))}>Try again</Button>
         </div>
       )}
       {/* Always here, so that screen readers read what appears in it. */}
@@ -108,7 +109,7 @@ export function PowerFilter() {
         {isLoading && <p className={styles.result}>Filtering...</p>}
         {!isLoading && applied && <Result applied={applied} />}
       </div>
-      {applied && <Button onClick={reset}>Reset filter</Button>}
+      {applied && <Button onClick={() => runAndMoveFocus(resetFilter)}>Reset filter</Button>}
     </div>
   )
 }

@@ -81,8 +81,45 @@ test('when the filter fails the roster stays, with the error, and trying again w
   expect(riderNames()).toHaveLength(5)
   expect(selected()).toEqual(['Ada', 'Cleo', 'Dan'])
   await userEvent.click(filter().getByRole('button', { name: 'Try again' }))
+  expect(toggle()).toHaveFocus() // the button that was clicked is gone
   await waitFor(() => expect(selected()).toEqual(['Eli']))
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  expect(toggle()).toHaveFocus()
+})
+
+test('when trying again fails too, the keyboard focus is not lost', async () => {
+  const api = await openFilter({ found: [5] })
+  api.fail('/api/power-filter', 'The database is not available.')
+  await apply()
+  await screen.findByRole('alert')
+  api.fail('/api/power-filter', 'Still not available.')
+  await userEvent.click(filter().getByRole('button', { name: 'Try again' }))
+  await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Still not available.'))
+  expect(toggle()).toHaveFocus()
+})
+
+const reopenPanel = async () => {
+  await userEvent.click(screen.getByRole('button', { name: 'Close the cyclists panel' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Cyclists' }))
+  await userEvent.click(toggle())
+}
+
+test('after a failure the reopened form shows the choice that Try again sends, not the one before it', async () => {
+  const api = await openFilter({ found: [5] })
+  await userEvent.selectOptions(filter().getByRole('combobox', { name: 'Duration' }), '20 min')
+  await apply()
+  await waitFor(() => expect(selected()).toEqual(['Eli']))
+  await userEvent.selectOptions(filter().getByRole('combobox', { name: 'Duration' }), '3 h')
+  await userEvent.selectOptions(filter().getByRole('combobox', { name: /^Period/ }), 'Last 12 months')
+  api.fail('/api/power-filter', 'The database is not available.')
+  await apply()
+  await screen.findByRole('alert')
+  await reopenPanel()
+  expect(filter().getByRole('combobox', { name: 'Duration' })).toHaveDisplayValue('3 h')
+  expect(filter().getByRole('combobox', { name: /^Period/ })).toHaveDisplayValue('Last 12 months')
+  await userEvent.click(filter().getByRole('button', { name: 'Try again' }))
+  await waitFor(() => expect(filter().getByRole('status')).toHaveTextContent('Best 3 h above'))
+  expect(filterRequests(api).at(-1)).toContain('duration=180min&unit=W%2Fkg&percentile=50&months=12')
 })
 
 test('another season ends the filter, and its form keeps the choices', async () => {
@@ -119,10 +156,10 @@ test('the level is not rounded, so it is the same number as in the radar table',
 
 test('in a past season the form and the result say that the period ends with the season', async () => {
   const api = await openFilter({ found: [6] })
-  expect(filter().getByRole('combobox', { name: 'Period, back from today' })).toBeInTheDocument()
+  expect(filter().getByRole('combobox', { name: 'Period to today' })).toBeInTheDocument()
   await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Season' }), '2024')
   await screen.findByText('2 riders')
-  expect(filter().getByRole('combobox', { name: 'Period, back from the end of 2024' })).toBeInTheDocument()
+  expect(filter().getByRole('combobox', { name: 'Period to 31/12/2024' })).toBeInTheDocument()
   await apply()
   await waitFor(() => expect(selected()).toEqual(['Finn']))
   expect(filter().getByRole('status')).toHaveTextContent('30/09/2024 to 31/12/2024')
@@ -184,11 +221,14 @@ function holdFilter(api: ReturnType<typeof fakeApi>) {
   return () => act(async () => release())
 }
 
-test('new dates while the filter loads do not lose it', async () => {
+test('new dates and a reopened panel while the filter loads do not lose it', async () => {
   const api = await openFilter({ found: [5] })
   const release = holdFilter(api)
+  await userEvent.selectOptions(filter().getByRole('combobox', { name: 'Duration' }), '3 h')
   await apply()
+  await reopenPanel()
   expect(filter().getByRole('status')).toHaveTextContent('Filtering...')
+  expect(filter().getByRole('combobox', { name: 'Duration' })).toHaveDisplayValue('3 h')
   await userEvent.click(screen.getByRole('button', { name: 'Configure' }))
   fireEvent.change(screen.getByRole('slider'), { target: { value: '4' } })
   await release()
