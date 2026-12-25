@@ -1,8 +1,12 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { fakeApi } from '../test/fakeApi'
 import { openApp } from '../test/openApp'
+
+// Season 2026 of the test data is the current one. Only the date is fixed; timers run as always.
+beforeEach(() => void vi.setSystemTime(new Date(2026, 11, 24, 12)))
+afterEach(() => void vi.useRealTimers())
 
 const panel = () => within(screen.getByRole('complementary', { name: 'Cyclists' }))
 const filter = () => within(panel().getByRole('group', { name: 'Filter by power' }))
@@ -111,6 +115,20 @@ test('the level is not rounded, so it is the same number as in the radar table',
   await openFilter({ found: [5], threshold: 17.99 })
   await apply()
   await waitFor(() => expect(filter().getByRole('status')).toHaveTextContent('above 17.99 W/kg'))
+})
+
+test('in a past season the form and the result say that the period ends with the season', async () => {
+  const api = await openFilter({ found: [6] })
+  expect(filter().getByRole('combobox', { name: 'Period, back from today' })).toBeInTheDocument()
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Season' }), '2024')
+  await screen.findByText('2 riders')
+  expect(filter().getByRole('combobox', { name: 'Period, back from the end of 2024' })).toBeInTheDocument()
+  await apply()
+  await waitFor(() => expect(selected()).toEqual(['Finn']))
+  expect(filter().getByRole('status')).toHaveTextContent('30/09/2024 to 31/12/2024')
+  expect(filterRequests(api)).toEqual([
+    '/api/power-filter?team=main&season=2024&duration=5min&unit=W%2Fkg&percentile=50&months=3',
+  ])
 })
 
 const greyed = () =>

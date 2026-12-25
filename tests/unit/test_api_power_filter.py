@@ -89,6 +89,19 @@ def test_the_whole_roster_is_asked_for_the_months_before_today_with_both_end_day
     }
 
 
+@pytest.mark.parametrize(("months", "first"), [
+    ("3", date(2024, 9, 30)), ("6", date(2024, 6, 30)), ("12", date(2023, 12, 31)),
+])
+def test_a_past_season_counts_the_months_back_from_its_31_december(ask, months, first):
+    conn = FakeConnection([1])
+    answer = ask(conn, months=months, season=2024)
+    assert (answer["start_date"], answer["end_date"]) == (str(first), "2024-12-31")
+    assert conn.params["roster"]["season"] == 2024
+    assert conn.params["rides"] == {
+        "rider_ids": [1], "start": datetime(first.year, first.month, first.day), "end": datetime(2025, 1, 1)
+    }
+
+
 def test_nobody_above_the_level_is_an_empty_list_that_still_has_the_period(ask):
     answer = ask(FakeConnection())
     assert answer["rider_ids"] == []

@@ -5,7 +5,7 @@ import { Button } from '../components/Button'
 import { ChevronDownIcon } from '../components/icons'
 import { SegmentedControl } from '../components/SegmentedControl'
 import { Select } from '../components/Select'
-import { formatDay } from '../lib/dates'
+import { formatDay, isPastSeason } from '../lib/dates'
 import { PERCENTILES, POWER_DURATIONS } from '../lib/power'
 import styles from './PowerFilter.module.css'
 import { useRiders } from './riders'
@@ -30,6 +30,8 @@ export function PowerFilter() {
   const isLoading = request !== null && error === null
   if (!roster) return null
 
+  // The API decides the period. This says in advance how it counts, and the result shows the days it used.
+  const periodEnd = isPastSeason(roster.season) ? `the end of ${roster.season}` : 'today'
   const change = (part: Partial<PowerChoice>) => setChoice({ ...choice, ...part })
 
   /** The Reset button disappears, so the keyboard focus moves to the button that opens the filter. */
@@ -77,7 +79,7 @@ export function PowerFilter() {
           </Select>
         </div>
         <Select
-          label="Period, back from today"
+          label={`Period, back from ${periodEnd}`}
           value={choice.months}
           onChange={(e) => change({ months: e.target.value as PowerChoice['months'] })}
         >

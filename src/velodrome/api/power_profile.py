@@ -50,7 +50,7 @@ class PowerFilterQuery(BaseModel):
     duration: RadarDuration
     unit: PowerUnit
     percentile: Percentile
-    months: Literal["3", "6", "12"]  # counted back from today, as in the old app
+    months: Literal["3", "6", "12"]  # counted back from today, or from the end of a past season
 
 
 class PowerFilterResult(BaseModel):
@@ -96,8 +96,11 @@ def rider_classes(conn: ReadConnection, query: Annotated[RosterQuery, Query()]) 
 
 @router.get("/power-filter", response_model=PowerFilterResult, summary="Riders who reach a benchmark level")
 def power_filter(query: Annotated[PowerFilterQuery, Query()], conn: ReadConnection) -> PowerFilterResult:
-    """The best power of every rider on the roster, as in the team radar, over the last months and not its dates."""
-    end = date.today()
+    """The best power of every rider on the roster, as in the team radar, over the last months and not its dates.
+
+    The months end today, or on 31 December of a past season.
+    """
+    end = min(date.today(), date(query.season, 12, 31))
     start = months_before(end, int(query.months))
     metric = f"power_{query.duration}_{'w' if query.unit == 'W' else 'wkg'}"
     threshold = BENCHMARKS[query.unit][query.duration][PERCENTILES.index(int(query.percentile))]

@@ -93,7 +93,7 @@ there, for the rider classes (#32, the 75th percentile) and the power filter (#4
 value is above it, not equal to it.
 
 **Power filter.** `GET /api/power-filter` compares the same values as the team radar, but over 3, 6 or 12 months, not
-over the page's dates. They count back from today. The answer has the period that
+over the page's dates. They count back from today, or from 31 December of a past season. The answer has the period that
 was used: always show it. An empty `rider_ids` means that nobody is above the level.
 
 **Sum in a user's graph.** `GET /api/metrics` lists the `summaries` each metric allows. `sum` is there only when the
