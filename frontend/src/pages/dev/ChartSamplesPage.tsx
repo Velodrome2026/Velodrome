@@ -71,6 +71,7 @@ export function ChartSamplesPage() {
           ]}
         />
         <ChartCard title="TSS per day" subtitle="TSS" dates={DATES} kind="scatter" riders={riders} data={charts.scatter} />
+        <ChartCard title="TSS per week" subtitle="TSS" dates={DATES} kind="timeBars" riders={riders.slice(0, 1)} data={charts.timeBars} />
         <ChartCard title="Loading" subtitle="Still waiting" dates={DATES} kind="line" riders={riders} data={null} />
         <ChartCard title="Empty" subtitle="No values" dates={DATES} kind="line" riders={riders} data={charts.empty} />
         <ChartCard
@@ -108,7 +109,7 @@ function sampleCharts(riders: ChartRider[], granularity: Granularity, unit: stri
   /** With days off, a week off around New Year, and one ride alone in the middle of it. */
   const isRest = (rider: number, i: number) => (i > 52 && i < 64 && i !== 58) || noise(rider + i * 3) < 0.15
   const overTime = (
-    kind: 'line' | 'scatter',
+    kind: 'line' | 'scatter' | 'timeBars',
     metric: Metric,
     at: string[],
     by: Granularity,
@@ -157,6 +158,9 @@ function sampleCharts(riders: ChartRider[], granularity: Granularity, unit: stri
     ),
     scatter: overTime('scatter', { name: 'TSS', unit: 'TSS' }, days, 'day', (r, i) =>
       isRest(r, i) ? null : 30 + 200 * noise(r * 5 + i),
+    ),
+    timeBars: overTime('timeBars', { name: 'TSS', unit: 'TSS' }, days.filter((_, i) => i % 7 === 0), 'week', (r, i) =>
+      i === 8 ? null : 300 + 500 * noise(r * 5 + i),
     ),
     empty: overTime('line', { name: 'Sleep', unit: 'h' }, days, 'day', () => null),
   }

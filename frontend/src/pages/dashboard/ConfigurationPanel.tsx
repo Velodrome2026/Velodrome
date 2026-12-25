@@ -1,17 +1,22 @@
 import { useId, useState, type ReactNode } from 'react'
+import { Button } from '../../components/Button'
 import { DateField } from '../../components/DateField'
-import { CheckIcon, ColumnsIcon } from '../../components/icons'
+import { CheckIcon, ColumnsIcon, PlusIcon } from '../../components/icons'
 import { SegmentedControl } from '../../components/SegmentedControl'
 import { Select } from '../../components/Select'
+import { ErrorState } from '../../components/States'
 import { FIRST_DAY, isoDay, isPastSeason, MAX_WEEKS } from '../../lib/dates'
 import { useRiders } from '../../riders/riders'
-import { CHART_GROUPS, CHARTS, type ChartId, type Columns } from './charts'
+import { useSavedItems } from '../../saved/savedItems'
+import { CHART_GROUPS, CHARTS, graphKey, isAvailable, type Columns, type ShownId } from './charts'
 import styles from './ConfigurationPanel.module.css'
 
 type Props = {
   isOpen: boolean
-  shown: ChartId[]
-  onToggleChart: (id: ChartId) => void
+  shown: ShownId[]
+  onToggleChart: (id: ShownId) => void
+  /** Opens the window for a new graph. */
+  onNewGraph: () => void
   columns: Columns
   onColumnsChange: (columns: Columns) => void
   /** The saved views, above the charts. */
@@ -27,8 +32,22 @@ const LAYOUTS: { value: Columns; label: string }[] = [
 const ALL = 'All graphs'
 
 /** What the charts show: the dates, which charts, and how many in a row. */
-export function ConfigurationPanel({ isOpen, shown, onToggleChart, columns, onColumnsChange, viewTabs }: Props) {
+export function ConfigurationPanel({ isOpen, shown, onToggleChart, onNewGraph, columns, onColumnsChange, viewTabs }: Props) {
   const [group, setGroup] = useState<string>(ALL)
+  const { graphs } = useSavedItems()
+  const chip = (id: ShownId, name: string, isOff = false) => (
+    <button
+      type="button"
+      className={styles.chip}
+      aria-pressed={shown.includes(id)}
+      // Not `disabled`: the keyboard must still reach it, to hear why.
+      aria-disabled={isOff || undefined}
+      onClick={() => !isOff && onToggleChart(id)}
+    >
+      {shown.includes(id) && <CheckIcon />}
+      {name}
+    </button>
+  )
   return (
     <section className={styles.panel} aria-label="Configuration" hidden={!isOpen}>
       <div className={styles.controls}>
@@ -52,22 +71,44 @@ export function ConfigurationPanel({ isOpen, shown, onToggleChart, columns, onCo
 
       {viewTabs}
 
-      <h2 className={styles.title}>Basic Graphs</h2>
+      <div className={styles.heading}>
+        <h2 className={styles.title}>Basic Graphs</h2>
+        {/* Without the list of graphs, a new one couldn't be added to it. */}
+        <Button icon={<PlusIcon />} disabled={!graphs.items} onClick={onNewGraph}>
+          New graph
+        </Button>
+      </div>
       <ul className={styles.chips}>
         {CHARTS.filter((chart) => group === ALL || chart.group === group).map(({ id, name }) => (
           <li key={id}>
-            <button
-              type="button"
-              className={styles.chip}
-              aria-pressed={shown.includes(id)}
-              onClick={() => onToggleChart(id)}
-            >
-              {shown.includes(id) && <CheckIcon />}
-              {name}
-            </button>
+            {isAvailable(id) ? (
+              chip(id, name)
+            ) : (
+              // One that is already on, from the browser's storage or a view, can still be switched off.
+              chip(id, `${name} · Not available yet`, !shown.includes(id))
+            )}
           </li>
         ))}
       </ul>
+
+      <h2 className={styles.title}>My Graphs</h2>
+      {graphs.error !== null && <ErrorState onRetry={graphs.retryLoad}>{graphs.error}</ErrorState>}
+      {graphs.items && (
+        <div className={styles.chips}>
+          {graphs.items.length > 0 && (
+            <ul className={styles.ownGraphs} aria-label="My Graphs">
+              {graphs.items.map((graph) => (
+                <li key={graph.graph_id} title={graph.name}>
+                  {chip(graphKey(graph.graph_id), graph.name)}
+                </li>
+              ))}
+            </ul>
+          )}
+          <button type="button" className={styles.chip} onClick={onNewGraph}>
+            + New graph
+          </button>
+        </div>
+      )}
     </section>
   )
 }

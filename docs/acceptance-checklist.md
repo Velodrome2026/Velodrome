@@ -117,6 +117,10 @@ Check each line on a line chart, a bar chart and a radar, where it applies.
 
 Compare with `scripts/expected_totals.py` for the three riders, in periods A, B and C. All values come from #29 and #30.
 
+Lines 6.12 to 6.20 and 6.22 are **not in this release**: the questionnaire (#40) is on hold, because the state of the team's
+Google Sheets is not known, and the release goes out without it (decided 2026-12-25). In #52 they are not failures. The nine
+charts stay in Basic Graphs, say "Not available yet" and can't be switched on.
+
 | # | Chart | Expected | Page | Task |
 |---|---|---|---|---|
 | 6.1 | Trainings Total | Distance equals the script's total; climb and TSS equal its highest ride | 30, 34 | #36 |
@@ -130,23 +134,23 @@ Compare with `scripts/expected_totals.py` for the three riders, in periods A, B 
 | 6.9 | Power 5min | As 6.7 | 30 | #37 |
 | 6.10 | Power 20min | As 6.7 | 30 | #37 |
 | 6.11 | Absolute/Relative Peak Power | 10 durations from 5 s to 3 h, five benchmark bands, one line per rider. The table sorts by column and colours by the chosen percentile. Switching W and W/kg changes both. | 30, 33 | #38 |
-| 6.12 | Sleep hours | Period C has answers for riders 22630 and 2581, and the average matches the script (**fix**) | 30, 33 | #40 |
-| 6.13 | Sleep quality | Period C has values; missing answers are gaps (**fix**, also for 6.14 to 6.20) | 30 | #40 |
-| 6.14 | Fatigue sleep more | As 6.13 | 30 | #40 |
-| 6.15 | Fatigue activity desire | As 6.13 | 30 | #40 |
-| 6.16 | Fatigue level today | As 6.13 | 30 | #40 |
-| 6.17 | Mood feeling | As 6.13 | 30 | #40 |
-| 6.18 | Mood train satisfaction | As 6.13 | 31 | #40 |
-| 6.19 | Stress levels | As 6.13 | 31 | #40 |
-| 6.20 | Travel hours | As 6.13 | 31 | #40 |
+| 6.12 | Sleep hours | **Not in this release (2026-12-25, #40 on hold).** Period C has answers for riders 22630 and 2581, and the average matches the script (**fix**) | 30, 33 | #40 |
+| 6.13 | Sleep quality | **Not in this release (2026-12-25, #40 on hold).** Period C has values; missing answers are gaps (**fix**, also for 6.14 to 6.20) | 30 | #40 |
+| 6.14 | Fatigue sleep more | **Not in this release (2026-12-25, #40 on hold).** As 6.13 | 30 | #40 |
+| 6.15 | Fatigue activity desire | **Not in this release (2026-12-25, #40 on hold).** As 6.13 | 30 | #40 |
+| 6.16 | Fatigue level today | **Not in this release (2026-12-25, #40 on hold).** As 6.13 | 30 | #40 |
+| 6.17 | Mood feeling | **Not in this release (2026-12-25, #40 on hold).** As 6.13 | 30 | #40 |
+| 6.18 | Mood train satisfaction | **Not in this release (2026-12-25, #40 on hold).** As 6.13 | 31 | #40 |
+| 6.19 | Stress levels | **Not in this release (2026-12-25, #40 on hold).** As 6.13 | 31 | #40 |
+| 6.20 | Travel hours | **Not in this release (2026-12-25, #40 on hold).** As 6.13 | 31 | #40 |
 | 6.21 | Absolute/Relative Peak Power Per Cyclist | One rider, chosen in the settings, and one line per month (or day, week or year). A month without power data is named, not drawn as 0. With more than 6 periods the latest 6 start on; the legend turns any of them on and off, and the table has them all. Files have the periods that are on, and say how many that is and which have no data | 31 | #39 |
-| 6.22 | Any wellness chart, for this month | It says that the answers end on 14 August 2024 (**fix**) | 34 | #40 |
+| 6.22 | Any wellness chart, for this month | **Not in this release (2026-12-25, #40 on hold).** It says that the answers end on 14 August 2024 (**fix**) | 34 | #40 |
 
 ## 7. The user's own graphs
 
 | # | Do this | Expected | Page | Task |
 |---|---|---|---|---|
-| 7.1 | Open the builder | Four types: line, bar total, bar time, scatter; 54 metrics; a live preview on made-up data | 35, 38-39 | #45 |
+| 7.1 | Open the builder | Four types: line, bar total, bar time, scatter; 54 metrics, of which the nine questionnaire ones say "Not available yet" and can't be chosen (#40); a live preview on made-up data | 35, 38-39 | #45 |
 | 7.2 | Line: one metric, then four | One line per rider; then one rider with an axis per metric | 39 | #45 |
 | 7.3 | Line: Average with Add Range | A min-max band; not offered for other summary types | 39 | #45 |
 | 7.4 | Line: compare with the same month last year | One rider, one line per period | 39 | #45 |

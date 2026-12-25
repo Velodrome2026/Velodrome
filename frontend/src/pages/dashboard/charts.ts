@@ -1,4 +1,4 @@
-import type { View, ViewInput } from '../../api'
+import type { Graph, View, ViewInput } from '../../api'
 import type { components } from '../../api-types'
 
 /** Saved views store these ids (docs/api-contract.md). */
@@ -36,29 +36,53 @@ export const DEFAULT_CHARTS: ChartId[] = ['trainings-total', 'average-ride-tempe
 
 export const chartName = (id: ChartId) => CHARTS.find((chart) => chart.id === id)!.name
 
+/** The nine questionnaire charts stay in the list, but the server has no values for them yet (#40). */
+export const isAvailable = (id: ChartId) => CHARTS.find((chart) => chart.id === id)!.group !== 'Metrics'
+
+// --- The user's own graphs, beside the ready-made charts
+
+/** A graph's id in the page's list of charts, so the lists that browsers already keep stay valid. */
+export type GraphKey = `graph-${number}`
+export type ShownId = ChartId | GraphKey
+
+export const graphKey = (graphId: number): GraphKey => `graph-${graphId}`
+
+/** The graph's id on the server. null: a ready-made chart. */
+export const graphIdOf = (id: ShownId): number | null => (id.startsWith('graph-') ? Number(id.slice(6)) : null)
+
+/** Without the graphs that were deleted. While the graphs load, or when that failed (null), nobody knows, so all stay. */
+export const existing = (ids: ShownId[], graphs: Graph[] | null): ShownId[] =>
+  graphs === null ? ids : ids.filter((id) => graphIdOf(id) === null || graphs.some((g) => graphKey(g.graph_id) === id))
+
 /** A chart that is switched on goes to the top of the page. */
-export const toggleChart = (shown: ChartId[], id: ChartId): ChartId[] =>
+export const toggleChart = (shown: ShownId[], id: ShownId): ShownId[] =>
   shown.includes(id) ? shown.filter((other) => other !== id) : [id, ...shown]
 
 // --- What a saved view stores (docs/api-contract.md)
 
-/** The view's ready-made charts. Others are skipped. */
-export const chartsOfView = (view: View): ChartId[] => view.shown.flatMap(({ basic }) => basic ?? [])
+/** The view's charts and graphs, also graphs that were deleted since: see `existing`. */
+export const chartsOfView = (view: View): ShownId[] =>
+  view.shown.flatMap(({ basic, graph_id }) => basic ?? (graph_id ? graphKey(graph_id) : []))
 
-/** Every ready-made chart has a chip, so all are available. */
-export const viewCharts = (shown: ChartId[]): Pick<ViewInput, 'shown' | 'available'> => ({
-  shown: shown.map((basic) => ({ basic })),
-  available: CHARTS.map(({ id }) => ({ basic: id })),
-})
+const toRef = (id: ShownId) => {
+  const graph_id = graphIdOf(id)
+  return graph_id === null ? { basic: id as ChartId } : { graph_id }
+}
+
+/** Every ready-made chart and every graph has a chip, so all are available. */
+export function viewCharts(shown: ShownId[], graphs: Graph[] | null): Pick<ViewInput, 'shown' | 'available'> {
+  const ownGraphs = graphs?.map((graph) => graphKey(graph.graph_id)) ?? shown.filter((id) => graphIdOf(id) !== null)
+  return { shown: shown.map(toRef), available: [...CHARTS.map(({ id }) => id), ...ownGraphs].map(toRef) }
+}
 
 /** Charts per row. */
 export type Columns = 1 | 2 | 3
 
 // --- Checks of what was read from the browser's storage
 
-export const isChartList = (value: unknown): value is ChartId[] =>
+export const isChartList = (value: unknown): value is ShownId[] =>
   Array.isArray(value) &&
   new Set(value).size === value.length &&
-  value.every((id) => CHARTS.some((chart) => chart.id === id))
+  value.every((id) => CHARTS.some((chart) => chart.id === id) || (typeof id === 'string' && /^graph-[1-9]\d*$/.test(id)))
 
 export const isColumns = (value: unknown): value is Columns => value === 1 || value === 2 || value === 3

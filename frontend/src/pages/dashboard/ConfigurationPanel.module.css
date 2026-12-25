@@ -46,6 +46,17 @@
   text-transform: uppercase;
 }
 
+.heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: var(--space-2);
+}
+
+.heading .title {
+  margin-bottom: 0;
+}
+
 .chips {
   display: flex;
   flex-wrap: wrap;
@@ -55,13 +66,21 @@
   list-style: none;
 }
 
+/* Its chips stand in one row with the chip for a new graph. */
+.ownGraphs {
+  display: contents;
+  list-style: none;
+}
+
 /* The same states as a rider in the riders panel. */
 .chip {
   display: flex;
   align-items: center;
   gap: var(--space-1-5);
-  height: var(--control-height-md);
+  max-width: 100%; /* a graph's name can be long */
+  min-height: var(--control-height-md);
   padding: 0 var(--space-3);
+  overflow-wrap: anywhere;
   background: var(--color-surface);
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-full);
@@ -70,6 +89,12 @@
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   cursor: pointer;
+}
+
+.chip[aria-disabled='true'] {
+  background: var(--color-surface-sunken);
+  color: var(--color-text-subtle);
+  cursor: not-allowed;
 }
 
 .chip:hover {

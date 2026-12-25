@@ -52,9 +52,9 @@ test('first use: the last 12 weeks, three charts, two per row', async () => {
 
 test('a chip puts its chart at the top, and takes it away', async () => {
   await open()
-  await userEvent.click(chip('Sleep hours'))
-  expect(charts()).toEqual(['Sleep hours', 'Trainings Total', 'Average Ride Temperature', 'Climb Trend'])
-  expect(chip('Sleep hours')).toHaveAttribute('aria-pressed', 'true')
+  await userEvent.click(chip('Distance Trend'))
+  expect(charts()).toEqual(['Distance Trend', 'Trainings Total', 'Average Ride Temperature', 'Climb Trend'])
+  expect(chip('Distance Trend')).toHaveAttribute('aria-pressed', 'true')
   for (const name of charts()) await userEvent.click(chip(name!))
   expect(charts()).toEqual([])
   expect(screen.getByText('Select a graph')).toBeInTheDocument()

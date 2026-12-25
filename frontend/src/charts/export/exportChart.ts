@@ -70,7 +70,8 @@ export function zoomedHeading({ heading, data, zoom }: ShownChart): Heading {
   return {
     ...heading,
     dates: {
-      start: dates.startValue === 0 ? heading.dates.start : periods[dates.startValue],
+      // A compared range can have a period after the last one of the chosen dates.
+      start: dates.startValue === 0 ? heading.dates.start : (periods[dates.startValue] ?? heading.dates.start),
       end: next ? addDays(next, -1) : heading.dates.end,
     },
   }

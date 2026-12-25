@@ -1,6 +1,9 @@
 import { vi } from 'vitest'
 import type {
   Benchmark,
+  Graph,
+  GraphInput,
+  MetricInfo,
   PowerFilterResult,
   Rider,
   RiderClass,
@@ -85,7 +88,32 @@ const noValues = (request: SummaryRequest): SummaryResult => ({
   results: request.rider_ids.flatMap((id) => request.series.map((_, i) => result(id, i, [null]))),
 })
 
+const metric = (key: string, name: string, unit: string, group: MetricInfo['group'], canSum = false): MetricInfo => ({
+  key: key as MetricInfo['key'],
+  name,
+  unit,
+  group,
+  summaries: canSum ? ['sum', 'mean', 'max', 'min', 'count'] : ['mean', 'max', 'min', 'count'],
+  data_until: '2026-12-24',
+})
+
+/** Some of the 54 metrics, of every group. */
+export const METRICS: MetricInfo[] = [
+  metric('distance_km', 'Distance', 'km', 'training', true),
+  metric('elevation_gain_m', 'Elevation gain', 'm', 'training', true),
+  metric('tss', 'TSS', 'TSS', 'training', true),
+  metric('intensity_factor', 'Intensity factor (IF)', '', 'training'),
+  metric('temperature_c', 'Temperature', '°C', 'training'),
+  metric('power_5s_w', 'Best power 5 s', 'W', 'power'),
+  metric('power_5s_wkg', 'Best power 5 s', 'W/kg', 'power'),
+  metric('weight_kg', 'Weight (weigh-ins)', 'kg', 'weight'),
+  metric('sleep_hours', 'Sleep hours', 'h', 'wellness', true),
+  metric('stress_level', 'Stress level', '', 'wellness'),
+]
+
 type Options = {
+  /** The graphs that the coach already has. */
+  coachGraphs?: Graph[]
   /** The pins that are already saved. */
   coachPins?: number[]
   adminPins?: number[]
@@ -101,6 +129,7 @@ type Options = {
 
 /** Answers like the real API: without a good token it refuses. */
 export function fakeApi({
+  coachGraphs = [],
   coachPins = [],
   adminPins = [],
   classes = CLASSES,
@@ -114,6 +143,7 @@ export function fakeApi({
   ])
   const views = new Map<number, View[]>()
   let lastViewId = 0
+  const graphs = new Map([[ACCOUNTS.coach.user_id, coachGraphs]])
   const waiting = new Map<string, () => void>()
   let holding = false
   const expired = new Set<string>()
@@ -138,6 +168,17 @@ export function fakeApi({
     views.set(user.user_id, [...others, view].toSorted((a, b) => a.view_id - b.view_id))
     return json(view, method === 'POST' ? 201 : 200)
   }
+  function answerGraphs(user: User, { method = 'GET', body }: RequestInit) {
+    const saved = graphs.get(user.user_id) ?? []
+    if (method === 'GET') return json(saved)
+    const graph: Graph = { ...(JSON.parse(String(body)) as GraphInput), graph_id: saved.length + 1 }
+    if (saved.some((other) => other.name.toLowerCase() === graph.name.toLowerCase())) {
+      return json({ detail: 'You already use this name. Choose another one.' }, 409)
+    }
+    graphs.set(user.user_id, [...saved, graph])
+    return json(graph, 201)
+  }
+
   const fetch = vi.fn(async (path: string, init: RequestInit = {}) => {
     const url = new URL(path, 'http://test')
     const failure = failures.get(url.pathname)
@@ -181,7 +222,8 @@ export function fakeApi({
       pins.set(user.user_id, init.method === 'PUT' ? [...others, riderId] : others)
       return new Response(null, { status: 204 })
     }
-    if (url.pathname === '/api/graphs') return json([])
+    if (url.pathname === '/api/graphs') return answerGraphs(user, init)
+    if (url.pathname === '/api/metrics') return json(METRICS)
     if (url.pathname.startsWith('/api/views')) return answerViews(user, url.pathname, init)
     if (url.pathname.startsWith('/api/maps/')) return json(fakeMaps(url))
     if (url.pathname === '/api/summary') {
@@ -219,6 +261,7 @@ export function fakeApi({
     fail: (path: string, message: string) => void failures.set(path, message),
     storedPins: (role: 'coach' | 'admin' = 'coach') => pins.get(ACCOUNTS[role].user_id),
     storedViews: (role: 'coach' | 'admin' = 'coach') => views.get(ACCOUNTS[role].user_id) ?? [],
+    storedGraphs: (role: 'coach' | 'admin' = 'coach') => graphs.get(ACCOUNTS[role].user_id) ?? [],
     /** Ends that user's token. */
     expire: (role: User['role']) => void expired.add(tokenOf(ACCOUNTS[role])),
     /** The paths that were asked for, without their query, and the token each request carried. */

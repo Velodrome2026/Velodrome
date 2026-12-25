@@ -64,11 +64,24 @@ export function moveToSeason(range: DateRange, season: number, today = new Date(
   return { start: start < FIRST_DAY ? FIRST_DAY : start, end: end > lastDay ? lastDay : end }
 }
 
-/** 29 February becomes the 28th in a year without it. */
-function addYears(day: string, years: number): string {
-  const month = `${Number(day.slice(0, 4)) + years}${day.slice(4, 8)}`
-  const moved = month + day.slice(8)
-  return isDay(moved) ? moved : `${month}28`
+/** The same day of another month, or that month's last day when it is shorter: 31 May minus a month is 30 April. */
+function addMonths(day: string, months: number): string {
+  const [year, month, date] = day.split('-').map(Number)
+  const lastDay = new Date(year, month + months, 0).getDate()
+  return isoDay(new Date(year, month - 1 + months, Math.min(date, lastDay)))
+}
+
+const addYears = (day: string, years: number) => addMonths(day, 12 * years)
+
+/** A range this far back. A year back is the same dates one year earlier; 29 February becomes the 28th. */
+export function earlierRange({ start, end }: DateRange, amount: number, unit: Exclude<Granularity, 'range'>): DateRange {
+  const move = {
+    day: (day: string) => addDays(day, -amount),
+    week: (day: string) => addDays(day, -7 * amount),
+    month: (day: string) => addMonths(day, -amount),
+    year: (day: string) => addYears(day, -amount),
+  }[unit]
+  return { start: move(start), end: move(end) }
 }
 
 /** Checks a choice that was read from the browser's storage. */

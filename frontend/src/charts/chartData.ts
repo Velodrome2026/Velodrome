@@ -5,36 +5,62 @@ import type { ChartRider } from '../riders/riders'
 export type Period = { day: string; granularity: Granularity }
 
 /**
- * A line in a chart and its legend, or a row in its table: a rider, or a period of one rider (`toPeriodLines`).
- * For a period, `riderId` is its number in the data, and `name` is the period's name.
+ * A line in a chart and its legend, or a row in its table: a rider, or something of one rider: a period
+ * (`toPeriodLines`), a metric or a compared range. Then `riderId` is its number in the data, and `name` is its name.
  */
 export type ChartLine = ChartRider & {
   period?: Period
-  /** The number of its dashes in a radar, 0 to 3. Without it they follow `shape`. */
+  /** The number of its dashes, 0 to 3. Without it they follow `shape`. */
   dash?: number
 }
 
-export type Metric = { name: string; unit: string }
+export type Metric = {
+  name: string
+  unit: string
+  /** Bars with the same number are drawn on one scale, such as a rider's three best days. Others have one each. */
+  scale?: number
+}
 
 /** A benchmark level, such as "75th": one value per metric. */
 export type Level = { name: string; values: number[] }
 
 /**
  * What a card draws, straight from POST /api/summary.
- * line, scatter: one metric over time, the first series. A line can have `dots`: the second series, in a row of its
- * own under the line, because its unit is another one.
- * bars, radar: one value per rider and metric. The request had granularity `range` and a series per metric.
+ * line, scatter, timeBars: one metric over time, the first series. A line can have `dots`: the second series, in a row
+ * of its own under the line, because its unit is another one.
+ * bars, radar: one value per rider and metric. The request had granularity `range` and a series per metric. A bar that
+ * is one of the best days has that day as the only one in `top`.
  * A radar can have `levels`, lowest first: shaded areas behind the riders.
  */
 export type ChartData =
-  | { kind: 'line' | 'scatter'; summary: SummaryResult; granularity: Granularity; metric: Metric; dots?: Metric }
+  | {
+      kind: 'line' | 'scatter' | 'timeBars'
+      summary: SummaryResult
+      granularity: Granularity
+      metric: Metric
+      dots?: Metric
+      /** When the lines are metrics of one rider: the metric of each, by its number. Each has an axis of its own. */
+      lineMetrics?: Metric[]
+      /** When the lines are compared ranges: the periods of each, by its number. They are matched by their place. */
+      linePeriods?: string[][]
+      /** Points were left out on purpose, so a period without one isn't said to have no data. */
+      isFiltered?: boolean
+    }
   | { kind: 'bars'; summary: SummaryResult; metrics: Metric[] }
   | { kind: 'radar'; summary: SummaryResult; metrics: Metric[]; levels?: Level[] }
 
-export type TimeData = Extract<ChartData, { kind: 'line' | 'scatter' }>
+export type TimeData = Extract<ChartData, { granularity: Granularity }>
 export type TotalsData = Extract<ChartData, { kind: 'bars' | 'radar' }>
 
-export const isTimeData = (data: ChartData): data is TimeData => data.kind === 'line' || data.kind === 'scatter'
+export const isTimeKind = (kind: ChartData['kind']) => kind === 'line' || kind === 'scatter' || kind === 'timeBars'
+export const isTimeData = (data: ChartData): data is TimeData => isTimeKind(data.kind)
+
+/** What the values of a line are. */
+export const metricOf = ({ metric, lineMetrics }: TimeData, id: number): Metric => lineMetrics?.[id] ?? metric
+
+/** How many places the time axis has. A compared range can have a period more than the chosen one. */
+export const placesOf = ({ summary, linePeriods }: TimeData): number =>
+  Math.max(summary.periods.length, ...(linePeriods ?? []).map((periods) => periods.length))
 
 type SeriesResult = SummaryResult['results'][number]
 
@@ -59,9 +85,9 @@ const resultOf = (summary: SummaryResult, riderId: number, series: number): Seri
   resultsOf(summary, riderId)?.[series]
 
 /** A rider's value, low and high per period. A rider who isn't in the answer has no data. */
-export function timeSeries({ summary }: TimeData, riderId: number) {
-  const result = resultOf(summary, riderId, 0)
-  const missing = summary.periods.map(() => null)
+export function timeSeries(data: TimeData, riderId: number) {
+  const result = resultOf(data.summary, riderId, 0)
+  const missing = Array.from({ length: placesOf(data) }, () => null)
   return { values: result?.values ?? missing, low: result?.low ?? null, high: result?.high ?? null }
 }
 
@@ -72,6 +98,10 @@ export const dotSeries = ({ summary }: TimeData, riderId: number): (number | nul
 /** A rider's value for each metric. */
 export const totals = ({ summary, metrics }: TotalsData, riderId: number): (number | null)[] =>
   metrics.map((_, i) => resultOf(summary, riderId, i)?.values[0] ?? null)
+
+/** For each metric that is one of a rider's best days: that day. */
+export const bestDays = ({ summary, metrics }: TotalsData, riderId: number): (string | null)[] =>
+  metrics.map((_, i) => resultOf(summary, riderId, i)?.top?.[0]?.day ?? null)
 
 /** False while a rider who was just selected is not in the answer yet. */
 export const isLoaded = ({ summary }: ChartData, riderId: number) => resultsOf(summary, riderId) !== undefined
@@ -95,7 +125,7 @@ export function legendNote(data: ChartData, riderId: number, showAverage: boolea
   if (!isLoaded(data, riderId)) return 'Loading'
   if (!hasData(data, riderId)) return 'No data'
   if (!showAverage || !isTimeData(data)) return null
-  return `avg ${formatValue(average(timeSeries(data, riderId).values)!, data.metric.unit)}`
+  return `avg ${formatValue(average(timeSeries(data, riderId).values)!, metricOf(data, riderId).unit)}`
 }
 
 /** "5,092 km", "21.4 °C", "0.85". Small values keep more decimals. */

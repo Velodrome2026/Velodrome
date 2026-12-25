@@ -31,6 +31,7 @@
 .titles {
   flex: 1;
   min-width: 0;
+  overflow-wrap: anywhere; /* a user's own name can be one long word */
 }
 
 .title {

@@ -9,13 +9,13 @@ import popover from '../../components/Popover.module.css'
 import { ErrorState } from '../../components/States'
 import { TextField } from '../../components/TextField'
 import { useSavedItems } from '../../saved/savedItems'
-import { chartsOfView, viewCharts, type ChartId } from './charts'
+import { chartsOfView, existing, viewCharts, type ShownId } from './charts'
 import styles from './ViewTabs.module.css'
 
 type Props = {
-  /** The charts on the page. */
-  shown: ChartId[]
-  onShow: (charts: ChartId[]) => void
+  /** The charts and graphs on the page. */
+  shown: ShownId[]
+  onShow: (charts: ShownId[]) => void
   /** The view that was opened last. It may be deleted since. */
   openId: number | null
   onOpenIdChange: (viewId: number | null) => void
@@ -23,7 +23,7 @@ type Props = {
 
 /** The user's saved views: opening one replaces the charts on the page, and closing it keeps them. */
 export function ViewTabs({ shown, onShow, openId, onOpenIdChange }: Props) {
-  const { views } = useSavedItems()
+  const { views, graphs } = useSavedItems()
   /** The name being typed: for a new view, or the id of the view to rename. */
   const [naming, setNaming] = useState<'new' | number | null>(null)
   const [deleting, setDeleting] = useState<View | null>(null)
@@ -33,7 +33,7 @@ export function ViewTabs({ shown, onShow, openId, onOpenIdChange }: Props) {
   const find = (viewId: number | null | 'new') => views.items?.find((view) => view.view_id === viewId)
   const open = find(openId)
   const renaming = find(naming)
-  const isChanged = open !== undefined && chartsOfView(open).join() !== shown.join()
+  const isChanged = open !== undefined && existing(chartsOfView(open), graphs.items).join() !== shown.join()
 
   async function save(action: () => Promise<void>, failed = '') {
     setError(null)
@@ -60,7 +60,7 @@ export function ViewTabs({ shown, onShow, openId, onOpenIdChange }: Props) {
         // The view's own charts: changes on the page are saved only by "Update view".
         await views.update(renaming.view_id, { name, shown: renaming.shown, available: renaming.available })
       } else {
-        onOpenIdChange((await views.create({ name, ...viewCharts(shown) })).view_id)
+        onOpenIdChange((await views.create({ name, ...viewCharts(shown, graphs.items) })).view_id)
       }
       setNaming(null)
     })
@@ -111,7 +111,7 @@ export function ViewTabs({ shown, onShow, openId, onOpenIdChange }: Props) {
             <Button
               onClick={() =>
                 save(
-                  () => views.update(open.view_id, { name: open.name, ...viewCharts(shown) }),
+                  () => views.update(open.view_id, { name: open.name, ...viewCharts(shown, graphs.items) }),
                   `"${open.name}" was not updated. `,
                 )
               }

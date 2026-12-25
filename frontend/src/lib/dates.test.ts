@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import {
   axisLabel,
+  earlierRange,
   formatDay,
   formatDayTime,
   isDateChoice,
@@ -93,4 +94,15 @@ test('a period in full always has its year', () => {
   expect(periodName('2026-11-09', 'day')).toBe('09/11/2026')
   expect(periodName('2026-11-09', 'week')).toBe('09/11/2026 · week')
   expect(periodName('2026-11-01', 'month')).toBe('11/2026')
+})
+
+test.each([
+  ['1 year: the same dates', '2024-03-01', '2024-05-31', 1, 'year', '2023-03-01', '2023-05-31'],
+  ['1 year from 29 February', '2024-02-29', '2024-02-29', 1, 'year', '2023-02-28', '2023-02-28'],
+  ['1 month from a longer one', '2024-03-31', '2024-05-31', 1, 'month', '2024-02-29', '2024-04-30'],
+  ['2 months across New Year', '2024-01-15', '2024-02-15', 2, 'month', '2023-11-15', '2023-12-15'],
+  ['2 weeks across New Year', '2024-01-01', '2024-01-07', 2, 'week', '2023-12-18', '2023-12-24'],
+  ['10 days', '2024-03-05', '2024-03-08', 10, 'day', '2024-02-24', '2024-02-27'],
+] as const)('an earlier range, %s', (_, start, end, amount, unit, newStart, newEnd) => {
+  expect(earlierRange({ start, end }, amount, unit)).toEqual({ start: newStart, end: newEnd })
 })

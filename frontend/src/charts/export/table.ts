@@ -1,6 +1,6 @@
 import type { DateRange, Granularity } from '../../api'
 import { formatDay, periodName } from '../../lib/dates'
-import { dotSeries, formatValue, isTimeData, timeSeries, totals, type ChartData, type ChartLine, type Level, type Metric, type Period } from '../chartData'
+import { bestDays, dotSeries, formatValue, isTimeData, metricOf, placesOf, timeSeries, totals, type ChartData, type ChartLine, type Level, type Metric, type Period } from '../chartData'
 
 /** What every exported file says above the chart or the numbers. */
 export type Heading = {
@@ -36,18 +36,37 @@ const withUnit = (name: string, unit: string) => (unit && unit !== name ? `${nam
 export function buildTable(data: ChartData, riders: ChartLine[]): Table {
   if (!isTimeData(data)) {
     const period = riders[0]?.period
+    // One of the best days has a column with its date beside it.
+    const hasDay = data.metrics.map((_, i) => data.summary.results.some((r) => r.series === i && r.top))
+    const cells = ({ riderId }: ChartLine) => {
+      const days = bestDays(data, riderId)
+      return totals(data, riderId).flatMap((value, i): Cell[] => {
+        const day = days[i]
+        return hasDay[i] ? [value, day === null ? null : { day, granularity: 'day' }] : [value]
+      })
+    }
     return {
-      columns: [period ? PERIOD_NAMES[period.granularity] : 'Rider', ...data.metrics.map((m) => withUnit(m.name, m.unit))],
+      columns: [
+        period ? PERIOD_NAMES[period.granularity] : 'Rider',
+        ...data.metrics.flatMap((m, i) => [withUnit(m.name, m.unit), ...(hasDay[i] ? [`${m.name} date`] : [])]),
+      ],
       rows: [
-        ...riders.map((rider) => [rider.period ?? rider.name, ...totals(data, rider.riderId)]),
+        ...riders.map((rider) => [rider.period ?? rider.name, ...cells(rider)]),
         ...levelsOf(data).map(({ name, values }) => [`${name} percentile (benchmark)`, ...values]),
       ],
     }
   }
-  const { metric, dots, granularity, summary } = data
-  const columns = riders.flatMap((rider) => {
+  const { dots, granularity, summary, linePeriods } = data
+  const periodCells = (periods: string[]) =>
+    Array.from({ length: placesOf(data) }, (_, i): Cell => (periods[i] ? { day: periods[i], granularity } : null))
+  const columns = riders.flatMap((rider): { name: string; values: Cell[] }[] => {
     const { values, low, high } = timeSeries(data, rider.riderId)
+    const metric = metricOf(data, rider.riderId)
     return [
+      // The first column has the dates of the chosen range. A compared one has its own.
+      ...(linePeriods && rider.riderId > 0
+        ? [{ name: `${rider.name}: ${PERIOD_NAMES[granularity].toLowerCase()}`, values: periodCells(linePeriods[rider.riderId]) }]
+        : []),
       { name: withUnit(rider.name, metric.unit), values },
       ...(low && high
         ? [
@@ -62,7 +81,7 @@ export function buildTable(data: ChartData, riders: ChartLine[]): Table {
   })
   return {
     columns: [PERIOD_NAMES[granularity], ...columns.map((c) => c.name)],
-    rows: summary.periods.map((day, i) => [{ day, granularity }, ...columns.map((c) => c.values[i])]),
+    rows: periodCells(summary.periods).map((period, i) => [period, ...columns.map((c) => c.values[i] ?? null)]),
   }
 }
 
@@ -86,6 +105,8 @@ export const datesText = ({ start, end }: DateRange) => `${formatDay(start)} to 
 
 /** The units in a chart, each once: "km, m, TSS". */
 export function unitsText(data: ChartData): string {
-  const metrics: Metric[] = isTimeData(data) ? [data.metric, ...(data.dots ? [data.dots] : [])] : data.metrics
+  const metrics: Metric[] = isTimeData(data)
+    ? [...(data.lineMetrics ?? [data.metric]), ...(data.dots ? [data.dots] : [])]
+    : data.metrics
   return [...new Set(metrics.map((m) => m.unit).filter(Boolean))].join(', ')
 }

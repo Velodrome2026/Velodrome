@@ -219,3 +219,16 @@ test('no export sends a request', async () => {
   await download('svg')
   expect(fetch).not.toHaveBeenCalled()
 })
+
+test('in a picture a long title is smaller, and long names of lines stand two in a row', async () => {
+  const names = ['Best power 20 min (maximum)', 'Mood: training satisfaction (average)', 'Third', 'Fourth']
+  const riders = names.map((name, i) => ({ ...ADA, riderId: i + 1, name }))
+  const { text } = await download('svg', { heading: { ...CHART.heading, title: 'T'.repeat(100) }, riders })
+  const svg = new DOMParser().parseFromString(text, 'image/svg+xml')
+  const find = (name: string) => [...svg.querySelectorAll('text')].find((t) => t.textContent?.startsWith(name))!
+  expect(find('TTT').getAttribute('font-size')).toBe('16')
+  const place = (name: string) => find(name).parentElement!.getAttribute('transform')!.match(/[\d.]+/g)!.map(Number)
+  const [[x1, y1], [x2, y2], [x3, y3]] = [names[0], names[1], names[2]].map(place)
+  expect([x2 - x1, y2 - y1]).toEqual([456, 0])
+  expect([x3 - x1, y3 - y1]).toEqual([0, 20])
+})
