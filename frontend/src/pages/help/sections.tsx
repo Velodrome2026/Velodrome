@@ -57,14 +57,12 @@ function riders() {
         </li>
         <li>The riders it finds move to the top, above pinned riders, and are selected. All others are deselected.</li>
         <li>
-          The filter does not use the dates of the charts. Its months count back from today, or from 31 December of
-          a past
-          season. The result shows the exact dates.
+          The filter does not use the dates of the charts. Its months count back from today, or from 31 December of a
+          past season. The result shows the exact dates.
         </li>
         <li>
-          If nobody is above the level, the selection is as it was before the filter. <strong>Reset
-          filter</strong> brings
-          that selection back at any time.
+          If nobody is above the level, the selection is as it was before the filter.{' '}
+          <strong>Reset filter</strong> brings that selection back, until you choose another team or season.
         </li>
       </ul>
     </>
@@ -108,15 +106,17 @@ function dates() {
       </p>
       <ul>
         <li>
-          <strong>Weeks back</strong>: move the slider from 1 to {MAX_WEEKS} weeks. The weeks end today. In a past
-          season
+          <strong>Weeks back</strong>: move the slider from 1 to {MAX_WEEKS} weeks. The weeks end today. In a past season
           they end on 31 December of that season.
         </li>
         <li>
           <strong>Date range</strong>: type a <strong>Start</strong> and an <strong>End</strong> as dd/mm/yyyy, or pick
           them in the calendar.
         </li>
-        <li>If you choose another season, a date range moves to the same days of that year.</li>
+        <li>
+          If you choose another season, a date range moves to the same days of that year. It never ends after today. If all
+          its days are still to come, it becomes the last {MAX_WEEKS} weeks.
+        </li>
       </ul>
       <p>
         Two things have dates of their own: <strong>Filter by power</strong> and the maps.
@@ -300,15 +300,14 @@ function glossary() {
         <dt>W/kg (watts per kilogram)</dt>
         <dd>
           Power divided by the rider's weight. The weight is the average of the last weigh-ins, up to three, in the four
-          weeks before the ride. Without those it is the latest earlier weigh-in, and without any weigh-in the weight
-          on ProCyclingStats.
-          A rider with no known weight has no W/kg.
+          weeks before the ride. Without those it is the latest earlier weigh-in, and without any weigh-in before the
+          ride it is the weight on ProCyclingStats. A rider with no known weight has no W/kg.
         </dd>
         <dt>Percentile</dt>
         <dd>
           A level that a given share of values is below: 75 of 100 are below the 75th percentile. In Velodrome the
-          percentiles are fixed benchmark levels of best power, one for each duration. They are not worked out from this
-          team, so they do not show a rider's place in the team.
+          percentiles are fixed benchmark levels of best power: the 10th, 25th, 50th, 75th and 90th for each duration, in W
+          and in W/kg. They are not worked out from this team, so they do not show a rider's place in the team.
         </dd>
       </dl>
 
