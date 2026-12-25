@@ -19,12 +19,11 @@ from velodrome.api.deps import ReadConnection
 from velodrome.data.identity import team_roster_sql
 from velodrome.data.periods import day_bounds
 from velodrome.data.rules import ride_happened_sql
-from velodrome.teams import ALL_TEAM_IDS, DEVELOPMENT_TEAM_IDS, MAIN_TEAM_IDS, sql_id_list
+from velodrome.teams import ALL_TEAM_IDS, TEAM_IDS, sql_id_list
 
 router = APIRouter(prefix="/api", tags=["roster"])
 
 FIRST_SEASON = 2015  # the team's first season
-TEAM_IDS: dict[TeamKey, tuple[int, ...]] = {"main": MAIN_TEAM_IDS, "development": DEVELOPMENT_TEAM_IDS}
 
 # --- Models
 

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useReducer, useState, type ReactNode } from 'react'
-import { getRiders, getTeams } from '../api'
+import { getPowerFilter, getRiders, getTeams } from '../api'
 import { isDateChoice, MAX_WEEKS, rangeOf, type DateChoice } from '../lib/dates'
 import { load } from '../lib/load'
 import { useStored } from '../lib/useStored'
@@ -34,6 +34,17 @@ export function RidersProvider({ children }: { children: ReactNode }) {
     )
   }, [team, season, dates, attempt])
 
+  // A new filter, a reset or another roster cancels the filter that is still loading.
+  const choice = state.filter.request
+  useEffect(() => {
+    if (!choice || team === undefined || season === undefined) return
+    return load(
+      (signal) => getPowerFilter(team, season, choice, signal),
+      (result) => dispatch({ type: 'filterLoaded', choice, result }),
+      (message) => dispatch({ type: 'filterFailed', message }),
+    )
+  }, [team, season, choice])
+
   function loadFailed(message: string) {
     dispatch({ type: 'loadFailed', message })
   }
@@ -48,6 +59,9 @@ export function RidersProvider({ children }: { children: ReactNode }) {
         isPanelOpen,
         pickRoster: (team, season) => dispatch({ type: 'rosterPicked', team, season }),
         toggleRider: (riderId) => dispatch({ type: 'riderToggled', riderId }),
+        // A copy, so that asking for the same again is a new request.
+        filterByPower: (choice) => dispatch({ type: 'filterRequested', choice: { ...choice } }),
+        resetFilter: () => dispatch({ type: 'filterReset' }),
         setDateChoice,
         setSortOrder,
         setPanelOpen,

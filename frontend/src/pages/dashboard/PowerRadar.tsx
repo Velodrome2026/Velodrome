@@ -4,36 +4,22 @@ import { ChartCard } from '../../charts/ChartCard'
 import type { Level } from '../../charts/chartData'
 import { useBenchmarks } from '../../charts/useBenchmarks'
 import { useSummary } from '../../charts/useSummary'
+import { PERCENTILES, POWER_DURATIONS } from '../../lib/power'
 import { useChartRiders, useRiders } from '../../riders/riders'
 import { PowerTable } from './PowerTable'
 import { bestPower, POWER_UNITS, toChartData, type PowerUnit, type SummaryChartDefinition } from './summaryCharts'
-
-const DURATIONS = [
-  ['5s', '5 s'],
-  ['10s', '10 s'],
-  ['30s', '30 s'],
-  ['1min', '1 min'],
-  ['5min', '5 min'],
-  ['10min', '10 min'],
-  ['20min', '20 min'],
-  ['30min', '30 min'],
-  ['60min', '1 h'],
-  ['180min', '3 h'],
-] as const
 
 /** Both units are loaded, so switching asks for nothing. */
 const DEFINITION: SummaryChartDefinition = {
   subtitle: 'Best of the whole range, against the benchmark levels',
   kind: 'radar',
   granularity: 'range',
-  series: DURATIONS.flatMap(([duration, name]) => bestPower(duration, name)),
+  series: POWER_DURATIONS.flatMap(([duration, name]) => bestPower(duration, name)),
 }
 const SERIES = DEFINITION.series.map((s) => s.request)
 
-const PERCENTILES = ['10', '25', '50', '75', '90'] as const
-
 function toLevels(benchmarks: Benchmark[], unit: PowerUnit): Level[] {
-  const rows = DURATIONS.map(([duration]) => benchmarks.find((b) => b.duration === duration && b.unit === unit)!)
+  const rows = POWER_DURATIONS.map(([duration]) => benchmarks.find((b) => b.duration === duration && b.unit === unit)!)
   return PERCENTILES.map((p) => ({ name: `${p}th`, values: rows.map((row) => row[`p${p}`]) }))
 }
 

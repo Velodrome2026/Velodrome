@@ -1,4 +1,4 @@
-"""/api/power-benchmarks, /api/rider-classes, /api/power-filter. Real code: done, #32, #41.
+"""/api/power-benchmarks, /api/rider-classes, /api/power-filter. Real code: done, #32, done.
 
 All three read the same benchmark table, `data/benchmarks.py`.
 """
@@ -12,7 +12,12 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 
 from velodrome.api.contract import PowerUnit, RadarDuration, RiderId, RosterQuery, Season, TeamKey, sample_data
+from velodrome.api.deps import ReadConnection
 from velodrome.data.benchmarks import BENCHMARKS, PERCENTILES
+from velodrome.data.identity import read_roster_ids
+from velodrome.data.periods import months_before
+from velodrome.data.ride_values import read_rides
+from velodrome.teams import TEAM_IDS
 
 router = APIRouter(prefix="/api", tags=["power profile"])
 
@@ -81,13 +86,14 @@ def rider_classes(query: Annotated[RosterQuery, Query()]) -> list[RiderClass]:
     ]
 
 
-@router.get(
-    "/power-filter",
-    response_model=PowerFilterResult,
-    summary="Riders who reach a benchmark level",
-    dependencies=[Depends(sample_data)],
-)
-def power_filter(query: Annotated[PowerFilterQuery, Query()]) -> PowerFilterResult:
-    return PowerFilterResult(
-        start_date=date(2026, 9, 24), end_date=date(2026, 12, 24), threshold=420.0, rider_ids=[1, 2]
-    )
+@router.get("/power-filter", response_model=PowerFilterResult, summary="Riders who reach a benchmark level")
+def power_filter(query: Annotated[PowerFilterQuery, Query()], conn: ReadConnection) -> PowerFilterResult:
+    """The best power of every rider on the roster, as in the team radar, over the last months and not its dates."""
+    end = date.today()
+    start = months_before(end, int(query.months))
+    metric = f"power_{query.duration}_{'w' if query.unit == 'W' else 'wkg'}"
+    threshold = BENCHMARKS[query.unit][query.duration][PERCENTILES.index(int(query.percentile))]
+    rider_ids = read_roster_ids(conn, TEAM_IDS[query.team], query.season)
+    rides = read_rides(conn, rider_ids, start, end, [metric])
+    above = {r["cyclist_id"] for r in rides if r[metric] is not None and r[metric] > threshold}
+    return PowerFilterResult(start_date=start, end_date=end, threshold=threshold, rider_ids=sorted(above))

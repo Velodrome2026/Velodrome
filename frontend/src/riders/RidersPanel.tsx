@@ -7,6 +7,7 @@ import { Select } from '../components/Select'
 import { EmptyState, ErrorState, LoadingState } from '../components/States'
 import { formatDay } from '../lib/dates'
 import { useSavedItems } from '../saved/savedItems'
+import { PowerFilter } from './PowerFilter'
 import { RiderMark } from './RiderMark'
 import { useRiders } from './riders'
 import styles from './RidersPanel.module.css'
@@ -30,6 +31,7 @@ export function RidersPanel({ onClose, closeButtonRef }: Props) {
         </IconButton>
       </div>
       <RosterMenus />
+      <PowerFilter />
       <RiderList />
     </aside>
   )
@@ -69,13 +71,16 @@ function RosterMenus() {
 }
 
 function RiderList() {
-  const { teams, roster, riders, selected, error, retry, sortOrder, dates, toggleRider } = useRiders()
+  const { teams, roster, riders, selected, filter, error, retry, sortOrder, dates, toggleRider } = useRiders()
   const { pins } = useSavedItems()
   if (error) return <ErrorState onRetry={retry}>{error}</ErrorState>
   if (teams && !roster) return <EmptyState title="No teams were found" />
   if (!riders) return <LoadingState />
   if (riders.length === 0) return <EmptyState title="No riders on this roster" />
   const noDataHint = `no rides from ${formatDay(dates.start)} to ${formatDay(dates.end)}`
+  const found = filter.applied?.result.rider_ids ?? []
+  const sorted = sortRiders(riders, sortOrder, selected, pins.items ?? [], found)
+  const firstOther = found.length > 0 ? sorted.find((r) => !found.includes(r.rider_id)) : undefined
   return (
     <>
       <div className={styles.counts}>
@@ -86,8 +91,8 @@ function RiderList() {
       </div>
       <PinProblem />
       <ul className={styles.list}>
-        {sortRiders(riders, sortOrder, selected, pins.items ?? []).map((rider) => (
-          <li key={rider.rider_id} className={styles.row}>
+        {sorted.map((rider) => (
+          <li key={rider.rider_id} className={styles.row} data-first-other={rider === firstOther || undefined}>
             {pins.items && (
               <PinButton
                 name={rider.name}

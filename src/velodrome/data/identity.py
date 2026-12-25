@@ -13,8 +13,11 @@ count as the main rider's.
 from __future__ import annotations
 
 import csv
+from collections.abc import Sequence
 from functools import cache
 from pathlib import Path
+
+from sqlalchemy import Connection, bindparam, text
 
 from velodrome.teams import ALL_TEAM_IDS, sql_id_list
 
@@ -48,6 +51,19 @@ def team_roster_sql() -> str:
         FROM dbo.cyclists_teams AS ct0 {join}
         WHERE ct0.team_id IN ({sql_id_list(ALL_TEAM_IDS)})
     """
+
+
+def read_roster_ids(conn: Connection, team_ids: Sequence[int], season: int) -> list[int]:
+    """The riders of a team in a season, each once. Empty when there is no roster."""
+    query = text(
+        f"""
+        SELECT DISTINCT ct.cyclist_id
+        FROM ({team_roster_sql()}) AS ct
+        WHERE ct.season = :season AND ct.team_id IN :team_ids
+        ORDER BY ct.cyclist_id
+        """
+    ).bindparams(bindparam("team_ids", expanding=True))
+    return list(conn.execute(query, {"season": season, "team_ids": list(team_ids)}).scalars())
 
 
 def write_ids(rows: list[tuple[int, int, str, str]], path: Path = IDS_FILE) -> None:

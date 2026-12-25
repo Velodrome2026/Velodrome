@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo } from 'react'
-import type { DateRange, TeamKey } from '../api'
+import type { DateRange, PowerChoice, TeamKey } from '../api'
 import type { DateChoice } from '../lib/dates'
 import type { RidersState, SelectedRider, SortOrder } from './state'
 
@@ -11,6 +11,8 @@ export type Riders = Omit<RidersState, 'attempt'> & {
   isPanelOpen: boolean
   pickRoster: (team: TeamKey, season: number) => void
   toggleRider: (riderId: number) => void
+  filterByPower: (choice: PowerChoice) => void
+  resetFilter: () => void
   setDateChoice: (choice: DateChoice) => void
   setSortOrder: (order: SortOrder) => void
   setPanelOpen: (open: boolean) => void

@@ -1,10 +1,13 @@
-import type { components } from './api-types'
+import type { components, paths } from './api-types'
 
 type Schemas = components['schemas']
 export type TeamKey = Schemas['Team']['team']
 export type Team = Schemas['Team']
 export type Rider = Schemas['Rider']
 export type Benchmark = Schemas['Benchmark']
+export type PowerFilterResult = Schemas['PowerFilterResult']
+/** What the power filter looks for. The team and season are the panel's. */
+export type PowerChoice = Omit<paths['/api/power-filter']['get']['parameters']['query'], 'team' | 'season'>
 export type SeriesRequest = Schemas['SeriesRequest']
 export type SummaryRequest = Schemas['SummaryRequest']
 export type SummaryResult = Schemas['SummaryResult']
@@ -89,6 +92,11 @@ export function getRiders(team: TeamKey, season: number, dates: DateRange, signa
 }
 
 export const getBenchmarks = (signal: AbortSignal) => getJson<Benchmark[]>('/api/power-benchmarks', signal)
+
+export function getPowerFilter(team: TeamKey, season: number, choice: PowerChoice, signal: AbortSignal) {
+  const query = new URLSearchParams({ team, season: String(season), ...choice })
+  return getJson<PowerFilterResult>(`/api/power-filter?${query}`, signal)
+}
 
 export const getSummary = (request: SummaryRequest, signal: AbortSignal) =>
   postJson<SummaryResult>('/api/summary', request, signal)

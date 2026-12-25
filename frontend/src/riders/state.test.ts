@@ -101,3 +101,52 @@ test('earlier team names show their years', () => {
   const oneYear = teamNames({ team: 'main', seasons: [{ season: 2026, name: 'B' }, { season: 2025, name: 'A' }] })
   expect(oneYear.map(teamNameLabel)).toEqual(['B', 'A (2025)'])
 })
+
+// --- The power filter
+
+const CHOICE = { duration: '5min', unit: 'W', percentile: '50', months: '3' } as const
+const requested: RidersAction = { type: 'filterRequested', choice: CHOICE }
+const found = (...rider_ids: number[]): RidersAction => ({
+  type: 'filterLoaded',
+  choice: CHOICE,
+  result: { start_date: '2026-09-24', end_date: '2026-12-24', threshold: 472, rider_ids },
+})
+const reset: RidersAction = { type: 'filterReset' }
+
+test('the filter selects exactly the riders it found, and a rider who was selected keeps their look', () => {
+  const first = run(START, loaded(ada, ben, cleo, dan))
+  const state = run(first, requested, found(4, 3))
+  expect(state.selected).toEqual([{ riderId: 3, color: 2, shape: 0 }, { riderId: 4, color: 0, shape: 0 }])
+})
+
+test('reset brings back who was selected before the first filter', () => {
+  const first = run(START, loaded(ada, ben, cleo, dan))
+  const state = run(first, requested, found(4), toggled(1), requested, found(2), reset)
+  expect(state.selected).toEqual(first.selected)
+  expect(state.filter).toEqual(INITIAL_STATE.filter)
+})
+
+test('a filter that finds nobody keeps the selection, and reset keeps the clicks made since', () => {
+  const state = run(START, loaded(ada, ben, cleo, dan), requested, found())
+  expect(ids(state)).toEqual([1, 2, 3])
+  expect(ids(run(state, toggled(4), reset))).toEqual([1, 2, 3, 4])
+})
+
+test('a filter that fails changes nothing', () => {
+  const state = run(START, loaded(ada, ben, cleo, dan), requested, found(4), requested)
+  const failed = run(state, { type: 'filterFailed', message: 'No.' })
+  expect(failed.selected).toBe(state.selected)
+  expect(failed.filter.applied).toBe(state.filter.applied)
+})
+
+test('another roster ends the filter, and the same roster in other dates does not', () => {
+  const state = run(START, loaded(ada, ben, cleo), requested, found(3))
+  expect(run(state, loaded(ada, ben, cleo)).filter.applied).toBe(state.filter.applied)
+  expect(run(state, picked(2024)).filter).toEqual(INITIAL_STATE.filter)
+})
+
+test('riders the filter found are above pinned riders', () => {
+  const names = (pinned: number[]) => sortRiders([ada, ben, cleo, dan], 'name-asc', [], pinned, [3, 4]).map((r) => r.name)
+  expect(names([])).toEqual(['Cleo', 'Dan', 'Ada', 'Ben'])
+  expect(names([4, 2])).toEqual(['Dan', 'Cleo', 'Ben', 'Ada'])
+})

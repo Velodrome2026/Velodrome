@@ -1,10 +1,25 @@
-import type { Rider, Team, TeamKey } from '../api'
+import type { PowerChoice, PowerFilterResult, Rider, Team, TeamKey } from '../api'
 
 /**
  * `color` is the rider's colour number, 0 to 7: --rider-color-1 to -8. Riders who share a colour differ in `shape`,
  * 0 to 3 (shapes.ts). Both stay while the rider is selected.
  */
 export type SelectedRider = { riderId: number; color: number; shape: number }
+
+export type AppliedFilter = {
+  choice: PowerChoice
+  result: PowerFilterResult
+  /** Who was selected before the filter, for Reset. */
+  before: SelectedRider[]
+}
+
+/** A request that is loading or failed changes nothing: the last answer stays applied. */
+export type FilterState = {
+  /** The choice that is loading, or that failed when there is an `error`. */
+  request: PowerChoice | null
+  error: string | null
+  applied: AppliedFilter | null
+}
 
 export type RidersState = {
   /** null: not loaded yet. */
@@ -14,6 +29,8 @@ export type RidersState = {
   riders: Rider[] | null
   /** In the order they were selected. */
   selected: SelectedRider[]
+  /** The power filter of this roster. */
+  filter: FilterState
   error: string | null
   /** Goes up with every "Try again". */
   attempt: number
@@ -26,12 +43,19 @@ export type RidersAction =
   | { type: 'loadFailed'; message: string }
   | { type: 'retried' }
   | { type: 'riderToggled'; riderId: number }
+  | { type: 'filterRequested'; choice: PowerChoice }
+  | { type: 'filterLoaded'; choice: PowerChoice; result: PowerFilterResult }
+  | { type: 'filterFailed'; message: string }
+  | { type: 'filterReset' }
+
+const NO_FILTER: FilterState = { request: null, error: null, applied: null }
 
 export const INITIAL_STATE: RidersState = {
   teams: null,
   roster: null,
   riders: null,
   selected: [],
+  filter: NO_FILTER,
   error: null,
   attempt: 0,
 }
@@ -54,7 +78,13 @@ export function ridersReducer(state: RidersState, action: RidersAction): RidersS
     }
     case 'rosterPicked':
       if (state.roster?.team === action.team && state.roster.season === action.season) return state
-      return { ...state, roster: { team: action.team, season: action.season }, riders: null, error: null }
+      return {
+        ...state,
+        roster: { team: action.team, season: action.season },
+        riders: null,
+        filter: NO_FILTER, // it was about the riders of the old roster
+        error: null,
+      }
     case 'ridersLoaded':
       return { ...state, riders: action.riders, selected: selectionOn(action.riders, state), error: null }
     case 'loadFailed':
@@ -63,6 +93,22 @@ export function ridersReducer(state: RidersState, action: RidersAction): RidersS
       return { ...state, error: null, attempt: state.attempt + 1 }
     case 'riderToggled':
       return { ...state, selected: toggle(state.selected, action.riderId) }
+    case 'filterRequested':
+      return { ...state, filter: { ...state.filter, request: action.choice, error: null } }
+    case 'filterLoaded': {
+      const { choice, result } = action
+      const before = selectedBefore(state)
+      return {
+        ...state,
+        // Nobody found: the charts would be empty, so the riders who were selected before the filter stay.
+        selected: result.rider_ids.length > 0 ? selectOnly(state, result.rider_ids) : before,
+        filter: { request: null, error: null, applied: { choice, result, before } },
+      }
+    }
+    case 'filterFailed':
+      return { ...state, filter: { ...state.filter, error: action.message } }
+    case 'filterReset':
+      return { ...state, selected: selectedBefore(state), filter: NO_FILTER }
   }
 }
 
@@ -74,6 +120,18 @@ function selectionOn(riders: Rider[], { selected, riders: previous }: RidersStat
   // Riders with rides first, so the charts don't open empty.
   const candidates = [...riders.filter((r) => r.has_rides), ...riders.filter((r) => !r.has_rides)]
   return candidates.slice(0, DEFAULT_RIDERS).map((r, color) => ({ riderId: r.rider_id, color, shape: 0 }))
+}
+
+/** Who was selected before the filter. A filter that found nobody selected nobody, so later clicks count. */
+function selectedBefore({ filter: { applied }, selected }: RidersState): SelectedRider[] {
+  return applied && applied.result.rider_ids.length > 0 ? applied.before : selected
+}
+
+/** Exactly these riders. Those who were selected keep their look; the others follow by name. */
+function selectOnly({ selected, riders }: RidersState, riderIds: number[]): SelectedRider[] {
+  const kept = selected.filter((s) => riderIds.includes(s.riderId))
+  const added = (riders ?? []).filter((r) => riderIds.includes(r.rider_id) && !kept.some((s) => s.riderId === r.rider_id))
+  return added.reduce((all, r) => [...all, { riderId: r.rider_id, ...freeLook(all) }], kept)
 }
 
 function toggle(selected: SelectedRider[], riderId: number): SelectedRider[] {
@@ -96,16 +154,23 @@ function freeLook(selected: SelectedRider[]): { color: number; shape: number } {
 
 export type SortOrder = 'selected' | 'name-asc' | 'name-desc'
 
-/** Pinned riders come first; the order applies to them and to the others separately. */
+/**
+ * The riders the filter found come first, then the others. In each part pinned riders are on top, and the order applies
+ * to them and to the rest separately.
+ */
 export function sortRiders(
   riders: Rider[],
   order: SortOrder,
   selected: SelectedRider[],
   pinned: readonly number[],
+  found: readonly number[] = [],
 ): Rider[] {
-  const sorted = sortByOrder(riders, order, selected)
-  const isPinned = (rider: Rider) => pinned.includes(rider.rider_id)
-  return [...sorted.filter(isPinned), ...sorted.filter((r) => !isPinned(r))]
+  return moveToTop(moveToTop(sortByOrder(riders, order, selected), pinned), found)
+}
+
+function moveToTop(riders: Rider[], ids: readonly number[]): Rider[] {
+  const isFirst = (rider: Rider) => ids.includes(rider.rider_id)
+  return [...riders.filter(isFirst), ...riders.filter((r) => !isFirst(r))]
 }
 
 function sortByOrder(riders: Rider[], order: SortOrder, selected: SelectedRider[]): Rider[] {

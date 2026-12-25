@@ -6,6 +6,8 @@ Source: docs/data/database.md. The team has changed name over the years; each na
 
 from __future__ import annotations
 
+from typing import Literal
+
 MAIN_TEAM_IDS: tuple[int, ...] = (
     2523,  # Israel - Premier Tech, 2022–2025
     2525,  # Israel Start-Up Nation, 2020–2021
@@ -19,6 +21,11 @@ DEVELOPMENT_TEAM_IDS: tuple[int, ...] = (
     8003,  # Israel - Premier Tech Academy, 2024–2025
     8002,  # NSN Development Team, 2026–
 )
+
+# The two teams as the API names them.
+TEAM_IDS: dict[Literal["main", "development"], tuple[int, ...]] = {
+    "main": MAIN_TEAM_IDS, "development": DEVELOPMENT_TEAM_IDS,
+}
 
 ALL_TEAM_IDS: tuple[int, ...] = MAIN_TEAM_IDS + DEVELOPMENT_TEAM_IDS
 
