@@ -101,3 +101,15 @@ test('without the benchmark levels the card shows the error, and Try again loads
   expect(await card().findByRole('table')).toBeInTheDocument()
   expect(api.summaries).toHaveLength(1)
 })
+
+test('the riders that the power filter finds replace the others, and are above the same level in the table', async () => {
+  // In W/kg only Ada (4.5) is above 4, the fake 75th percentile. Dan has exactly 4.
+  await open(fakeApi({ summary: powers, found: [1] }))
+  await userEvent.click(screen.getByRole('button', { name: 'Filter by power' }))
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Percentile' }), '75th')
+  await userEvent.click(screen.getByRole('button', { name: 'Filter' }))
+  expect(await screen.findByText(/^Best 5 min above 4 W\/kg, the 75th percentile$/)).toBeInTheDocument()
+  expect(order()).toEqual(['Ada'])
+  expect(row(/^75th percentile/)[4]).toBe('4.00')
+  expect(row(/^Ada/)[4]).toBe('▲ 4.50 above')
+})

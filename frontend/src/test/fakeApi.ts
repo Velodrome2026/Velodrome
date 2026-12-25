@@ -1,6 +1,7 @@
 import { vi } from 'vitest'
 import type {
   Benchmark,
+  PowerFilterResult,
   Rider,
   RiderClass,
   SummaryRequest,
@@ -92,10 +93,21 @@ type Options = {
   classes?: Record<string, RiderClass[]>
   /** Answers the charts; it may wait or throw. */
   summary?: (request: SummaryRequest) => SummaryResult | Promise<SummaryResult>
+  /** The riders that the power filter finds. */
+  found?: number[]
+  /** The level it compares with, instead of the one in the fake table. */
+  threshold?: number
 }
 
 /** Answers like the real API: without a good token it refuses. */
-export function fakeApi({ coachPins = [], adminPins = [], classes = CLASSES, summary = noValues }: Options = {}) {
+export function fakeApi({
+  coachPins = [],
+  adminPins = [],
+  classes = CLASSES,
+  summary = noValues,
+  found = [],
+  threshold,
+}: Options = {}) {
   const pins = new Map([
     [ACCOUNTS.coach.user_id, coachPins],
     [ACCOUNTS.admin.user_id, adminPins],
@@ -149,6 +161,18 @@ export function fakeApi({ coachPins = [], adminPins = [], classes = CLASSES, sum
     if (user.role === 'guest') return json({ detail: 'Your account has no access to rider data.' }, 403)
     if (url.pathname === '/api/teams') return json(TEAMS)
     if (url.pathname === '/api/power-benchmarks') return json(BENCHMARKS)
+    if (url.pathname === '/api/power-filter') {
+      const { season, duration, unit, percentile } = Object.fromEntries(url.searchParams)
+      const level = BENCHMARKS.find((b) => b.duration === duration && b.unit === unit)!
+      const isPast = season !== '2026'
+      const answer: PowerFilterResult = {
+        start_date: isPast ? `${season}-09-30` : '2026-09-24',
+        end_date: isPast ? `${season}-12-31` : '2026-12-24',
+        threshold: threshold ?? level[`p${percentile}` as 'p10'],
+        rider_ids: found,
+      }
+      return json(answer)
+    }
     const saved = pins.get(user.user_id) ?? []
     if (url.pathname === '/api/pins') return json(saved)
     if (url.pathname.startsWith('/api/pins/')) {

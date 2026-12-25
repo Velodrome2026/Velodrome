@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from calendar import monthrange
 from datetime import date, datetime, time, timedelta
 from typing import Literal
 
@@ -26,6 +27,12 @@ def build_periods(start: date, end: date, granularity: Granularity) -> list[date
     """
     days = (start + timedelta(days=i) for i in range((end - start).days + 1))
     return list(dict.fromkeys(period_start(day, granularity, start) for day in days))
+
+
+def months_before(day: date, months: int) -> date:
+    """The same day of the month, `months` months earlier. 31 May minus 3 months is the last day of February."""
+    year, month = divmod(day.year * 12 + day.month - 1 - months, 12)
+    return date(year, month + 1, min(day.day, monthrange(year, month + 1)[1]))
 
 
 def day_bounds(first_day: date, last_day: date) -> tuple[datetime, datetime]:

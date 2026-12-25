@@ -190,7 +190,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Riders who reach a benchmark level */
+        /**
+         * Riders who reach a benchmark level
+         * @description The best power of every rider on the roster, as in the team radar, over the last months and not its dates.
+         *
+         *     The months end today, or on 31 December of a past season.
+         */
         get: operations["power_filter_api_power_filter_get"];
         put?: never;
         post?: never;

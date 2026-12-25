@@ -73,13 +73,13 @@ Run it on the same database the app uses. Values may differ in the last shown di
 | 3.3 | Change to a roster without the selected riders | The first three riders are selected | 18 | #31 |
 | 3.4 | Click a rider twice | Selected, then not; every chart follows | 11 | #31 |
 | 3.5 | Choose period C, season 2024 | Rider 4935 is greyed out, not missing (**fix**) | 21 | #27, #31 |
-| 3.6 | Sort by name A-Z, Z-A, and by selected | The order changes; pinned riders stay on top | 11 | #31 |
+| 3.6 | Sort by name A-Z, Z-A, and by selected | The order changes; pinned riders stay on top. While a power filter is applied, the riders it found come first, and pinned riders are on top inside each part | 11 | #31 |
 | 3.7 | Pin a rider, reload, pin another, reload, unpin the first, reload | Each change is still there (**fix**) | 11, 41 | #33 |
 | 3.8 | Close and reopen the panel | The charts use the free space; the panel comes back | 9, 11 | #31 |
 | 3.9 | Compare the class of the three riders in A, B and C | As the script says; a rider with no rides has no class | 17 | #32 |
 | 3.10 | Look at the badges | S blue, P purple, C pink, TT orange, A green, D red, each with a text | 17 | #32 |
 | 3.11 | Choose a class | Other riders are greyed; selected riders stay in the charts | 11 | #32 |
-| 3.12 | Filter by Metric: a duration, W or W/kg, 3, 6 or 12 months, a percentile | Matching riders move to the top and the others are deselected; each match is above that level (**fix**) | 11, 18 | #41 |
+| 3.12 | Filter by Metric: a duration, W or W/kg, 3, 6 or 12 months, a percentile | Matching riders move to the top and the others are deselected; each match is above that level (**fix**). The months end today, or on 31 December of a past season; the panel shows the dates | 11, 18 | #41 |
 | 3.13 | Filter so that nobody matches, then Reset | A clear message; the roster stays visible (**fix**); Reset restores it | 18 | #41 |
 | 3.14 | Click another team or season while a roster is loading | The last click wins (**fix**) | 21 | #31 |
 

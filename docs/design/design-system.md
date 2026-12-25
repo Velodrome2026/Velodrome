@@ -41,6 +41,7 @@ screens from 1366 px wide.
 | [charts.ts](../../frontend/src/pages/dashboard/charts.ts) | The 21 ready-made charts: id, name and group |
 | [ChartCard](../../frontend/src/charts/ChartCard.tsx) | Every chart: line, scatter, bars or radar, with its legend, settings, zoom, states, data table, print and downloads. Get its riders from `useChartRiders()`. All kinds are at `/dev/charts` in development |
 | [PowerTable](../../frontend/src/pages/dashboard/PowerTable.tsx) | Riders by power duration, against a benchmark level. An arrow and bold text say the same as the colour |
+| [PowerFilter](../../frontend/src/riders/PowerFilter.tsx) | Riders above a benchmark level, in the riders panel. The durations and percentiles are in `lib/power.ts`, for the radar too |
 | [RiderMark](../../frontend/src/riders/RiderMark.tsx) | The rider's colour and shape, always next to the rider's name |
 | [MapView](../../frontend/src/pages/maps/MapView.tsx) | A map with riders' places or routes, on OpenStreetMap's images. What it shows must also be in a list or text beside it, because its markers can't be reached with the keyboard |
 | [classes.ts](../../frontend/src/riders/classes.ts) | The names and letters of the rider classes. Their colours are `--class-sprinter` and so on: only for the class badge, always with its letter |

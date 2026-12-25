@@ -2,7 +2,7 @@ from datetime import date, datetime
 
 import pytest
 
-from velodrome.data.periods import build_periods, day_bounds
+from velodrome.data.periods import build_periods, day_bounds, months_before
 
 
 @pytest.mark.parametrize(("granularity", "expected"), [
@@ -26,3 +26,13 @@ def test_day_bounds_include_the_whole_last_day():
 
 def test_day_bounds_of_the_last_possible_day_do_not_overflow():
     assert day_bounds(date.max, date.max) == (datetime(9999, 12, 31), datetime(9999, 12, 31))
+
+
+@pytest.mark.parametrize(("day", "months", "expected"), [
+    (date(2026, 12, 24), 12, date(2025, 12, 24)),
+    (date(2027, 1, 15), 3, date(2026, 10, 15)),
+    (date(2024, 5, 31), 3, date(2024, 2, 29)),
+    (date(2026, 6, 30), 6, date(2025, 12, 30)),
+])
+def test_months_before_keep_the_day_or_take_the_last_one_of_a_short_month(day, months, expected):
+    assert months_before(day, months) == expected
