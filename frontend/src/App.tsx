@@ -4,6 +4,7 @@ import { LoadingState } from './components/States'
 import { AppShell } from './layout/AppShell'
 import { RidersLayout } from './layout/RidersLayout'
 import { DashboardPage } from './pages/dashboard/DashboardPage'
+import { HelpPage } from './pages/help/HelpPage'
 import { MapsPage } from './pages/maps/MapsPage'
 import { MessagePage } from './pages/MessagePage'
 import { RidersProvider } from './riders/RidersProvider'
@@ -38,7 +39,7 @@ export default function App() {
             />
           )}
         </Route>
-        <Route path="help" element={<MessagePage title="Help">{NOT_READY}</MessagePage>} />
+        <Route path="help" element={<HelpPage />} />
         <Route path="admin/users" element={<UsersPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
