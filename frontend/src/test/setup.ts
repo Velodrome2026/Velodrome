@@ -19,6 +19,9 @@ globalThis.ResizeObserver ??= class {
   disconnect() {}
 }
 
+// Nor anything to scroll.
+Element.prototype.scrollIntoView ??= () => {}
+
 // Leaflet draws lines only when the browser has this SVG method.
 Object.defineProperty(SVGSVGElement.prototype, 'createSVGRect', { value: () => ({}) })
 
