@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import SQLAlchemyError
 
-from velodrome.accounts.limiter import LoginLimiter
+from velodrome.accounts.limiter import LoginLimiter, SignupLimiter
 from velodrome.api import auth, health, maps, metrics, power_profile, roster, saved_items
 from velodrome.api.deps import require_staff
 from velodrome.db.check import one_line
@@ -28,6 +28,7 @@ def create_app(web_dist_dir: str | Path | None = None) -> FastAPI:
     """Build the app. `web_dist_dir` defaults to the WEB_DIST_DIR environment variable."""
     app = FastAPI(title="Velodrome API")
     app.state.login_limiter = LoginLimiter()
+    app.state.signup_limiter = SignupLimiter()
     for module in (health, auth):  # open: `/api/auth/me` asks for the user itself
         app.include_router(module.router)
     for module in (roster, metrics, power_profile, saved_items, maps):

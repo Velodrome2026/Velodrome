@@ -1,7 +1,7 @@
-"""Limits repeated failed sign-ins.
+"""Limits repeated failed sign-ins, and requests for an account.
 
 Counted in memory, because the API runs as one process (docs/operations/deploy.md); a restart clears it.
-Counted per email and network address together, so a stranger can't lock a coach out from elsewhere,
+Failed sign-ins count per email and network address together, so a stranger can't lock a coach out from elsewhere,
 and per address over all emails, so one machine can't try every account.
 """
 
@@ -15,6 +15,9 @@ from threading import Lock
 WINDOW_SECONDS = 15 * 60
 MAX_PER_EMAIL_AND_ADDRESS = 5
 MAX_PER_ADDRESS = 30
+
+MAX_SIGNUPS_PER_EMAIL = 5
+MAX_SIGNUPS_PER_ADDRESS = 30
 
 
 class LoginLimiter:
@@ -51,3 +54,29 @@ class LoginLimiter:
     def _forget_old(self, now: float) -> None:
         recent = {k: [a for a in attempts if now - a[0] < WINDOW_SECONDS] for k, attempts in self._attempts.items()}
         self._attempts = {address: attempts for address, attempts in recent.items() if attempts}
+
+
+class SignupLimiter:
+    """Counts requests for an account, per email and per network address. Separate from the failed sign-ins."""
+
+    def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
+        self._clock = clock
+        self._lock = Lock()
+        self._requests: list[tuple[float, str, str]] = []  # (time, email, address), oldest first
+
+    def start(self, email: str, address: str) -> int:
+        """Count a request. Returns 0, or the seconds to wait when there were too many (then it isn't counted)."""
+        with self._lock:
+            now = self._clock()
+            self._requests = [r for r in self._requests if now - r[0] < WINDOW_SECONDS]
+            same_email = [r[0] for r in self._requests if r[1] == email]
+            same_address = [r[0] for r in self._requests if r[2] == address]
+            waits = [
+                times[-limit] + WINDOW_SECONDS - now
+                for times, limit in ((same_email, MAX_SIGNUPS_PER_EMAIL), (same_address, MAX_SIGNUPS_PER_ADDRESS))
+                if len(times) >= limit
+            ]
+            if waits:
+                return max(1, math.ceil(max(waits)))
+            self._requests.append((now, email, address))
+            return 0

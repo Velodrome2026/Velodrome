@@ -1,4 +1,4 @@
-"""/api/auth: sign in, who is signed in, and requests for an account (sign-up is still a sample: #50)."""
+"""/api/auth: sign in, who is signed in, and requests for an account."""
 
 from __future__ import annotations
 
@@ -13,11 +13,12 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.exc import SQLAlchemyError
 
-from velodrome.accounts.limiter import LoginLimiter
+from velodrome.accounts.limiter import LoginLimiter, SignupLimiter
 from velodrome.accounts.passwords import hash_password, needs_rehash, verify_password
+from velodrome.accounts.requests import add_request, find_problem
 from velodrome.accounts.tokens import TOKEN_SECONDS, create_token
 from velodrome.accounts.users import Account, Role, find_login, normalize_email, replace_password_hash
-from velodrome.api.contract import ErrorBody, sample_data
+from velodrome.api.contract import ErrorBody
 from velodrome.api.deps import AuthSettings, CurrentUser, ReadConnection, Transaction
 from velodrome.db.check import one_line
 
@@ -27,6 +28,12 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 # Shortest time for a refusal. Checking takes 0 to 45 ms depending on the hash format, which would reveal accounts.
 REFUSAL_SECONDS = 0.5
+
+# Shortest time for a saved sign-up. Hashing and saving take less, and a taken email is a bit quicker than a new one.
+SIGNUP_SECONDS = 0.5
+
+# Each sign-up needs 64 MiB for its hash, then a connection. With MAX_READ_CONNECTIONS this stays under the pool's 15.
+MAX_SIGNUPS_AT_ONCE = 4
 
 # --- Models
 
@@ -52,11 +59,11 @@ class LoginResult(BaseModel):
 
 
 class SignupRequest(BaseModel):
-    """No role: an admin decides it when approving the account."""
+    """No role: an admin decides it when approving the account. The limits are in `accounts/requests.py`."""
 
-    name: str = Field(min_length=1, max_length=100)
-    email: Email
-    password: str = Field(min_length=8, max_length=200)
+    name: str
+    email: str
+    password: str = Field(repr=False)
 
 
 # --- Endpoints
@@ -71,6 +78,18 @@ async def slow_refusal() -> AsyncIterator[None]:
         if exc.status_code in (401, 429):
             await asyncio.sleep(started + REFUSAL_SECONDS - time.monotonic())
         raise
+
+
+async def steady_signup() -> AsyncIterator[None]:
+    """Holds back the answer to a saved sign-up. An error raises through here and is answered at once."""
+    started = time.monotonic()
+    yield
+    await asyncio.sleep(started + SIGNUP_SECONDS - time.monotonic())
+
+
+async def signup_turn() -> AsyncIterator[None]:
+    """Held while a sign-up hashes and saves, so a burst can't use up the memory, threads or connections."""
+    yield
 
 
 @router.post(
@@ -122,10 +141,31 @@ def me(account: CurrentUser) -> User:
     "/signup",
     status_code=202,
     summary="Ask for an account (saved as pending)",
-    dependencies=[Depends(sample_data)],
+    responses={
+        422: {"model": ErrorBody, "description": "What to correct, as a sentence. A list if a field is missing"},
+        429: {"model": ErrorBody, "description": "Too many requests from this address or for this email"},
+    },
+    # `function`: both end before the answer is sent, and the wait comes last, when the turn is already free.
+    dependencies=[
+        Depends(steady_signup, scope="function"),
+        Depends(signup_turn, scope="function", max_concurrency=MAX_SIGNUPS_AT_ONCE),
+    ],
 )
-def signup(body: SignupRequest) -> None:
-    """The answer is the same when the email already has an account."""
+def signup(body: SignupRequest, request: Request, transaction: Transaction) -> None:
+    """The answer is the same when the email already has an account or a request; then nothing changes."""
+    name, email = body.name.strip(), normalize_email(body.email)
+    problem = find_problem(name, email, body.password)
+    if problem:
+        raise HTTPException(status_code=422, detail=problem)
+    limiter: SignupLimiter = request.app.state.signup_limiter
+    wait = limiter.start(email, request.client.host if request.client else "")
+    if wait:
+        raise HTTPException(
+            status_code=429, detail="Too many requests, try again later.", headers={"Retry-After": str(wait)}
+        )
+    password_hash = hash_password(body.password)  # also for a taken email, and before a connection is taken
+    with transaction() as conn:
+        add_request(conn, name, email, password_hash)
 
 
 def build_user(account: Account) -> User:

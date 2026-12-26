@@ -80,6 +80,10 @@ Since migration `0005_accounts_saved_items` (2026-12-24, issue #22).
   holds only the marker `scrubbed-no-login`; for local test users run `python -m velodrome.accounts.seed`.
 - **Old accounts need no password reset** (issue #23): the first sign-in with the old password replaces the old hash
   with an Argon2id one. On the VM this waits for the switch, see [deploy.md](../operations/deploy.md#sign-in-on-the-vm).
+- **Requests for an account** (issue #50) are rows with role `guest` and status `pending`. An admin approves or deletes
+  them with `python -m velodrome.accounts.requests`, see [deploy.md](../operations/deploy.md#requests-for-an-account).
+- **`username` is `varchar(80)`** (`Hebrew_CI_AS`, checked 2026-12-26): Hebrew and unaccented English letters only. SQL
+  Server would store other letters as `?` or a similar letter, so sign-up refuses them.
 - **Role and status** are compared exactly (binary collation in the checks): `Admin` is refused.
 - **Carried over by the migration:** the role typo `gues` became `guest`, and the pins (rider ids that exist
   in `cyclists`). Not carried over: the old charts and views, whose JSON follows the old frontend's format.
