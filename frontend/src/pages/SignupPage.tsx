@@ -12,6 +12,7 @@ export function SignupPage({ onBack }: { onBack: () => void }) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (step === 'sending') return
     const form = new FormData(event.currentTarget)
     const [name, email, password] = ['name', 'email', 'password'].map((key) => String(form.get(key)))
     if (password !== form.get('repeated')) {
@@ -32,7 +33,7 @@ export function SignupPage({ onBack }: { onBack: () => void }) {
   return (
     <main className={styles.page}>
       <title>Create an account - Velodrome</title>
-      <form className={styles.card} onSubmit={submit}>
+      <form className={styles.card} onSubmit={submit} onChange={() => setError(null)}>
         <img src={nsnLogo} alt="NSN Cycling Team" className={styles.logo} />
         <h1 className={styles.title}>Create an account</h1>
         {step === 'saved' ? (
@@ -58,7 +59,8 @@ export function SignupPage({ onBack }: { onBack: () => void }) {
                 {error}
               </p>
             )}
-            <Button variant="primary" type="submit" disabled={step === 'sending'}>
+            {/* Not `disabled`: that would drop the keyboard focus. `submit` ignores a second send. */}
+            <Button variant="primary" type="submit" aria-disabled={step === 'sending'}>
               Send request
             </Button>
           </>

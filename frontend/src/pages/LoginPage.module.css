@@ -8,7 +8,8 @@
 .card {
   display: grid;
   gap: var(--space-4);
-  width: 360px;
+  width: 100%;
+  max-width: 360px;
   padding: var(--space-6);
   background: var(--color-surface);
   border: var(--border-width) solid var(--color-border);
@@ -33,4 +34,10 @@
 
 .error {
   color: var(--color-danger);
+}
+
+/* Looks like a disabled button, but keeps the keyboard focus. */
+.card [aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.55;
 }

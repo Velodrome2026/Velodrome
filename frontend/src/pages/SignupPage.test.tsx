@@ -57,7 +57,7 @@ test('success appears only after the server has answered', async () => {
   await openSignup(api)
   await fillIn()
   await userEvent.click(button('Send request'))
-  expect(button('Send request')).toBeDisabled()
+  expect(button('Send request')).toHaveAttribute('aria-disabled', 'true')
   expect(screen.queryByRole('status')).not.toBeInTheDocument()
 
   await act(async () => answer(new Response('null', { status: 202 })))
@@ -72,6 +72,34 @@ test('success appears only after the server has answered', async () => {
     email: 'noa@velodrome.test',
     password: 'long enough',
   })
+})
+
+test.each(['the button', 'a field'])('a second send is ignored, and after a failure the focus is still on %s', async (from) => {
+  const api = fakeApi()
+  let answer: (response: Response) => void = () => {}
+  api.fetch.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)))
+  await openSignup(api)
+  await fillIn()
+  const sender = from === 'the button' ? button('Send request') : screen.getByLabelText('Repeat password')
+  sender.focus()
+  await userEvent.keyboard('{Enter}{Enter}')
+  await userEvent.click(button('Send request'))
+  sender.focus()
+  expect(api.fetch).toHaveBeenCalledTimes(1)
+
+  await act(async () => answer(new Response(JSON.stringify({ detail: 'Database unavailable' }), { status: 503 })))
+  expect(screen.getByRole('alert')).toHaveTextContent('Database unavailable')
+  expect(sender).toHaveFocus()
+  expect(button('Send request')).toHaveAttribute('aria-disabled', 'false')
+})
+
+test('an error disappears when the form is edited', async () => {
+  await openSignup()
+  await fillIn('something else')
+  await userEvent.click(button('Send request'))
+  expect(screen.getByRole('alert')).toBeInTheDocument()
+  await userEvent.type(screen.getByLabelText('Repeat password'), 'x')
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })
 
 test('a failure shows its message, keeps what was typed, and can be tried again', async () => {
