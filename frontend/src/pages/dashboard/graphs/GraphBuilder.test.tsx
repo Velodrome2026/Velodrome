@@ -70,7 +70,7 @@ const saved = (api: Api) => api.storedGraphs().map(({ name, definition }) => ({ 
 
 test('it opens empty, with four types and every metric, and the questionnaire can not be chosen', async () => {
   await open()
-  expect(field('Name')).toHaveFocus()
+  await waitFor(() => expect(field('Name')).toHaveFocus())
   expect(within(dialog().getByRole('group', { name: 'Type of graph' })).getAllByRole('button').map((b) => b.textContent)).toEqual([
     'Line', 'Bar total', 'Bar time', 'Scatter',
   ])
@@ -212,7 +212,7 @@ test('a taken name is said at the name, with everything still filled in', async 
   await choose('Metric', 'tss')
   await click('Save graph')
   await waitFor(() => expect(field('Name')).toHaveAccessibleDescription('You already use this name. Choose another one.'))
-  expect(field('Name')).toHaveFocus()
+  await waitFor(() => expect(field('Name')).toHaveFocus())
   expect(field('Metric')).toHaveValue('tss')
   expect(cards()).toEqual(['MY CLIMBS']) // the preview: nothing was switched on
   typeName('Load')
@@ -279,7 +279,8 @@ test('when the metrics can not be loaded the window says so, and trying again he
   await userEvent.click(screen.getByRole('button', { name: '+ New graph' }))
   expect(await dialog().findByRole('alert')).toHaveTextContent(DOWN)
   await click('Try again')
-  expect(await dialog().findByLabelText('Name')).toHaveFocus()
+  await dialog().findByLabelText('Name')
+  await waitFor(() => expect(field('Name')).toHaveFocus())
 })
 
 test('metrics that load on a second opening leave no old error on the new card', async () => {
@@ -352,6 +353,6 @@ test('while it saves, Escape is stopped, a window closed anyway opens again, and
   expect(screen.getByRole('dialog')).toHaveAttribute('open')
   answer(new Response(JSON.stringify({ detail: DOWN }), { status: 503 }))
   expect(await dialog().findByRole('alert')).toHaveTextContent(DOWN)
-  expect(button('Save graph')).toHaveFocus()
+  await waitFor(() => expect(button('Save graph')).toHaveFocus())
   expect(fireEvent.keyDown(document.body, { key: 'Escape' })).toBe(true)
 })

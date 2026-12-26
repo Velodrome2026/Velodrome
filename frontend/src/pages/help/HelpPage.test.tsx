@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { CLASSES } from '../../riders/classes'
@@ -38,7 +38,7 @@ test('the sections of this version are there, and none is empty', async () => {
 
 test('an address with a section opens on it', async () => {
   await openApp({ path: '/help#maps' })
-  expect(heading('Maps')).toHaveFocus()
+  await waitFor(() => expect(heading('Maps')).toHaveFocus())
   expect(scrolledTo.mock.contexts.at(-1)).toBe(heading('Maps'))
 })
 
@@ -86,6 +86,6 @@ test('the glossary explains every term and every rider class', async () => {
 
 test('a guest can read it, and no data is asked for', async () => {
   const api = await openApp({ path: '/help#glossary', as: 'guest' })
-  expect(heading('Glossary')).toHaveFocus()
+  await waitFor(() => expect(heading('Glossary')).toHaveFocus())
   expect(api.requests().map((request) => request.path)).toEqual(['/api/auth/me'])
 })
