@@ -91,7 +91,8 @@ function views() {
         <li>Click the open view again to close it. The charts stay.</li>
         <li>
           If you change the charts, or the graphs that the panel offers, while a view is open,{' '}
-          <strong>Update view</strong> appears. Click it to save the change.
+          <strong>Update view</strong> appears. Click it to save the change. For a graph that you made later, it appears
+          only when that graph is on the page.
         </li>
         <li>
           The button with three dots beside a view has <strong>Rename</strong> and <strong>Delete</strong>.
