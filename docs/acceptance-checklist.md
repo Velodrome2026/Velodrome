@@ -90,7 +90,7 @@ Run it on the same database the app uses. Values may differ in the last shown di
 |---|---|---|---|---|
 | 4.1 | Open and close the panel | It opens above the charts | 21 | #34 |
 | 4.2 | First use | The last 12 weeks; Trainings Total, Average Ride Temperature and Climb Trend are shown | 22, 24 | #34 |
-| 4.3 | Choose dates by typing and in the calendar, then another season | Day-first dates; no licence watermark (**fix**). The same days are shown in the year of the new season (**fix**) | 22, 25 | #34 |
+| 4.3 | Choose "Date range", then dates by typing and in the calendar, then another season | Day-first dates; no licence watermark (**fix**). The same days are shown in the year of the new season (**fix**) | 22, 25 | #34 |
 | 4.4 | Use the weeks-back slider, 1 to 12, in this season and in season 2024 | This season: the dates end today. 2024: they end on 31 December 2024 (**fix**) | 22 | #34 |
 | 4.5 | Choose each "Current type" | 21 charts in all: Training 5, Performance 6, Metrics 9, Rider Comparison 1 | 21 | #34 |
 | 4.6 | Click a chart's chip on and off | The chart appears at the top, then disappears | 22 | #34 |

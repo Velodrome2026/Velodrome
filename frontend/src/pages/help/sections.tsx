@@ -109,8 +109,8 @@ function dates() {
       </p>
       <ul>
         <li>
-          <strong>Weeks back</strong>: move the slider from 1 to {MAX_WEEKS} weeks. The weeks end today. In a past season
-          they end on 31 December of that season.
+          <strong>Weeks back</strong>: move the slider from 1 to {MAX_WEEKS} weeks. The dates are shown next to it. The weeks
+          end today. In a past season they end on 31 December of that season.
         </li>
         <li>
           <strong>Date range</strong>: type a <strong>Start</strong> and an <strong>End</strong> as dd/mm/yyyy, or pick
