@@ -176,10 +176,14 @@ export function zoomedOption(option: EChartsCoreOption, zoom: ZoomRange[]): ECha
     // the tooltip finds there. So the others are filtered out. One period has no line that could get a gap.
     dataZoom: [{ ...DATES_ZOOM, filterMode: only === undefined ? 'none' : 'filter' }],
     series: (option.series as DrawnSeries[]).map(({ type, data }) =>
-      type === 'line' ? { data: only === undefined ? data : data.map((item, i) => (i === only ? marked(item) : item)) } : {},
+      type === 'line' ? { data: only === undefined ? data : onePeriod(data, only) } : {},
     ),
   }
 }
+
+/** The data of the lines across gaps has pairs, not an item per period. One period has no gap to cross. */
+const onePeriod = (data: DrawnSeries['data'], only: number) =>
+  Array.isArray(data[0]) ? [] : data.map((item, i) => (i === only ? marked(item) : item))
 
 type DrawnSeries = { type: string; data: (number | null | { value: number | null; symbol: string })[] }
 
@@ -325,7 +329,7 @@ function dayMarkers({ shape }: ChartRider, values: (number | null)[]) {
   if (values.length <= MAX_MARKED_PERIODS) return { symbol: HOLLOW_MARKERS[shape], symbolSize: 6, data: values }
   if (values.length <= MAX_MARKED_DAYS) return { symbol: MARKERS[shape], symbolSize: 5, data: values }
   const data = values.map((value, i) => ({ value, symbol: isMarked(values, i) ? MARKERS[shape] : 'none' }))
-  return { symbolSize: 4, data }
+  return { symbol: MARKERS[shape], symbolSize: 4, data }
 }
 
 /**

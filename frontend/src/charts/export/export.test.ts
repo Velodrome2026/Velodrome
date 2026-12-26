@@ -226,6 +226,17 @@ test.each([
   expect(svg.querySelectorAll('path[stroke-width="1.5"]')).toHaveLength(2) // the average lines
 })
 
+test('a picture zoomed onto one day has no line across a gap', async () => {
+  const data = { ...DATA, joinsShortGaps: true } as ChartData
+  const points = async (day: number) => {
+    const { text } = await download('svg', { data, riders: [ADA], zoom: zoomTo(day, day) })
+    // ECharts keeps the path, but there is no line in it.
+    for (const path of text.match(/<path[^>]*stroke-opacity="0\.35"[^>]*>/g) ?? []) expect(path).not.toMatch(/ d="[^"]*L/)
+    return text.match(/<path[^>]*transform="matrix/g)?.length ?? 0
+  }
+  expect([await points(0), await points(1), await points(2)]).toEqual([1, 0, 1]) // the second day is missing
+})
+
 test('a zoom that reaches the last week ends on the last day that was asked for', () => {
   const data = { ...DATA, granularity: 'week', summary: { periods: ['2026-02-23', '2026-03-02'], results: [] } } as ChartData
   const dates = (from: number, to: number) => zoomedHeading({ ...CHART, data, zoom: zoomTo(from, to) }).dates

@@ -8,7 +8,7 @@ import type { ChartData, ChartLine } from './chartData'
 import { EChart, type EChartHandle } from './EChart'
 import { zoomedHeading } from './export/exportChart'
 import { toSvg } from './export/picture'
-import { buildOption } from './options'
+import { buildOption, zoomedOption } from './options'
 
 // The real ECharts, because the zoom depends on how it behaves. jsdom has no layout, so the size is made up.
 beforeEach(() => {
@@ -481,6 +481,77 @@ test('on one period the value axis keeps the dragged range, and after a redraw i
   rerender(still(STEPS, [ADA, BEN], true))
   expect(numbers()).toEqual(all)
   expect(drawnValues()).toEqual([63, 65])
+})
+
+const HOLED = [15, null, 35, 45, null, null, 75, 85, 95, 105]
+/** Everything that is drawn, in any order, except the text and the hidden icons of the drag tool. */
+const shapes = () =>
+  [...document.querySelectorAll('svg path:not([transform^="translate(-"])')]
+    .map((path) => ['d', 'transform', 'fill', 'stroke', 'stroke-width', 'stroke-opacity'].map((name) => path.getAttribute(name)).join(' '))
+    .sort()
+const zoomToDay = (day: number) =>
+  act(() => {
+    const dataZoomId = '\0_ec_\0toolbox-dataZoom_xAxis0'
+    instance().dispatchAction({ type: 'dataZoom', batch: [{ dataZoomId, startValue: day, endValue: day }] })
+  })
+
+test.each([
+  ['a day at the start of a gap', 0, [15]],
+  ['a missing day', 1, []],
+  ['a day between two gaps', 2, [35]],
+  ['a day at the end of a longer gap', 6, [75]],
+  ['another missing day', 5, []],
+  ['a day beside no gap', 8, [95]],
+])('with lines across gaps, a zoom onto %s draws only its point', async (_, day, expected) => {
+  const data = { ...climb(DAYS, result(1, 0, HOLED)), joinsShortGaps: true } as ChartData
+  render(still(data, [ADA]))
+  const all = shapes()
+  expect(crossings()).toHaveLength(2)
+  zoomToDay(day)
+  expect(drawnValues()).toEqual(expected)
+  expect([crossings().length, drawnLines()]).toEqual([0, 0])
+  await userEvent.click(screen.getByRole('button', { name: 'Reset zoom' }))
+  expect(shapes()).toEqual(all)
+})
+
+test.each([[2, 'Ada35 m'], [5, 'AdaNo data']])('with lines across gaps, the tooltip on only day %i says %s', (day, text) => {
+  render(still({ ...climb(DAYS, result(1, 0, HOLED)), joinsShortGaps: true } as ChartData, [ADA]))
+  zoomToDay(day)
+  act(() => instance().dispatchAction({ type: 'showTip', x: 258, y: 100 }))
+  expect(screen.getByRole('img', { name: 'Climb' }).textContent).toContain(text)
+})
+
+test('over 100 days, a day without a marker gets a small, filled one while it is the only day', async () => {
+  const days = Array.from({ length: 120 }, (_, i) => new Date(Date.UTC(2026, 2, 1 + i)).toISOString().slice(0, 10))
+  const values = days.map((_, i) => (i === 3 || i === 50 ? null : 10 + i))
+  render(still({ ...climb(days, result(1, 0, values)), joinsShortGaps: true } as ChartData, [ADA]))
+  const all = shapes()
+  expect(drawnValues()).toEqual([])
+  // The place of a point in the series of lines across gaps, and a day far after them.
+  for (const day of [1, 4, 90]) {
+    zoomToDay(day)
+    expect(drawnValues()).toEqual([10 + day])
+    expect(document.querySelector('svg path[transform^="matrix"]')!.getAttribute('fill')).toBe('#111111')
+    expect(crossings()).toEqual([])
+  }
+  await userEvent.click(screen.getByRole('button', { name: 'Reset zoom' }))
+  expect(shapes()).toEqual(all)
+})
+
+test('on one day the lines across gaps have no points left, and the day keeps its value', () => {
+  const option = buildOption({ ...climb(DAYS, result(1, 0, HOLED)), joinsShortGaps: true } as ChartData, [ADA], { showAverage: false, groupBy: 'metrics' })
+  const zoom = [{ dataZoomId: 'xAxis0', startValue: 2, endValue: 2 }]
+  expect(zoomedOption(option, zoom).series).toEqual([{ data: [] }, { data: HOLED }])
+  expect(zoomedOption(option, []).series).toEqual((option.series as { data: unknown }[]).map(({ data }) => ({ data })))
+})
+
+test('lines across gaps do not change the value axis', () => {
+  const data = climb(DAYS, result(1, 0, HOLED))
+  const { unmount } = render(still(data, [ADA]))
+  const labels = numbers()
+  unmount()
+  render(still({ ...data, joinsShortGaps: true } as ChartData, [ADA]))
+  expect(numbers()).toEqual(labels)
 })
 
 test('a row of dots without any value does not take over the range of the line', () => {
