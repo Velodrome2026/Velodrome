@@ -132,3 +132,12 @@ test('benchmark levels are areas behind the riders, and the highest level is the
   expect(option.radiusAxis).toMatchObject({ min: 0.3, max: 1.1 })
   expect(buildTooltip(data, [ADA], 2, 'metrics').note).toBe('Benchmarks: 10th 100 · 90th 200')
 })
+
+test('all days since 2015 for a whole roster, with the lowest and highest, fit on one axis', () => {
+  const days = Array.from({ length: 4000 }, (_, i) => new Date(Date.UTC(2015, 0, 1 + i)).toISOString().slice(0, 10))
+  const riders = Array.from({ length: 30 }, (_, i) => ({ ...ADA, riderId: i }))
+  const flat = (value: number) => days.map(() => value)
+  const results = riders.map(({ riderId }) => result(riderId, 0, flat(20), flat(riderId - 5), flat(riderId + 30)))
+  const { yAxis } = buildOption(climb(days, ...results), riders, SETTINGS) // 360,000 values
+  expect(yAxis).toMatchObject({ dataMin: -5, dataMax: 59 })
+})

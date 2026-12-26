@@ -112,10 +112,24 @@ function timeOption(data: TimeData, riders: ChartLine[], showAverage: boolean, t
  */
 const DATES_ZOOM = { id: 'dates', type: 'inside', xAxisIndex: 'all', filterMode: 'none', disabled: true }
 
-/** All the values on an axis, so that it stays the same when a zoom filters the points. */
-function rangeOf(...lines: { values: (number | null)[]; low?: (number | null)[] | null; high?: (number | null)[] | null }[]) {
-  const present = lines.flatMap(({ values, low, high }) => [...values, ...(low && high ? [...low, ...high] : [])]).filter((v) => v !== null)
-  return present.length === 0 ? { dataMin: undefined, dataMax: undefined } : { dataMin: Math.min(...present), dataMax: Math.max(...present) }
+type AxisLine = { values: (number | null)[]; low?: (number | null)[] | null; high?: (number | null)[] | null }
+
+/**
+ * The range of all the values on an axis, so that it stays the same when a zoom filters the points. Compared one by
+ * one: a roster over many years has more values than Math.min() can take.
+ */
+function rangeOf(...lines: AxisLine[]) {
+  let [dataMin, dataMax] = [Infinity, -Infinity]
+  for (const { values, low, high } of lines) {
+    for (const list of low && high ? [values, low, high] : [values]) {
+      for (const value of list) {
+        if (value === null) continue
+        dataMin = Math.min(dataMin, value)
+        dataMax = Math.max(dataMax, value)
+      }
+    }
+  }
+  return dataMin > dataMax ? { dataMin: undefined, dataMax: undefined } : { dataMin, dataMax }
 }
 
 /** An axis for each metric: the first at the left, the second at the right, and the next ones outside them. */

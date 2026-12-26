@@ -432,3 +432,37 @@ test('a row of dots without any value does not take over the range of the line',
   draw(data as ChartData)
   expect(numbers()).toEqual(['500', '520', '540', '560', '580', '600'])
 })
+
+const zoomDates = (startValue: number, endValue: number) =>
+  act(() => {
+    const dataZoomId = '\0_ec_\0toolbox-dataZoom_xAxis0'
+    instance().dispatchAction({ type: 'dataZoom', batch: [{ dataZoomId, startValue, endValue }] })
+  })
+
+test('on several periods the lines go on to the points outside the zoom', () => {
+  render(still(STEPS, [ADA]))
+  zoomDates(3, 6)
+  const [line] = document.querySelectorAll('svg path[stroke-width="2"][fill="none"]')
+  const places = line.getAttribute('d')!.match(/-?[\d.]+/g)!.map(Number).filter((_, i) => i % 2 === 0)
+  const [first, last] = [3, 6].map((i) => instance().convertToPixel({ xAxisIndex: 0 }, i))
+  expect(Math.min(...places)).toBeLessThan(first - 50)
+  expect(Math.max(...places)).toBeGreaterThan(last + 50)
+})
+
+const WIDE = { ...result(1, 0, DAYS.map(() => 50)), low: DAYS.map((_, i) => (i === 2 ? 5 : 48)), high: DAYS.map((_, i) => (i === 7 ? 95 : 52)) }
+const METRICS = [{ name: 'Climb', unit: 'm' }, { name: 'Weight', unit: 'kg' }]
+
+test.each([
+  ['a shaded area', climb(DAYS, WIDE), [ADA]],
+  [
+    'an axis for each metric',
+    { ...climb(DAYS, result(0, 0, DAYS.map((_, i) => 15 + i * 10)), result(1, 0, DAYS.map((_, i) => 61 + i))), lineMetrics: METRICS },
+    METRICS.map(({ name }, i) => ({ ...ADA, riderId: i, name, color: i })),
+  ],
+])('one period with %s: the value axes stay as they were', (_, data, riders) => {
+  render(still(data as ChartData, riders))
+  const all = numbers()
+  zoomDates(5, 5)
+  expect(dateLabels()).toEqual(['06/03'])
+  expect(numbers()).toEqual(all)
+})
