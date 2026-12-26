@@ -13,6 +13,8 @@ export type Riders = Omit<RidersState, 'attempt' | 'classesAttempt'> & {
   isPanelOpen: boolean
   pickRoster: (team: TeamKey, season: number) => void
   toggleRider: (riderId: number) => void
+  /** Deselects everyone, also riders greyed by the class filter. */
+  clearSelection: () => void
   filterByPower: (choice: PowerChoice) => void
   resetFilter: () => void
   setDateChoice: (choice: DateChoice) => void

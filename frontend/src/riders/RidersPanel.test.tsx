@@ -40,6 +40,43 @@ test('a click selects or deselects a rider, and the page follows', async () => {
   expect(screen.getByText('Select a cyclist')).toBeInTheDocument()
 })
 
+const clear = () => panel().getByRole('button', { name: 'Clear selected riders' })
+
+test('Clear deselects everyone, keeps the focus, and can not be used again until a rider is selected', async () => {
+  await openApp()
+  await screen.findByText('5 riders')
+  expect(clear()).toHaveTextContent(/^Clear$/)
+  expect(clear()).not.toHaveAttribute('aria-disabled')
+  await userEvent.click(clear())
+  expect(selected()).toEqual([])
+  expect(clear().parentElement).toHaveTextContent('0 selected')
+  expect(screen.getByText('Select a cyclist')).toBeInTheDocument()
+  expect(clear()).toHaveFocus()
+  expect(clear()).toHaveAttribute('aria-disabled', 'true')
+  await userEvent.keyboard('{Enter}')
+  expect(selected()).toEqual([])
+  await goTo('Maps')
+  expect(screen.getByText('Select a cyclist')).toBeInTheDocument()
+  await userEvent.click(riderButton('Eli'))
+  expect(selected()).toEqual(['Eli'])
+  expect(clear()).not.toHaveAttribute('aria-disabled')
+})
+
+test('Clear also deselects riders of other classes, and keeps the class, the order and the pins', async () => {
+  const api = await openApp({ api: fakeApi({ coachPins: [4] }) })
+  await waitFor(() => expect(badges()).toContain('S Ada'))
+  await userEvent.selectOptions(classMenu(), 'Sprinter')
+  const order = riderNames()
+  await userEvent.click(clear())
+  expect(selected()).toEqual([])
+  expect(greyed()).toEqual(['Dan', 'BenNo data', 'Cleo'])
+  expect(classMenu()).toHaveDisplayValue('Sprinter')
+  expect(team()).toHaveDisplayValue('NSN Cycling Team')
+  expect(season()).toHaveValue('2026')
+  expect(riderNames()).toEqual(order)
+  expect(api.storedPins()).toEqual([4])
+})
+
 test('a rider without rides in the dates is marked, and says why', async () => {
   await openApp()
   await screen.findByText('5 riders')

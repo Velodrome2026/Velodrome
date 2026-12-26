@@ -53,6 +53,7 @@ export type RidersAction =
   | { type: 'retried' }
   | { type: 'classesRetried' }
   | { type: 'riderToggled'; riderId: number }
+  | { type: 'selectionCleared' }
   | { type: 'filterRequested'; choice: PowerChoice }
   | { type: 'filterLoaded'; choice: PowerChoice; result: PowerFilterResult }
   | { type: 'filterFailed'; message: string }
@@ -116,6 +117,8 @@ export function ridersReducer(state: RidersState, action: RidersAction): RidersS
       return { ...state, classesError: null, classesAttempt: state.classesAttempt + 1 }
     case 'riderToggled':
       return { ...state, selected: toggle(state.selected, action.riderId) }
+    case 'selectionCleared':
+      return { ...state, selected: [] }
     case 'filterRequested':
       return { ...state, filter: { ...state.filter, request: action.choice, error: null } }
     case 'filterLoaded': {

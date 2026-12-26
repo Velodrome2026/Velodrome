@@ -84,7 +84,7 @@ function RosterMenus() {
 }
 
 function RiderList() {
-  const { teams, roster, riders, selected, error, retry, sortOrder, dates, toggleRider } = useRiders()
+  const { teams, roster, riders, selected, error, retry, sortOrder, dates, toggleRider, clearSelection } = useRiders()
   const { classes, classesDates, classFilter, filter } = useRiders()
   const { pins } = useSavedItems()
   if (error) return <ErrorState onRetry={retry}>{error}</ErrorState>
@@ -102,9 +102,19 @@ function RiderList() {
     <>
       <div className={styles.counts}>
         <span>{riders.length === 1 ? '1 rider' : `${riders.length} riders`}</span>
-        <span>
+        <span className={styles.selectedCount}>
           <strong>{selected.length}</strong> selected
         </span>
+        <Button
+          aria-label="Clear selected riders"
+          // Not `disabled`: the button that was just clicked keeps the keyboard focus.
+          aria-disabled={selected.length === 0 || undefined}
+          onClick={() => {
+            if (selected.length > 0) clearSelection()
+          }}
+        >
+          Clear
+        </Button>
       </div>
       <div className={styles.problems}>
         <PinProblem />

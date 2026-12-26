@@ -16,6 +16,7 @@ const run = (state: RidersState, ...actions: RidersAction[]) => actions.reduce(r
 const loaded = (...riders: Rider[]): RidersAction => ({ type: 'ridersLoaded', riders })
 const toggled = (riderId: number): RidersAction => ({ type: 'riderToggled', riderId })
 const picked = (season: number): RidersAction => ({ type: 'rosterPicked', team: 'main', season })
+const cleared: RidersAction = { type: 'selectionCleared' }
 const ids = (state: RidersState) => state.selected.map((s) => s.riderId)
 
 const [ada, ben, cleo, dan] = [rider(1, 'Ada'), rider(2, 'Ben'), rider(3, 'Cleo'), rider(4, 'Dan')]
@@ -50,6 +51,19 @@ test('clicks made while the same roster loads again are kept, also when nobody i
   const first = run(START, loaded(ada, ben, cleo, dan))
   expect(ids(run(first, toggled(1), toggled(4), loaded(ada, ben, cleo, dan)))).toEqual([2, 3, 4])
   expect(ids(run(first, toggled(1), toggled(2), toggled(3), loaded(ada, ben, cleo, dan)))).toEqual([])
+})
+
+test('clearing deselects everyone and changes nothing else', () => {
+  const state = run(START, loaded(ada, ben, cleo, dan), requested, found(3, 4))
+  expect(run(state, cleared)).toEqual({ ...state, selected: [] })
+})
+
+test('a cleared selection stays empty in other dates, and a new roster selects its first three riders', () => {
+  const state = run(START, loaded(ada, ben, cleo, dan), cleared, loaded(ada, ben, cleo, dan))
+  expect(ids(state)).toEqual([])
+  expect(ids(run(state, picked(2024), loaded(ada, ben, cleo, dan)))).toEqual([1, 2, 3])
+  const otherTeam: RidersAction = { type: 'rosterPicked', team: 'development', season: 2026 }
+  expect(ids(run(state, otherTeam, loaded(ben, cleo, dan)))).toEqual([2, 3, 4])
 })
 
 test('choosing the open season again changes nothing', () => {
@@ -136,6 +150,12 @@ test('a filter that finds nobody keeps the selection, and reset keeps the clicks
   const state = run(START, loaded(ada, ben, cleo, dan), requested, found())
   expect(ids(state)).toEqual([1, 2, 3])
   expect(ids(run(state, toggled(4), reset))).toEqual([1, 2, 3, 4])
+})
+
+test('reset after clearing brings back the selection from before the filter, unless the filter found nobody', () => {
+  const first = run(START, loaded(ada, ben, cleo, dan))
+  expect(run(first, requested, found(4), cleared, reset).selected).toEqual(first.selected)
+  expect(run(first, requested, found(), cleared, reset).selected).toEqual([])
 })
 
 test('a filter that fails changes nothing', () => {
