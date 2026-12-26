@@ -78,8 +78,9 @@ const everyId = (graphs: Graph[] | null, known: ShownId[]): ShownId[] => [
 ]
 
 /**
- * An own graph that was made after the view was saved, going by the ids: the view can't say anything about it. A view
- * that was saved with its newest graph unticked looks the same, so it doesn't untick that one again.
+ * An own graph with a higher id than every own graph in the view, so it may have been made after the view was saved.
+ * One that was there but unticked looks the same, so opening the view doesn't untick it again: with graphs 1 to 5 and
+ * only 1 ticked, 2 to 5 keep the tick they have. A view without own graphs never unticks any.
  */
 function isNewer(id: ShownId, menu: ShownId[]): boolean {
   const newest = Math.max(0, ...menu.map((inMenu) => graphIdOf(inMenu) ?? 0)) // also one that was deleted since

@@ -82,17 +82,18 @@ function views() {
       </p>
       <ul>
         <li>
-          <strong>Save current view</strong> saves the charts that are on the page now.
+          <strong>Save current view</strong> saves the charts that are on the page now, and which graphs
+          the panel offers.
         </li>
         <li>
-          Click a view to open it. Its charts replace the ones on the page, and the panel offers the graphs that the
-          view was saved with. Graphs that you made later stay in the panel.
+          Click a view to open it. Its charts replace the ones on the page, and the panel offers its graphs again. Your
+          own graphs that are newer than the ones in the view can stay in the panel too.
         </li>
         <li>Click the open view again to close it. The charts stay.</li>
         <li>
           If you change the charts, or the graphs that the panel offers, while a view is open,{' '}
-          <strong>Update view</strong> appears. Click it to save the change. For a graph that you made later, it appears
-          only when that graph is on the page.
+          <strong>Update view</strong> appears. Click it to save the change. For one of those
+          newer graphs, it appears only when that graph is on the page.
         </li>
         <li>
           The button with three dots beside a view has <strong>Rename</strong> and <strong>Delete</strong>.

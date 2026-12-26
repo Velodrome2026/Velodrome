@@ -173,7 +173,7 @@ charts stay in Basic Graphs, say "Not available yet" and can't be switched on.
 |---|---|---|---|---|
 | 8.1 | Save the current charts as a view, reload | The tab is still there (**fix**) | 40-41 | #43 |
 | 8.2 | Sign out and in again | Your views are there at once, without a reload (**fix**) | 42 | #25, #43 |
-| 8.3 | Open a view | Its charts replace the ones on the page, and its ticked graphs the ones in the panel; a graph made after the view was saved stays ticked; the tab is marked; the tab order stays (**fix**) | 41-42 | #43 |
+| 8.3 | Open a view | Its charts replace the ones on the page, and its ticked graphs the ones in the panel; own graphs newer than every own graph in the view keep the tick they have; the tab is marked; the tab order stays (**fix**) | 41-42 | #43 |
 | 8.4 | Rename a view, also to a name that exists | The first works, the second is refused | 41 | #43 |
 | 8.5 | Change the charts of an open view and update it, reload | The change is kept (**fix**) | 42 | #43 |
 | 8.6 | Delete a view, reload | It asks first (**fix**), and the view stays deleted | 41 | #43 |
