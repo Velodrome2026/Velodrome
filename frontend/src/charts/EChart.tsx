@@ -6,7 +6,7 @@ import { SVGRenderer } from 'echarts/renderers'
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import { Button } from '../components/Button'
 import styles from './EChart.module.css'
-import { zoomedLabels } from './options'
+import { isDates, zoomedOption } from './options'
 
 // Only the parts we use, to keep the app small.
 register([
@@ -57,7 +57,7 @@ export function EChart({ ref, option, label, zoomKey }: Props) {
       const { batch } = event as { batch: ZoomRange[] }
       zoom.current.ranges = mergeZoom(zoom.current.ranges, batch)
       setZoomed(zoom.current.ranges.length > 0)
-      chart.setOption(zoomedLabels(drawn.current, zoom.current.ranges))
+      chart.setOption(zoomedOption(drawn.current, zoom.current.ranges))
     })
     const observer = new ResizeObserver(() => chart.resize())
     observer.observe(element.current!)
@@ -85,6 +85,8 @@ export function EChart({ ref, option, label, zoomKey }: Props) {
 
   function resetZoom() {
     const batch = zoom.current.ranges.map(({ dataZoomId }) => ({ dataZoomId, start: 0, end: 100 }))
+    // An open tooltip would move to another period: ECharts remembers its place among the drawn points.
+    chartRef.current!.dispatchAction({ type: 'hideTip' })
     chartRef.current!.dispatchAction({ type: 'dataZoom', batch })
     frame.current!.focus() // the button disappears
   }
@@ -100,8 +102,6 @@ export function EChart({ ref, option, label, zoomKey }: Props) {
     </div>
   )
 }
-
-const isDates = (range: ZoomRange) => range.dataZoomId.includes('xAxis')
 
 /**
  * A drag names only the axes of the row it was in, and the other row keeps its range of values. Both rows always show

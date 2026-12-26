@@ -2,7 +2,7 @@ import { init, type EChartsCoreOption } from 'echarts/core'
 import { SHAPE_PATHS } from '../../riders/shapes'
 import { legendNote, type ChartData, type ChartLine } from '../chartData'
 import type { ZoomRange } from '../EChart'
-import { buildOption, readTheme, zoomedLabels, type ChartSettings } from '../options'
+import { buildOption, readTheme, zoomedOption, type ChartSettings } from '../options'
 import { datesText, levelsOf, unitsText, type Heading } from './table'
 import { escapeXml } from './xml'
 
@@ -98,7 +98,7 @@ function drawPlot(option: EChartsCoreOption, width: number, zoom: ZoomRange[]): 
     chart.setOption(option)
     if (zoom.length > 0) {
       chart.dispatchAction({ type: 'dataZoom', batch: zoom })
-      chart.setOption(zoomedLabels(option, zoom))
+      chart.setOption(zoomedOption(option, zoom))
     }
     return chart.renderToSVGString()
   } finally {
