@@ -82,20 +82,27 @@ function views() {
       </p>
       <ul>
         <li>
-          <strong>Save current view</strong> saves the charts that are on the page now.
+          <strong>Save current view</strong> saves the charts that are on the page now, and which graphs
+          the panel offers.
         </li>
-        <li>Click a view to open it. Its charts replace the ones on the page.</li>
+        <li>
+          Click a view to open it. Its charts replace the ones on the page, and the panel offers its graphs again. Your
+          own graphs that are newer than the ones in the view can stay in the panel too.
+        </li>
         <li>Click the open view again to close it. The charts stay.</li>
         <li>
-          If you change the charts while a view is open, <strong>Update view</strong> appears. Click it to save the
-          change.
+          If you change the charts, or the graphs that the panel offers, while a view is open,{' '}
+          <strong>Update view</strong> appears. Click it to save the change. For one of those
+          newer graphs, it appears only when that graph is on the page.
         </li>
         <li>
           The button with three dots beside a view has <strong>Rename</strong> and <strong>Delete</strong>.
         </li>
       </ul>
-      <p>A view keeps only the charts and their order. It does not keep riders, dates or the number of charts per
-      row.</p>
+      <p>
+        A view keeps the charts, their order, and which graphs the panel offers. It does not keep riders, dates or the
+        number of charts per row.
+      </p>
     </>
   )
 }
@@ -109,8 +116,8 @@ function dates() {
       </p>
       <ul>
         <li>
-          <strong>Weeks back</strong>: move the slider from 1 to {MAX_WEEKS} weeks. The weeks end today. In a past season
-          they end on 31 December of that season.
+          <strong>Weeks back</strong>: move the slider from 1 to {MAX_WEEKS} weeks. The dates are shown next to it. The weeks
+          end today. In a past season they end on 31 December of that season.
         </li>
         <li>
           <strong>Date range</strong>: type a <strong>Start</strong> and an <strong>End</strong> as dd/mm/yyyy, or pick

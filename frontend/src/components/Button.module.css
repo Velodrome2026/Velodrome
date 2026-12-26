@@ -22,7 +22,7 @@
   color: var(--color-on-ink);
 }
 
-.button[data-variant='primary']:hover:not(:disabled) {
+.button[data-variant='primary']:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--color-ink-hover);
 }
 
@@ -32,15 +32,16 @@
   color: var(--color-text);
 }
 
-.button[data-variant='secondary']:hover:not(:disabled) {
+.button[data-variant='secondary']:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--color-surface-sunken);
 }
 
-.button:active:not(:disabled) {
+.button:active:not(:disabled, [aria-disabled='true']) {
   transform: translateY(1px);
 }
 
-.button:disabled {
+.button:disabled,
+.button[aria-disabled='true'] {
   cursor: not-allowed;
   opacity: 0.55;
 }

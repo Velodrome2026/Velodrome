@@ -33,7 +33,7 @@ screens from 1366 px wide.
 | [DateField](../../frontend/src/components/DateField.tsx) | One day, typed as dd/mm/yyyy or picked in a calendar. Never use `<input type="date">` alone: it follows the browser's language |
 | [SegmentedControl](../../frontend/src/components/SegmentedControl.tsx) | Two to four choices side by side, with text or icons |
 | [TextField](../../frontend/src/components/TextField.tsx) | One line of typed text, with its label inside the box and an `error` under it |
-| [Checkbox](../../frontend/src/components/Checkbox.tsx) | A tick box with its label. One that is `isOff` can still be reached with the keyboard, so its label says why |
+| [Checkbox](../../frontend/src/components/Checkbox.tsx) | A tick box with its label. |
 | [Slider](../../frontend/src/components/Slider.tsx) | A percentage from 0 to 100, with a hint that says what the ends mean |
 | [ConfirmDialog](../../frontend/src/components/ConfirmDialog.tsx) | A question before something that can't be undone, or a logout: Cancel, or do it |
 | [useModalDialog](../../frontend/src/components/useModalDialog.ts) | A window over the page that saves something: it can't be closed while it saves |
@@ -45,9 +45,9 @@ screens from 1366 px wide.
 | [useStored](../../frontend/src/lib/useStored.ts) | A choice that survives a reload and a logout. It is kept in the browser, one per user: no rider data |
 | [useSession](../../frontend/src/session/session.ts) | Who is signed in. Keep a user's data in components inside `SessionProvider`: signing out removes them, and the data with them |
 | [useSavedItems](../../frontend/src/saved/savedItems.ts) | The user's pins, views and graphs, loaded right after signing in. It also saves changes to all three. Not for guests, like `useRiders` |
-| [charts.ts](../../frontend/src/pages/dashboard/charts.ts) | The 21 ready-made charts: id, name and group. The page's list also holds the user's graphs, as `graph-<id>` |
+| [charts.ts](../../frontend/src/pages/dashboard/charts.ts) | The 21 ready-made charts: id, name and group. The page's list also holds the user's graphs, as `graph-<id>`. The browser keeps two lists: what is on the page, and what is unticked in ManageGraphs. A saved view stores the page as `shown` and the ticked ones as `available`. Opening it leaves the ticks of own graphs newer than every own graph in it alone |
 | [GraphBuilder](../../frontend/src/pages/dashboard/graphs/GraphBuilder.tsx) | The window for a new graph, or to edit one. `definition.ts` turns the form into what is saved, and back. `graphData.ts` turns that into requests and a chart, for the preview and the real graph alike |
-| [ManageGraphs](../../frontend/src/pages/dashboard/graphs/ManageGraphs.tsx) | The drawer on the right with My Graphs and Basic Graphs: show, hide, details, edit and delete. `details.ts` writes the details from the same definitions the charts are drawn from |
+| [ManageGraphs](../../frontend/src/pages/dashboard/graphs/ManageGraphs.tsx) | The drawer on the right with My Graphs and Basic Graphs: a tick box, details, edit and delete. A ticked graph has a chip in the configuration panel, and only the chip puts it on the page. `details.ts` writes the details from the same definitions the charts are drawn from |
 | [ChartCard](../../frontend/src/charts/ChartCard.tsx) | Every chart: line, scatter, bars, bars over time or radar, with its legend, settings, zoom, states, data table, print and downloads. Get its riders from `useChartRiders()`. Its lines can also be the periods of one rider (`toPeriodLines`), or their metrics (an axis each) or compared ranges (matched by place). All kinds are at `/dev/charts` in development |
 | [PowerTable](../../frontend/src/pages/dashboard/PowerTable.tsx) | Riders, or the periods of one rider, by power duration, against a benchmark level. An arrow and bold text say the same as the colour |
 | [PowerFilter](../../frontend/src/riders/PowerFilter.tsx) | Riders above a benchmark level, in the riders panel. The durations and percentiles are in `lib/power.ts`, for the radar too |

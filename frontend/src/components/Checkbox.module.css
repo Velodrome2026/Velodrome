@@ -16,13 +16,3 @@
   accent-color: var(--color-ink);
   cursor: pointer;
 }
-
-.checkbox[data-off='true'],
-.checkbox[data-off='true'] input {
-  color: var(--color-text-subtle);
-  cursor: not-allowed;
-}
-
-.checkbox[data-off='true'] input {
-  opacity: 0.55;
-}

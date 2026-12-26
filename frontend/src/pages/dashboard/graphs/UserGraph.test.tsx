@@ -189,9 +189,38 @@ test('updating a view while the graphs can not be loaded keeps them in it', asyn
   await open(null, api)
   await click('Configure')
   expect(screen.queryByRole('button', { name: 'Update view' })).not.toBeInTheDocument()
+  const save = screen.getByRole('button', { name: 'Save current view' }) // it would miss graphs
+  expect(save).toHaveAttribute('aria-disabled', 'true')
+  expect(save).toHaveAccessibleDescription('A new view can be saved once My Graphs has loaded.')
   await click('Climb Trend')
   await click('Update view')
   await waitFor(() => expect(api.storedViews()[0].shown).toEqual([{ graph_id: 1 }]))
+  expect(api.storedViews()[0].available).toHaveLength(21 + 4)
+})
+
+test('while the graphs load, "Save current view" does nothing and says why, out of sight', async () => {
+  const api = withGraphs()
+  const respond = api.fetch.getMockImplementation()!
+  let finish = () => {}
+  const loaded = new Promise<void>((resolve) => (finish = resolve))
+  api.fetch.mockImplementation(async (path, init) => {
+    if (path === '/api/graphs') await loaded
+    return respond(path, init)
+  })
+  await open([], api)
+  await click('Configure')
+  const save = screen.getByRole('button', { name: 'Save current view' })
+  save.focus()
+  expect(save).toHaveFocus()
+  expect(save).toHaveAccessibleDescription('My Graphs is still loading.')
+  expect(screen.getByText('My Graphs is still loading.')).toHaveClass('visually-hidden')
+  await userEvent.click(save)
+  expect(screen.queryByLabelText('Name of the new view')).not.toBeInTheDocument()
+  finish()
+  await waitFor(() => expect(save).not.toHaveAttribute('aria-disabled'))
+  expect(save).not.toHaveAccessibleDescription()
+  await userEvent.click(save)
+  expect(screen.getByLabelText('Name of the new view')).toBeInTheDocument()
 })
 
 // --- The questionnaire charts, which wait for #40

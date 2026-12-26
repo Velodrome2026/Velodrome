@@ -18,19 +18,28 @@
 
 .weeks {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  width: 136px; /* fits "Last 12 weeks of 2024" */
-  height: var(--control-height-lg);
-  color: var(--color-text-muted);
-  font-size: var(--text-xs);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-3);
+  max-width: 100%;
+  min-height: var(--control-height-lg);
 }
 
 .weeks input {
-  width: 100%;
-  margin: var(--space-1) 0 0;
+  width: 136px;
+  margin: 0;
   accent-color: var(--color-ink);
   cursor: pointer;
+}
+
+/* A fixed width, so that nothing moves while the slider is dragged. */
+.weeksText {
+  width: 304px; /* fits "Last 12 weeks of 2024 · 08/10/2024 – 31/12/2024" */
+  max-width: 100%;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
 }
 
 .layout {
@@ -60,6 +69,11 @@
 .actions {
   display: flex;
   gap: var(--space-2);
+}
+
+.empty {
+  margin-bottom: var(--space-2);
+  color: var(--color-text-subtle);
 }
 
 .chips {

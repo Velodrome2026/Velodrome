@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent } from 'react'
 import type { View } from '../../api'
 import { Button } from '../../components/Button'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
@@ -9,20 +9,22 @@ import popover from '../../components/Popover.module.css'
 import { ErrorState } from '../../components/States'
 import { TextField } from '../../components/TextField'
 import { useSavedItems } from '../../saved/savedItems'
-import { chartsOfView, existing, viewCharts, type ShownId } from './charts'
+import { chartsOfView, isViewChanged, untickedByView, viewCharts, type ShownId } from './charts'
 import styles from './ViewTabs.module.css'
 
 type Props = {
   /** The charts and graphs on the page. */
   shown: ShownId[]
-  onShow: (charts: ShownId[]) => void
+  /** The ones left out of the menu. */
+  unticked: ShownId[]
+  onShow: (charts: ShownId[], unticked: ShownId[]) => void
   /** The view that was opened last. It may be deleted since. */
   openId: number | null
   onOpenIdChange: (viewId: number | null) => void
 }
 
-/** The user's saved views: opening one replaces the charts on the page, and closing it keeps them. */
-export function ViewTabs({ shown, onShow, openId, onOpenIdChange }: Props) {
+/** The user's saved views: opening one replaces the charts on the page and the menu, and closing it keeps them. */
+export function ViewTabs({ shown, unticked, onShow, openId, onOpenIdChange }: Props) {
   const { views, graphs } = useSavedItems()
   /** The name being typed: for a new view, or the id of the view to rename. */
   const [naming, setNaming] = useState<'new' | number | null>(null)
@@ -33,7 +35,11 @@ export function ViewTabs({ shown, onShow, openId, onOpenIdChange }: Props) {
   const find = (viewId: number | null | 'new') => views.items?.find((view) => view.view_id === viewId)
   const open = find(openId)
   const renaming = find(naming)
-  const isChanged = open !== undefined && existing(chartsOfView(open), graphs.items).join() !== shown.join()
+  const isChanged = open !== undefined && isViewChanged(open, shown, unticked, graphs.items)
+  // Without the list of graphs a new view would leave out the ones that aren't known, and opening it would untick them.
+  const canCreate = graphs.items !== null
+  const whyNotId = useId()
+  const whyNot = graphs.error !== null ? 'A new view can be saved once My Graphs has loaded.' : 'My Graphs is still loading.'
 
   async function save(action: () => Promise<void>, failed = '') {
     setError(null)
@@ -57,10 +63,10 @@ export function ViewTabs({ shown, onShow, openId, onOpenIdChange }: Props) {
     const name = String(new FormData(event.currentTarget).get('name')).trim()
     void save(async () => {
       if (renaming) {
-        // The view's own charts: changes on the page are saved only by "Update view".
+        // The view's own charts and menu: changes are saved only by "Update view".
         await views.update(renaming.view_id, { name, shown: renaming.shown, available: renaming.available })
       } else {
-        onOpenIdChange((await views.create({ name, ...viewCharts(shown, graphs.items) })).view_id)
+        onOpenIdChange((await views.create({ name, ...viewCharts(shown, unticked, graphs.items) })).view_id)
       }
       setNaming(null)
     })
@@ -82,7 +88,7 @@ export function ViewTabs({ shown, onShow, openId, onOpenIdChange }: Props) {
                 onClick={() => {
                   setError(null)
                   if (view === open) return onOpenIdChange(null)
-                  onShow(chartsOfView(view))
+                  onShow(chartsOfView(view), untickedByView(view, unticked, graphs.items))
                   onOpenIdChange(view.view_id)
                 }}
               >
@@ -111,7 +117,7 @@ export function ViewTabs({ shown, onShow, openId, onOpenIdChange }: Props) {
             <Button
               onClick={() =>
                 save(
-                  () => views.update(open.view_id, { name: open.name, ...viewCharts(shown, graphs.items) }),
+                  () => views.update(open.view_id, { name: open.name, ...viewCharts(shown, unticked, graphs.items, open) }),
                   `"${open.name}" was not updated. `,
                 )
               }
@@ -119,8 +125,22 @@ export function ViewTabs({ shown, onShow, openId, onOpenIdChange }: Props) {
               Update view
             </Button>
           )}
-          <Button onClick={() => startNaming('new')}>Save current view</Button>
+          <Button
+            // Not `disabled`: the keyboard must still reach it, to hear why.
+            aria-disabled={!canCreate || undefined}
+            aria-describedby={canCreate ? undefined : whyNotId}
+            title={canCreate ? undefined : whyNot}
+            onClick={() => canCreate && startNaming('new')}
+          >
+            Save current view
+          </Button>
         </fieldset>
+      )}
+      {/* Loading is short, so a text that comes and goes would only move the page. */}
+      {views.items && !canCreate && (
+        <p id={whyNotId} className={graphs.error !== null ? styles.hint : 'visually-hidden'}>
+          {whyNot}
+        </p>
       )}
 
       {(naming === 'new' || renaming) && (
@@ -138,7 +158,7 @@ export function ViewTabs({ shown, onShow, openId, onOpenIdChange }: Props) {
               autoFocus
             />
           </div>
-          <Button type="submit" disabled={isSaving}>
+          <Button type="submit" disabled={isSaving || (!renaming && !canCreate)}>
             Save
           </Button>
           <Button disabled={isSaving} onClick={() => startNaming(null)}>

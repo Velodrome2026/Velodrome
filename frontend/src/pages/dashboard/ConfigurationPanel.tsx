@@ -5,7 +5,7 @@ import { CheckIcon, ColumnsIcon, PlusIcon } from '../../components/icons'
 import { SegmentedControl } from '../../components/SegmentedControl'
 import { Select } from '../../components/Select'
 import { ErrorState } from '../../components/States'
-import { FIRST_DAY, isoDay, isPastSeason, MAX_WEEKS } from '../../lib/dates'
+import { FIRST_DAY, formatDay, isoDay, isPastSeason, MAX_WEEKS } from '../../lib/dates'
 import { useRiders } from '../../riders/riders'
 import { useSavedItems } from '../../saved/savedItems'
 import { CHART_GROUPS, CHARTS, graphKey, isAvailable, type Columns, type ShownId } from './charts'
@@ -14,6 +14,8 @@ import styles from './ConfigurationPanel.module.css'
 type Props = {
   isOpen: boolean
   shown: ShownId[]
+  /** These have no chip. */
+  unticked: ShownId[]
   onToggleChart: (id: ShownId) => void
   /** Opens the window for a new graph. */
   onNewGraph: () => void
@@ -37,6 +39,7 @@ const ALL = 'All graphs'
 export function ConfigurationPanel({
   isOpen,
   shown,
+  unticked,
   onToggleChart,
   onNewGraph,
   onManageGraphs,
@@ -59,6 +62,9 @@ export function ConfigurationPanel({
       {name}
     </button>
   )
+  const inMenu = CHARTS.filter(({ id }) => !unticked.includes(id))
+  const ofGroup = inMenu.filter((chart) => group === ALL || chart.group === group)
+  const ownInMenu = graphs.items?.filter((graph) => !unticked.includes(graphKey(graph.graph_id))) ?? []
   return (
     <section className={styles.panel} aria-label="Configuration" hidden={!isOpen}>
       <div className={styles.controls}>
@@ -92,8 +98,15 @@ export function ConfigurationPanel({
           </Button>
         </div>
       </div>
+      {ofGroup.length === 0 && (
+        <p className={styles.empty}>
+          {inMenu.length === 0
+            ? 'No basic graphs are ticked. Tick them in "Manage graphs" to choose them here.'
+            : `No graphs of the type ${group} are ticked. Tick them in "Manage graphs" to choose them here.`}
+        </p>
+      )}
       <ul className={styles.chips}>
-        {CHARTS.filter((chart) => group === ALL || chart.group === group).map(({ id, name }) => (
+        {ofGroup.map(({ id, name }) => (
           <li key={id}>
             {isAvailable(id) ? (
               chip(id, name)
@@ -107,11 +120,14 @@ export function ConfigurationPanel({
 
       <h2 className={styles.title}>My Graphs</h2>
       {graphs.error !== null && <ErrorState onRetry={graphs.retryLoad}>{graphs.error}</ErrorState>}
+      {graphs.items && graphs.items.length > 0 && ownInMenu.length === 0 && (
+        <p className={styles.empty}>None of your graphs are ticked. Tick them in "Manage graphs" to choose them here.</p>
+      )}
       {graphs.items && (
         <div className={styles.chips}>
-          {graphs.items.length > 0 && (
+          {ownInMenu.length > 0 && (
             <ul className={styles.ownGraphs} aria-label="My Graphs">
-              {graphs.items.map((graph) => (
+              {ownInMenu.map((graph) => (
                 <li key={graph.graph_id} title={graph.name}>
                   {chip(graphKey(graph.graph_id), graph.name)}
                 </li>
@@ -127,28 +143,15 @@ export function ConfigurationPanel({
   )
 }
 
-/** The two days always show the dates in use. Changing one of them leaves "weeks back". */
+/** The switch decides how the dates are chosen, and only that way's controls are shown. Both show the dates in use. */
 function Dates() {
   const { roster, dates, dateChoice, setDateChoice } = useRiders()
-  const sliderId = useId()
+  const id = useId()
   const weeks = 'weeks' in dateChoice ? dateChoice.weeks : null
   const ofSeason = roster && isPastSeason(roster.season) ? ` of ${roster.season}` : ''
   const limits = { min: FIRST_DAY, max: isoDay() }
   return (
     <>
-      {/* A start after the end moves the end along, and the other way round. */}
-      <DateField
-        label="Start"
-        value={dates.start}
-        {...limits}
-        onChange={(start) => setDateChoice({ start, end: start > dates.end ? start : dates.end })}
-      />
-      <DateField
-        label="End"
-        value={dates.end}
-        {...limits}
-        onChange={(end) => setDateChoice({ start: end < dates.start ? end : dates.start, end })}
-      />
       <SegmentedControl
         label="Choose dates by"
         options={[
@@ -161,17 +164,40 @@ function Dates() {
           else if (weeks === null) setDateChoice({ weeks: MAX_WEEKS })
         }}
       />
-      {weeks !== null && (
+      {weeks === null ? (
+        <>
+          {/* A start after the end moves the end along, and the other way round. */}
+          <DateField
+            label="Start"
+            value={dates.start}
+            {...limits}
+            onChange={(start) => setDateChoice({ start, end: start > dates.end ? start : dates.end })}
+          />
+          <DateField
+            label="End"
+            value={dates.end}
+            {...limits}
+            onChange={(end) => setDateChoice({ start: end < dates.start ? end : dates.start, end })}
+          />
+        </>
+      ) : (
         <div className={styles.weeks}>
-          <label htmlFor={sliderId}>{(weeks === 1 ? 'Last week' : `Last ${weeks} weeks`) + ofSeason}</label>
           <input
-            id={sliderId}
+            id={id}
             type="range"
             min={1}
             max={MAX_WEEKS}
             value={weeks}
+            aria-describedby={`${id}-dates`}
             onChange={(e) => setDateChoice({ weeks: Number(e.target.value) })}
           />
+          <p className={styles.weeksText}>
+            <label htmlFor={id}>{(weeks === 1 ? 'Last week' : `Last ${weeks} weeks`) + ofSeason}</label>
+            {' · '}
+            <span id={`${id}-dates`}>
+              {formatDay(dates.start)} – {formatDay(dates.end)}
+            </span>
+          </p>
         </div>
       )}
     </>

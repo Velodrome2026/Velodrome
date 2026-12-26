@@ -26,7 +26,7 @@ export function DateField({ label, value, min, max, onChange }: Props) {
   const [draft, setDraft] = useState(formatDay(value))
   const [error, setError] = useState<string | null>(null)
   const [shown, setShown] = useState(value)
-  if (value !== shown) reset(value) // the day was changed elsewhere, e.g. with the weeks slider
+  if (value !== shown) reset(value) // the day was changed elsewhere, e.g. by choosing another season
 
   function reset(day: string) {
     setShown(day)
