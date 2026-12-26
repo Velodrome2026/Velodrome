@@ -4,6 +4,7 @@ import type { ChartRider } from '../riders/riders'
 import { RIDER_COLORS } from '../riders/state'
 import { average, dotSeries, formatValue, isTimeData, placesOf, timeSeries, totals, withUnit, type ChartData, type ChartLine, type Level, type Metric, type TimeData, type TotalsData } from './chartData'
 import { buildTooltip, renderTooltip } from './tooltip'
+import type { ZoomRange } from './EChart'
 
 /** Which bars stand together: those of one metric, or those of one rider. */
 export type GroupBy = 'metrics' | 'riders'
@@ -145,6 +146,38 @@ const initials = (name: string) =>
 
 /** "12k" instead of "12,000", which would be wider than its axis. */
 const shortNumber = (value: number) => (Math.abs(value) >= 1000 ? `${formatValue(value / 1000)}k` : formatValue(value))
+
+/**
+ * The labels of the value axes for a zoom, to merge into the drawn `option`. ECharts also puts a tick at each end of a
+ * zoomed axis, at the raw value where the drag ended. An axis that is not zoomed gets its own labels back.
+ */
+export function zoomedLabels(option: EChartsCoreOption, zoom: ZoomRange[]): EChartsCoreOption {
+  type Axis = { splitNumber: number; axisLabel: { formatter?: (value: number) => string } }
+  const axes = [option.yAxis as Axis | Axis[]].flat()
+  return {
+    yAxis: axes.map(({ splitNumber, axisLabel: { formatter } }, i) => {
+      const range = zoom.find((z) => z.dataZoomId.endsWith(`_yAxis${i}`))
+      return { axisLabel: { formatter: range ? stepLabel(range, splitNumber, formatter === shortNumber) : (formatter ?? null) } }
+    }),
+  }
+}
+
+/** Labels only the round ticks between the raw ends, with all their decimals, so no two are the same. */
+function stepLabel({ startValue, endValue }: ZoomRange, splitNumber: number, isShort: boolean) {
+  const [low, high] = [startValue!, endValue!]
+  // A flat box has no height. ECharts then shows from half the value.
+  const span = high - low || Math.abs(low) / 2 || 1
+  // ECharts puts its ticks at multiples of this power of 10.
+  const exponent = Math.floor(Math.log10(span / splitNumber))
+  const unit = 10 ** exponent
+  const text = (value: number, decimals: number) =>
+    value.toLocaleString('en-US', { maximumFractionDigits: Math.max(0, decimals) })
+  return (value: number) => {
+    const round = Number((Math.round(value / unit) * unit).toFixed(Math.max(0, -exponent)))
+    if (Math.abs(value - round) > unit * 1e-6) return ''
+    return isShort && Math.abs(round) >= 1000 ? `${text(round / 1000, 3 - exponent)}k` : text(round, -exponent)
+  }
+}
 
 /** The line, and under it a low row of dots with an axis of its own. Both rows show and zoom to the same dates. */
 function dotsRow(

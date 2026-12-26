@@ -16,7 +16,7 @@ const CHART: ShownChart = {
   settings: { showAverage: false, groupBy: 'metrics' },
   zoom: [],
 }
-const zoomTo = (startValue: number, endValue: number) => [{ dataZoomId: 'toolbox-dataZoom_xAxis0', startValue, endValue }]
+const zoomTo = (startValue: number, endValue: number) => [{ dataZoomId: '\0_ec_\0toolbox-dataZoom_xAxis0', startValue, endValue }]
 const TOTALS: ChartData = {
   kind: 'bars',
   metrics: [{ name: 'Distance', unit: 'km' }, { name: 'TSS', unit: 'TSS' }],
@@ -182,6 +182,13 @@ test('a zoomed picture shows and names the zoomed dates; the numbers have them a
   expect(picture.text).toContain('02/03/2026 to 03/03/2026')
   expect(picture.text).not.toBe((await download('svg')).text)
   expect((await download('csv', { zoom })).name).toContain('2026-03-01 to 2026-03-04')
+})
+
+test('a zoomed picture has round labels on the value axis', async () => {
+  const zoom = [...zoomTo(1, 2), { dataZoomId: '\0_ec_\0toolbox-dataZoom_yAxis0', startValue: 28.1234567, endValue: 133.7654321 }]
+  const { text } = await download('svg', { zoom })
+  const words = [...new DOMParser().parseFromString(text, 'image/svg+xml').querySelectorAll('text')].map((t) => t.textContent!)
+  expect(words.filter((word) => /^[\d.,]+$/.test(word))).toEqual(['30', '60', '90', '120'])
 })
 
 test('a zoom that reaches the last week ends on the last day that was asked for', () => {

@@ -6,6 +6,7 @@ import { SVGRenderer } from 'echarts/renderers'
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import { Button } from '../components/Button'
 import styles from './EChart.module.css'
+import { zoomedLabels } from './options'
 
 // Only the parts we use, to keep the app small.
 register([
@@ -43,6 +44,7 @@ export function EChart({ ref, option, label, zoomKey }: Props) {
   const frame = useRef<HTMLDivElement>(null)
   const element = useRef<HTMLDivElement>(null)
   const chartRef = useRef<ECharts | null>(null)
+  const drawn = useRef(option)
   const zoom = useRef<{ key: string | null; ranges: ZoomRange[] }>({ key: null, ranges: [] })
   const [isZoomed, setZoomed] = useState(false)
   useImperativeHandle(ref, () => ({ zoom: () => zoom.current.ranges }), [])
@@ -53,8 +55,9 @@ export function EChart({ ref, option, label, zoomKey }: Props) {
     // From the event, because getOption() leaves out the zoom of the drag tool.
     chart.on('datazoom', (event) => {
       const { batch } = event as { batch: ZoomRange[] }
-      zoom.current.ranges = batch.filter((z) => z.startValue !== undefined)
+      zoom.current.ranges = mergeZoom(zoom.current.ranges, batch)
       setZoomed(zoom.current.ranges.length > 0)
+      chart.setOption(zoomedLabels(drawn.current, zoom.current.ranges))
     })
     const observer = new ResizeObserver(() => chart.resize())
     observer.observe(element.current!)
@@ -69,16 +72,13 @@ export function EChart({ ref, option, label, zoomKey }: Props) {
     // ECharts replaces the drag tool but leaves the old one listening, and then one drag zooms twice.
     if (zoomKey !== null) switchDragTool(chart, false)
     chart.setOption(option, { notMerge: true })
-    if (zoom.current.key !== zoomKey) {
-      zoom.current = { key: zoomKey, ranges: [] }
-      setZoomed(false)
-    }
-    if (zoomKey === null) return
+    drawn.current = option
     // A new option starts without zoom and without the drag tool. Only the dates are zoomed again: with other riders
     // the old range of values may be empty.
-    const batch = zoom.current.ranges
-      .filter((z) => z.dataZoomId.includes('xAxis'))
-      .map(({ dataZoomId, startValue, endValue }) => ({ dataZoomId, startValue, endValue }))
+    zoom.current = { key: zoomKey, ranges: zoom.current.key === zoomKey ? zoom.current.ranges.filter(isDates) : [] }
+    setZoomed(zoom.current.ranges.length > 0)
+    if (zoomKey === null) return
+    const batch = zoom.current.ranges.map(({ dataZoomId, startValue, endValue }) => ({ dataZoomId, startValue, endValue }))
     if (batch.length > 0) chart.dispatchAction({ type: 'dataZoom', batch })
     switchDragTool(chart, true)
   }, [option, zoomKey])
@@ -100,6 +100,17 @@ export function EChart({ ref, option, label, zoomKey }: Props) {
     </div>
   )
 }
+
+const isDates = (range: ZoomRange) => range.dataZoomId.includes('xAxis')
+
+/**
+ * A drag names only the axes of the row it was in, and the other row keeps its range of values. Both rows always show
+ * the same dates, so new dates replace those of either row.
+ */
+const mergeZoom = (ranges: ZoomRange[], batch: ZoomRange[]) => [
+  ...ranges.filter((old) => !batch.some((z) => z.dataZoomId === old.dataZoomId || (isDates(z) && isDates(old)))),
+  ...batch.filter((z) => z.startValue !== undefined),
+]
 
 const switchDragTool = (chart: ECharts, isOn: boolean) =>
   chart.dispatchAction({ type: 'takeGlobalCursor', key: 'dataZoomSelect', dataZoomSelectActive: isOn })

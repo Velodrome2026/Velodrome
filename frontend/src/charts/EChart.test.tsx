@@ -1,10 +1,13 @@
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { getInstanceByDom, type ECharts } from 'echarts/core'
+import { createRef } from 'react'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { ADA, BEN, climb, result } from '../test/chartData'
-import type { ChartData } from './chartData'
-import { EChart } from './EChart'
+import type { ChartData, ChartLine } from './chartData'
+import { EChart, type EChartHandle } from './EChart'
+import { zoomedHeading } from './export/exportChart'
+import { toSvg } from './export/picture'
 import { buildOption } from './options'
 
 // The real ECharts, because the zoom depends on how it behaves. jsdom has no layout, so the size is made up.
@@ -85,4 +88,126 @@ test('a drag on a line with dots zooms both rows to the same dates, and a reset 
   expect(dots).toEqual(line)
   await userEvent.click(screen.getByRole('button', { name: 'Reset zoom' }))
   expect(shown()).toEqual([all, all])
+})
+
+// --- The labels of the value axes
+
+/** Without the dates and the names of the axes. */
+const numbers = () =>
+  [...document.querySelectorAll('svg text')].map((t) => t.textContent ?? '').filter((word) => /^-?[\d.,]+k?$/.test(word))
+const draw = (data: ChartData, riders: ChartLine[] = [ADA]) =>
+  render(
+    <EChart option={buildOption(data, riders, { showAverage: false, groupBy: 'metrics' })} label="Climb" zoomKey="march" />,
+  )
+const zoomValues = (startValue: number, endValue: number, axis = 0) =>
+  act(() => {
+    const dataZoomId = `\0_ec_\0toolbox-dataZoom_yAxis${axis}`
+    instance().dispatchAction({ type: 'dataZoom', batch: [{ dataZoomId, startValue, endValue }] })
+  })
+
+test.each([
+  ['raw ends at the bottom and the top', [0, 150], 28.1234567, 133.7654321, ['30', '60', '90', '120']],
+  ['small values', [10, 10.1], 10.013, 10.087, ['10.02', '10.04', '10.06', '10.08']],
+  ['thousands', [1000, 4000], 1000.21, 1000.83, ['1,000.4', '1,000.6', '1,000.8']],
+  ['around zero', [-5, 5], -1.234, 1.234, ['-1', '-0.5', '0', '0.5', '1']],
+  ['a box from the end of the axis', [0, 150], 0, 97.531, ['0', '20', '40', '60', '80']],
+  ['a box without height', [0, 150], 109.3, 109.3, ['60', '70', '80', '90', '100']],
+])('zoomed labels are round and all different: %s', (_, ends, low, high, expected) => {
+  draw(climb(DAYS, result(1, 0, DAYS.map((_, i) => ends[i % 2]))))
+  zoomValues(low, high)
+  expect(numbers()).toEqual(expected)
+})
+
+test('a reset, and a redraw with other riders, bring the usual labels back', async () => {
+  const { rerender } = render(chartOf())
+  const all = numbers()
+  drag(instance(), [120, 40], [380, 140])
+  expect(numbers()).toEqual(['400', '600', '800', '1,000'])
+  await userEvent.click(screen.getByRole('button', { name: 'Reset zoom' }))
+  expect(numbers()).toEqual(all)
+
+  drag(instance(), [120, 40], [380, 140])
+  rerender(chartOf([BEN]))
+  expect(numbers()).toContain('0')
+  // The labels don't make the next drag zoom twice.
+  const zooms = vi.fn()
+  instance().on('datazoom', zooms)
+  drag(instance(), [120, 40], [380, 140])
+  expect(zooms).toHaveBeenCalledOnce()
+})
+
+test('with an axis for each metric, only the zoomed axis changes and thousands stay short', () => {
+  const metrics = [{ name: 'Climb', unit: 'm' }, { name: 'Weight', unit: 'kg' }]
+  const climbed = result(0, 0, DAYS.map((_, i) => 12000 + i * 25))
+  const data = { ...climb(DAYS, climbed, result(1, 0, DAYS.map((_, i) => 60 + i))), lineMetrics: metrics }
+  draw(data as ChartData, metrics.map(({ name }, i) => ({ ...ADA, riderId: i, name, color: i, shape: i })))
+  const before = numbers()
+  zoomValues(12011.7, 12093.4)
+  const weights = before.filter((label) => !label.endsWith('k'))
+  expect(weights.length).toBeGreaterThan(2)
+  expect(numbers()).toEqual(['12.02k', '12.04k', '12.06k', '12.08k', ...weights])
+})
+
+test('the row of dots has round labels of its own', () => {
+  const weights = result(1, 1, DAYS.map((_, i) => 66 + i / 4))
+  const data = { ...climb(DAYS, result(1, 0, DAYS.map((_, i) => i)), weights), dots: { name: 'Weight', unit: 'kg' } }
+  draw(data as ChartData)
+  const line = ['0', '2', '4', '6', '8', '10']
+  expect(numbers()).toEqual([...line, '66', '67', '68', '69'])
+  zoomValues(66.412, 67.913, 1)
+  expect(numbers()).toEqual([...line, '67'])
+})
+
+const LINE_DRAG = [[120, 40], [380, 143]] as const
+const DOTS_DRAG = [[150, 250], [420, 271]] as const
+
+test.each([
+  ['the line, then the dots', LINE_DRAG, DOTS_DRAG],
+  ['the dots, then the line', DOTS_DRAG, LINE_DRAG],
+])('a drag in each row, %s: both stay zoomed, the last dates count, and the picture is the same', async (_, first, second) => {
+  // High enough that labels at the raw ends would not be hidden by their neighbours.
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(300)
+  const weights = result(1, 1, DAYS.map((_, i) => 66 + i / 4))
+  const data = { ...climb(DAYS, result(1, 0, DAYS.map((_, i) => i)), weights), dots: { name: 'Weight', unit: 'kg' } } as ChartData
+  const ref = createRef<EChartHandle>()
+  const chart = (showAverage: boolean) => (
+    <EChart ref={ref} option={buildOption(data, [ADA], { showAverage, groupBy: 'metrics' })} label="Climb" zoomKey="march" />
+  )
+  const { rerender } = render(chart(false))
+  const texts = (root: ParentNode, form: RegExp) =>
+    [...root.querySelectorAll('text')].map((t) => t.textContent ?? '').filter((word) => form.test(word))
+  const datesOf = (root: ParentNode) => texts(root, /^\d\d\/\d\d$/)
+  const expectSamePicture = () => {
+    const shown = {
+      heading: { title: 'Climb', subtitle: '', dates: { start: DAYS[0], end: DAYS[9] } },
+      data, riders: [ADA], settings: { showAverage: false, groupBy: 'metrics' as const }, zoom: ref.current!.zoom(),
+    }
+    const picture = new DOMParser().parseFromString(toSvg(shown).svg, 'image/svg+xml')
+    expect(texts(picture, /^[\d.,]+$/)).toEqual(numbers())
+    expect(datesOf(picture)).toEqual(datesOf(document))
+    const { start, end } = zoomedHeading(shown).dates
+    const days = datesOf(document)
+    expect([start, end]).toEqual([days[0], days.at(-1)!].map((day) => `2026-03-${day.slice(0, 2)}`))
+  }
+  const all = { numbers: numbers(), dates: datesOf(document) }
+
+  drag(instance(), [...first[0]], [...first[1]])
+  const datesOfFirst = datesOf(document)
+  drag(instance(), [...second[0]], [...second[1]])
+  const zoomed = datesOf(document)
+  expect(zoomed).not.toEqual(datesOfFirst)
+  expect(numbers()).toEqual(['4', '5', '6', '7', '8', '67', '68', '69'])
+  expectSamePicture()
+
+  // Drawn again: the same dates, with all the values.
+  rerender(chart(true))
+  expect(datesOf(document)).toEqual(zoomed)
+  expect(numbers()).toEqual(all.numbers)
+  expectSamePicture()
+
+  drag(instance(), [...first[0]], [...first[1]])
+  drag(instance(), [...second[0]], [...second[1]])
+  await userEvent.click(screen.getByRole('button', { name: 'Reset zoom' }))
+  expect({ numbers: numbers(), dates: datesOf(document) }).toEqual(all)
+  expect(screen.queryByRole('button', { name: 'Reset zoom' })).not.toBeInTheDocument()
 })
