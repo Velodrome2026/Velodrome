@@ -18,11 +18,16 @@ const MAX_JOINED_DAYS = 7
 const MAX_MARKED_DAYS = 100
 /** With more bars than this, the text on and under them would overlap. The tooltip still has every number. */
 const MAX_LABELLED_BARS = 18
-/** With more bars than this, a user's own names and values stand upright: a card can be a third of the page. */
+/**
+ * With more bars than this, a user's own names and values stand upright: a card can be a third of the page.
+ * Grouped by riders, short names such as "20 min" do too.
+ */
 const MAX_FLAT_LABELS = 4
 const MAX_FLAT_VALUES = 6
 /** With more bars than this, there is one line for each upright name, so the unit is written after the value. */
 const MAX_WRAPPED_BARS = 12
+/** Grouped by riders, with more bars than this, even short upright names would touch. One line then names them all. */
+const MAX_SHORT_NAMES = 20
 
 /** The row of dots under a line, in pixels. */
 const DOTS_HEIGHT = 36
@@ -477,28 +482,39 @@ function barsOption(data: TotalsData, riders: ChartRider[], groupBy: GroupBy, th
       })),
     }
   }
-  // Every rider has all the names, so a user's own stand upright.
+  // Every rider has all the names, so a user's own stand upright. So do many short ones without a unit, such as "20 min".
+  const isShort = !isOwn && sharesUnit
+  const isNameUpright = isOwn || (isShort && bars > MAX_FLAT_VALUES)
+  const hasNames = isShort ? bars <= MAX_SHORT_NAMES : hasLabels
+  const hasKey = isShort && !hasNames
   const metricLabel = {
     ...axis.axisLabel,
-    ...(isOwn ? upright : { ...everyName, overflow: 'break', width: 54 }),
-    show: hasLabels,
+    ...(isNameUpright ? upright : { ...everyName, overflow: 'break', width: 54 }),
+    show: hasNames,
   }
   const longestLine = Math.max(...labels.flatMap((label) => label.split('\n')).map((text) => text.length))
   return {
     // Long names can take more than ECharts allows by itself.
-    grid: isOwn ? { ...grid, outerBoundsClampHeight: '10%' } : grid,
+    grid: isOwn ? { ...grid, outerBoundsClampHeight: '10%' } : hasKey ? { ...grid, bottom: 24 } : grid,
     xAxis: [
       { ...axis, axisLabel: metricLabel, data: rows.flatMap(() => labels) },
       // The riders' names, on a second line under their bars.
       {
         ...axis,
         position: 'bottom',
-        offset: hasLabels ? (isOwn ? longestLine * 5 + 5 : 32) : 0,
+        offset: hasNames ? (isNameUpright ? longestLine * 5 + 5 : 32) : 0,
         axisLine: { show: false },
         axisLabel: { ...axis.axisLabel, color: theme.text, fontWeight: 600 },
         splitLine: { show: true, lineStyle: { color: theme.grid } },
         axisPointer: { show: false },
         data: rows.map((r) => r.rider.name),
+        // Part of the drawing, so it is also in print and in a downloaded picture.
+        ...(hasKey && {
+          name: `Left to right: ${labels.join(' · ')}`,
+          nameLocation: 'middle',
+          nameGap: 26,
+          nameTextStyle: { color: theme.muted, fontSize: 11 },
+        }),
       },
     ],
     yAxis,
