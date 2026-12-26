@@ -5,7 +5,7 @@ import { CheckIcon, ColumnsIcon, PlusIcon } from '../../components/icons'
 import { SegmentedControl } from '../../components/SegmentedControl'
 import { Select } from '../../components/Select'
 import { ErrorState } from '../../components/States'
-import { FIRST_DAY, isoDay, isPastSeason, MAX_WEEKS } from '../../lib/dates'
+import { FIRST_DAY, formatDay, isoDay, isPastSeason, MAX_WEEKS } from '../../lib/dates'
 import { useRiders } from '../../riders/riders'
 import { useSavedItems } from '../../saved/savedItems'
 import { CHART_GROUPS, CHARTS, graphKey, isAvailable, type Columns, type ShownId } from './charts'
@@ -127,28 +127,15 @@ export function ConfigurationPanel({
   )
 }
 
-/** The two days always show the dates in use. Changing one of them leaves "weeks back". */
+/** The switch decides how the dates are chosen, and only that way's controls are shown. Both show the dates in use. */
 function Dates() {
   const { roster, dates, dateChoice, setDateChoice } = useRiders()
-  const sliderId = useId()
+  const id = useId()
   const weeks = 'weeks' in dateChoice ? dateChoice.weeks : null
   const ofSeason = roster && isPastSeason(roster.season) ? ` of ${roster.season}` : ''
   const limits = { min: FIRST_DAY, max: isoDay() }
   return (
     <>
-      {/* A start after the end moves the end along, and the other way round. */}
-      <DateField
-        label="Start"
-        value={dates.start}
-        {...limits}
-        onChange={(start) => setDateChoice({ start, end: start > dates.end ? start : dates.end })}
-      />
-      <DateField
-        label="End"
-        value={dates.end}
-        {...limits}
-        onChange={(end) => setDateChoice({ start: end < dates.start ? end : dates.start, end })}
-      />
       <SegmentedControl
         label="Choose dates by"
         options={[
@@ -161,17 +148,40 @@ function Dates() {
           else if (weeks === null) setDateChoice({ weeks: MAX_WEEKS })
         }}
       />
-      {weeks !== null && (
+      {weeks === null ? (
+        <>
+          {/* A start after the end moves the end along, and the other way round. */}
+          <DateField
+            label="Start"
+            value={dates.start}
+            {...limits}
+            onChange={(start) => setDateChoice({ start, end: start > dates.end ? start : dates.end })}
+          />
+          <DateField
+            label="End"
+            value={dates.end}
+            {...limits}
+            onChange={(end) => setDateChoice({ start: end < dates.start ? end : dates.start, end })}
+          />
+        </>
+      ) : (
         <div className={styles.weeks}>
-          <label htmlFor={sliderId}>{(weeks === 1 ? 'Last week' : `Last ${weeks} weeks`) + ofSeason}</label>
           <input
-            id={sliderId}
+            id={id}
             type="range"
             min={1}
             max={MAX_WEEKS}
             value={weeks}
+            aria-describedby={`${id}-dates`}
             onChange={(e) => setDateChoice({ weeks: Number(e.target.value) })}
           />
+          <p className={styles.weeksText}>
+            <label htmlFor={id}>{(weeks === 1 ? 'Last week' : `Last ${weeks} weeks`) + ofSeason}</label>
+            {' · '}
+            <span id={`${id}-dates`}>
+              {formatDay(dates.start)} – {formatDay(dates.end)}
+            </span>
+          </p>
         </div>
       )}
     </>
