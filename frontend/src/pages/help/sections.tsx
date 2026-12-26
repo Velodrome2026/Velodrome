@@ -24,7 +24,10 @@ function riders() {
           Choose a <strong>Team</strong> and a <strong>Season</strong>. The team menu also lists the teams' earlier
           names.
         </li>
-        <li>Click a rider to add them. Click again to remove them.</li>
+        <li>
+          Click a rider to add them. Click again to remove them. <strong>Clear</strong>, above the list, removes all
+          riders at once.
+        </li>
         <li>
           <strong>No data</strong> beside a name means that the rider has no rides in the chosen dates.
         </li>

@@ -77,6 +77,7 @@ export function RidersProvider({ children }: { children: ReactNode }) {
         isPanelOpen,
         pickRoster,
         toggleRider: (riderId) => dispatch({ type: 'riderToggled', riderId }),
+        clearSelection: () => dispatch({ type: 'selectionCleared' }),
         // A copy, so that asking for the same again is a new request.
         filterByPower: (choice) => dispatch({ type: 'filterRequested', choice: { ...choice } }),
         resetFilter: () => dispatch({ type: 'filterReset' }),

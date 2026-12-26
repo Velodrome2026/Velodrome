@@ -82,6 +82,7 @@ Run it on the same database the app uses. Values may differ in the last shown di
 | 3.12 | Filter by Metric: a duration, W or W/kg, 3, 6 or 12 months, a percentile | Matching riders move to the top and the others are deselected; each match is above that level (**fix**). The months end today, or on 31 December of a past season; the panel shows the dates | 11, 18 | #41 |
 | 3.13 | Filter so that nobody matches, then Reset | A clear message; the roster stays visible (**fix**); Reset restores it | 18 | #41 |
 | 3.14 | Click another team or season while a roster is loading | The last click wins (**fix**) | 21 | #31 |
+| 3.15 | Choose a class, then click Clear beside the number of selected riders | Nobody is selected, also no greyed rider; the page says "Select a cyclist". Pins, team, season, class and power filter stay | New | #97 |
 
 ## 4. Configuration panel
 
