@@ -1,0 +1,115 @@
+/* Along the right side of the window, over the whole height. */
+.drawer {
+  width: min(440px, 94vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0 0 0 auto;
+  padding: var(--space-5) 0 0;
+  overflow: hidden;
+  background: var(--color-surface);
+  border: none;
+  box-shadow: var(--shadow-menu);
+  color: var(--color-text);
+}
+
+.drawer[open] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.drawer::backdrop {
+  background: var(--color-ink);
+  opacity: 0.4;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-5);
+}
+
+.title {
+  margin-right: auto;
+  font-size: var(--text-lg);
+}
+
+.error {
+  padding: 0 var(--space-5);
+  overflow-wrap: anywhere;
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+}
+
+/* Only the lists scroll, so the title and an error stay in sight. */
+.lists {
+  flex: 1;
+  min-height: 0;
+  padding: 0 var(--space-5) var(--space-5);
+  overflow-y: auto;
+}
+
+.listTitle {
+  composes: title from '../ConfigurationPanel.module.css';
+}
+
+.hint {
+  color: var(--color-text-subtle);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height-lg);
+  padding: var(--space-2) 0;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+}
+
+.row button[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+.details {
+  padding: 0 0 var(--space-3) var(--space-6);
+  overflow-wrap: anywhere;
+  font-size: var(--text-sm);
+}
+
+.details dl {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.details dl > div {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  column-gap: var(--space-3);
+}
+
+.details dt {
+  color: var(--color-text-subtle);
+}
+
+.details dd {
+  grid-column: 2;
+  margin: 0;
+}

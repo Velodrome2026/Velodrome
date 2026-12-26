@@ -7,7 +7,15 @@ import { useChartRiders, useRiders } from '../../riders/riders'
 import { firstHidden, missingText, shownText, toggleLine, toPeriodLines, withLooks, type LegendChoice } from './periodLines'
 import { PERIOD_TYPES, type PeriodType } from './periodTypes'
 import { PowerTable } from './PowerTable'
-import { POWER_RADAR, POWER_UNITS, toChartData, toLevels, type PowerUnit } from './summaryCharts'
+import {
+  POWER_RADAR,
+  POWER_UNITS,
+  RIDER_RADAR_PERIOD,
+  riderRadarSubtitle,
+  toChartData,
+  toLevels,
+  type PowerUnit,
+} from './summaryCharts'
 import { useTableChoices } from './tableChoices'
 import { useOneRider } from './useOneRider'
 
@@ -21,7 +29,7 @@ export function RiderPowerRadar({ title }: { title: string }) {
   const { dates } = useRiders()
   const riders = useChartRiders()
   const [unit, setUnit] = useState<PowerUnit>('W/kg')
-  const [granularity, setGranularity] = useState<PeriodType>('month')
+  const [granularity, setGranularity] = useState<PeriodType>(RIDER_RADAR_PERIOD)
   const { riderId, rider, setting: riderSetting } = useOneRider(riders)
 
   const powers = useSummary(granularity, SERIES, dates, rider ? [rider.riderId] : [])
@@ -81,7 +89,7 @@ export function RiderPowerRadar({ title }: { title: string }) {
   }
 
   const name = rider?.name ?? ''
-  const subtitle = `Best of each ${granularity}, against the benchmark levels · ${unit}`
+  const subtitle = `${riderRadarSubtitle(granularity)} · ${unit}`
   return (
     <ChartCard
       title={title}

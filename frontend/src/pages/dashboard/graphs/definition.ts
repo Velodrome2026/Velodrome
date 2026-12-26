@@ -42,6 +42,8 @@ export type GraphForm = {
   granularityConfigurable: boolean
   /** null: not chosen, so it follows the summary of the first metric. */
   periodSummary: Summary | null
+  /** What an edited graph was saved with, when it differs from the usual and the choice isn't shown. */
+  hiddenPeriodSummary: Summary | null
   compare: CompareForm[]
   threshold: number
   thresholdConfigurable: boolean
@@ -55,6 +57,7 @@ export const EMPTY_FORM: GraphForm = {
   granularity: 'day',
   granularityConfigurable: false,
   periodSummary: null,
+  hiddenPeriodSummary: null,
   compare: [],
   threshold: DEFAULT_THRESHOLD,
   thresholdConfigurable: false,
@@ -69,6 +72,12 @@ export const usedSeries = ({ type, series }: GraphForm) => (allowsManyMetrics(ty
 export const isAvailable = (metric: MetricInfo) => metric.group !== 'wellness'
 
 const infoOf = (metrics: MetricInfo[], key: string) => metrics.find((metric) => metric.key === key)
+
+/** "Best power 5 s [W/kg]": watts and W/kg have the same name. */
+export function metricLabel(metric: MetricInfo): string {
+  const name = metric.unit && metric.unit !== metric.name ? `${metric.name} [${metric.unit}]` : metric.name
+  return isAvailable(metric) ? name : `${name} - Not available yet`
+}
 
 /** The summary types to choose from. They come from the server: watts, for example, have no sum. */
 export function summariesFor(type: GraphType, series: SeriesForm, metrics: MetricInfo[]): TotalSummary[] {
@@ -100,7 +109,11 @@ export const addsUp = (metric: MetricInfo | undefined, daySummary: TotalSummary)
 export const defaultPeriodSummary = (daySummary: Summary): Summary => (daySummary === 'count' ? 'sum' : daySummary)
 
 /** A day is one value, so there is nothing to combine unless the user can switch to weeks. */
-export const hasPeriodSummary = ({ type, granularity, granularityConfigurable }: GraphForm) =>
+export const hasPeriodSummary = ({
+  type,
+  granularity,
+  granularityConfigurable,
+}: Pick<GraphForm, 'type' | 'granularity' | 'granularityConfigurable'>) =>
   type !== 'bar_total' && (granularity !== 'day' || granularityConfigurable)
 
 /** How days can be combined. `sum` only when one of the metrics adds up, as the server requires. */
@@ -110,8 +123,8 @@ export function periodSummariesFor(form: GraphForm, metrics: MetricInfo[]): Summ
 }
 
 export function periodSummaryOf(form: GraphForm, metrics: MetricInfo[]): Summary {
-  const { periodSummary } = form
-  if (periodSummary && hasPeriodSummary(form) && periodSummariesFor(form, metrics).includes(periodSummary)) return periodSummary
+  const chosen = hasPeriodSummary(form) ? form.periodSummary : form.hiddenPeriodSummary
+  if (chosen && periodSummariesFor(form, metrics).includes(chosen)) return chosen
   const [first] = filledSeries(form, metrics)
   return first && first.summary !== 'top3' ? defaultPeriodSummary(first.summary) : 'mean'
 }
@@ -124,7 +137,8 @@ export const bandFits = (daySummary: Summary, periodSummary: Summary) =>
 export function canHaveBand(form: GraphForm, series: SeriesForm, metrics: MetricInfo[]): boolean {
   if (form.type !== 'line' || form.series.length > 1 || !series.metric) return false
   const summary = summaryOf(form.type, series, metrics)
-  return summary !== 'top3' && bandFits(summary, periodSummaryOf(form, metrics))
+  // Days that aren't combined keep their range, whatever the graph was saved with.
+  return summary !== 'top3' && bandFits(summary, hasPeriodSummary(form) ? periodSummaryOf(form, metrics) : summary)
 }
 
 /** Compared periods are lines, and so are metrics: one graph has only one of the two. */
@@ -199,4 +213,79 @@ export function toDefinition(form: GraphForm, metrics: MetricInfo[]): GraphDefin
           .map(({ amount, unit }) => ({ amount: Number(amount), unit }))
       : [],
   }
+}
+
+// --- The way back, to edit a saved graph
+
+const storedSeries = (definition: GraphDefinition): Omit<SeriesForm, 'id'>[] => {
+  if (definition.type === 'bar_total') return definition.series.map((series) => ({ ...series, band: false }))
+  if (definition.type === 'line') {
+    return definition.series.map(({ metric, day_summary, band }) => ({ metric, summary: day_summary, band }))
+  }
+  const { metric, day_summary } = definition.series
+  return [{ metric, summary: day_summary, band: false }]
+}
+
+const canUse = (metrics: MetricInfo[], key: string) => {
+  const metric = infoOf(metrics, key)
+  return metric !== undefined && isAvailable(metric)
+}
+
+/**
+ * The form that saves this definition again, the reverse of `toDefinition`. Metrics that can't be chosen are not in it:
+ * `leftOut` says so.
+ */
+export function toForm(definition: GraphDefinition, metrics: MetricInfo[]): GraphForm {
+  const series = storedSeries(definition)
+    .filter(({ metric }) => canUse(metrics, metric))
+    .map((line, id) => ({ ...line, id }))
+  const form: GraphForm = { ...EMPTY_FORM, type: definition.type, series: series.length > 0 ? series : [newSeries(0)] }
+  if (definition.type === 'bar_total') return form
+  form.granularity = definition.granularity
+  form.granularityConfigurable = definition.granularity_configurable
+  if (definition.type === 'line') {
+    form.compare = definition.compare.map(({ amount, unit }, id) => ({ id, amount: String(amount), unit }))
+  }
+  if (definition.type === 'scatter') {
+    form.threshold = definition.threshold_pct
+    form.thresholdConfigurable = definition.threshold_configurable
+  }
+  // The usual one keeps following the first metric, as in a new graph.
+  const { period_summary } = definition
+  if (periodSummaryOf(form, metrics) === period_summary) return form
+  return { ...form, periodSummary: period_summary, hiddenPeriodSummary: hasPeriodSummary(form) ? null : period_summary }
+}
+
+/** What of a saved graph the form can't keep, in words. The server accepts more than the form offers. */
+export function leftOut(stored: GraphDefinition, form: GraphForm, metrics: MetricInfo[]): string[] {
+  const start = toForm(stored, metrics)
+  const notes: string[] = []
+  const nameOf = (key: string) => infoOf(metrics, key)?.name ?? key
+
+  const unusable = storedSeries(stored).filter(({ metric }) => !canUse(metrics, metric))
+  if (unusable.length > 0) {
+    const names = [...new Set(unusable.map(({ metric }) => nameOf(metric)))].join(', ')
+    notes.push(`${names} will be left out when you save: questionnaire metrics are not available yet.`)
+  }
+  if (form.type !== stored.type) return notes // another type has other choices
+
+  const withoutRange = (of: GraphForm) => of.series.filter((line) => line.band && !canHaveBand(of, line, metrics))
+  const lost = withoutRange(start)
+  const ranges = withoutRange(form).filter((line) => lost.some(({ id, metric }) => id === line.id && metric === line.metric))
+  if (ranges.length > 0) {
+    const names = ranges.map(({ metric }) => nameOf(metric)).join(', ')
+    notes.push(
+      `The range of ${names} will be left out when you save: it needs the average of one metric, not combined by Sum or Count.`,
+    )
+  }
+
+  const cannotSum = (of: GraphForm) =>
+    of.periodSummary === 'sum' &&
+    hasPeriodSummary(of) &&
+    filledSeries(of, metrics).length > 0 &&
+    !periodSummariesFor(of, metrics).includes('sum')
+  if (cannotSum(start) && cannotSum(form)) {
+    notes.push("The days of a period can't be combined by Sum any more: the metrics that are left don't add up.")
+  }
+  return notes
 }

@@ -1,11 +1,14 @@
-import { createGraph, getGraphs, type Graph, type GraphInput } from '../api'
+import { ApiError, createGraph, deleteGraph, getGraphs, updateGraph, type Graph, type GraphInput } from '../api'
 import type { SavedList } from './savedItems'
 import { useSavedList } from './useSavedList'
 
 /** Oldest first. */
 export type Graphs = SavedList<Graph> & {
-  /** Adds the graph to the list once the server has saved it. When it doesn't, this throws an error that can be shown. */
+  /** These three change the list once the server has saved. When it doesn't, they throw an error that can be shown. */
   create: (graph: GraphInput) => Promise<Graph>
+  update: (graphId: number, graph: GraphInput) => Promise<Graph>
+  /** One that is already gone counts as deleted. */
+  remove: (graphId: number) => Promise<void>
   retryLoad: () => void
 }
 
@@ -19,5 +22,19 @@ export function useGraphs(): Graphs {
     return created
   }
 
-  return { ...list, create, retryLoad }
+  async function update(graphId: number, graph: GraphInput) {
+    const updated = await saving(updateGraph(graphId, graph))
+    change((graphs) => graphs.map((other) => (other.graph_id === graphId ? updated : other)))
+    return updated
+  }
+
+  async function remove(graphId: number) {
+    const deleted = deleteGraph(graphId).catch((error) => {
+      if (!(error instanceof ApiError && error.status === 404)) throw error
+    })
+    await saving(deleted)
+    change((graphs) => graphs.filter((graph) => graph.graph_id !== graphId))
+  }
+
+  return { ...list, create, update, remove, retryLoad }
 }

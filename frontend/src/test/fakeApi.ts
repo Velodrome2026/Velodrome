@@ -107,6 +107,7 @@ export const METRICS: MetricInfo[] = [
   metric('power_5s_w', 'Best power 5 s', 'W', 'power'),
   metric('power_5s_wkg', 'Best power 5 s', 'W/kg', 'power'),
   metric('weight_kg', 'Weight (weigh-ins)', 'kg', 'weight'),
+  metric('ride_weight_kg', 'Weight used for W/kg', 'kg', 'weight'),
   metric('sleep_hours', 'Sleep hours', 'h', 'wellness', true),
   metric('stress_level', 'Stress level', '', 'wellness'),
 ]
@@ -114,6 +115,8 @@ export const METRICS: MetricInfo[] = [
 type Options = {
   /** The graphs that the coach already has. */
   coachGraphs?: Graph[]
+  /** The views that the coach already has. */
+  coachViews?: View[]
   /** The pins that are already saved. */
   coachPins?: number[]
   adminPins?: number[]
@@ -130,6 +133,7 @@ type Options = {
 /** Answers like the real API: without a good token it refuses. */
 export function fakeApi({
   coachGraphs = [],
+  coachViews = [],
   coachPins = [],
   adminPins = [],
   classes = CLASSES,
@@ -141,9 +145,10 @@ export function fakeApi({
     [ACCOUNTS.coach.user_id, coachPins],
     [ACCOUNTS.admin.user_id, adminPins],
   ])
-  const views = new Map<number, View[]>()
-  let lastViewId = 0
+  const views = new Map([[ACCOUNTS.coach.user_id, coachViews]])
+  let lastViewId = Math.max(0, ...coachViews.map((view) => view.view_id))
   const graphs = new Map([[ACCOUNTS.coach.user_id, coachGraphs]])
+  let lastGraphId = Math.max(0, ...coachGraphs.map((graph) => graph.graph_id))
   const waiting = new Map<string, () => void>()
   let holding = false
   const expired = new Set<string>()
@@ -168,15 +173,24 @@ export function fakeApi({
     views.set(user.user_id, [...others, view].toSorted((a, b) => a.view_id - b.view_id))
     return json(view, method === 'POST' ? 201 : 200)
   }
-  function answerGraphs(user: User, { method = 'GET', body }: RequestInit) {
+  function answerGraphs(user: User, path: string, { method = 'GET', body }: RequestInit) {
     const saved = graphs.get(user.user_id) ?? []
     if (method === 'GET') return json(saved)
-    const graph: Graph = { ...(JSON.parse(String(body)) as GraphInput), graph_id: saved.length + 1 }
-    if (saved.some((other) => other.name.toLowerCase() === graph.name.toLowerCase())) {
+    const graphId = method === 'POST' ? ++lastGraphId : Number(path.split('/').at(-1))
+    const others = saved.filter((graph) => graph.graph_id !== graphId)
+    if (method !== 'POST' && others.length === saved.length) {
+      return json({ detail: "This item doesn't exist any more." }, 404)
+    }
+    if (method === 'DELETE') {
+      graphs.set(user.user_id, others)
+      return new Response(null, { status: 204 })
+    }
+    const graph: Graph = { ...(JSON.parse(String(body)) as GraphInput), graph_id: graphId }
+    if (others.some((other) => other.name.toLowerCase() === graph.name.toLowerCase())) {
       return json({ detail: 'You already use this name. Choose another one.' }, 409)
     }
-    graphs.set(user.user_id, [...saved, graph])
-    return json(graph, 201)
+    graphs.set(user.user_id, [...others, graph].toSorted((a, b) => a.graph_id - b.graph_id))
+    return json(graph, method === 'POST' ? 201 : 200)
   }
 
   const fetch = vi.fn(async (path: string, init: RequestInit = {}) => {
@@ -223,7 +237,7 @@ export function fakeApi({
       pins.set(user.user_id, init.method === 'PUT' ? [...others, riderId] : others)
       return new Response(null, { status: 204 })
     }
-    if (url.pathname === '/api/graphs') return answerGraphs(user, init)
+    if (url.pathname.startsWith('/api/graphs')) return answerGraphs(user, url.pathname, init)
     if (url.pathname === '/api/metrics') return json(METRICS)
     if (url.pathname.startsWith('/api/views')) return answerViews(user, url.pathname, init)
     if (url.pathname.startsWith('/api/maps/')) return json(fakeMaps(url))

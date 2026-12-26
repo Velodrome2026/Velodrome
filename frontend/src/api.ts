@@ -142,7 +142,12 @@ export const createView = (view: ViewInput) => sendJson<View>('POST', '/api/view
 export const updateView = (viewId: number, view: ViewInput) => sendJson<View>('PUT', `/api/views/${viewId}`, view)
 
 export const createGraph = (graph: GraphInput) => sendJson<Graph>('POST', '/api/graphs', graph)
+export const updateGraph = (graphId: number, graph: GraphInput) => sendJson<Graph>('PUT', `/api/graphs/${graphId}`, graph)
 
 export async function deleteView(viewId: number): Promise<void> {
   await send(`/api/views/${viewId}`, { method: 'DELETE' })
+}
+
+export async function deleteGraph(graphId: number): Promise<void> {
+  await send(`/api/graphs/${graphId}`, { method: 'DELETE' })
 }

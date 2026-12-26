@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { Graph } from '../../api'
 import { useMetrics } from '../../charts/useMetrics'
 import { Button } from '../../components/Button'
 import { ConfigureIcon } from '../../components/icons'
@@ -11,6 +12,7 @@ import { chartName, DEFAULT_CHARTS, existing, graphIdOf, graphKey, isChartList, 
 import { ConfigurationPanel } from './ConfigurationPanel'
 import styles from './DashboardPage.module.css'
 import { GraphBuilder } from './graphs/GraphBuilder'
+import { ManageGraphs } from './graphs/ManageGraphs'
 import { UserGraph } from './graphs/UserGraph'
 import { PowerRadar } from './PowerRadar'
 import { RiderPowerRadar } from './RiderPowerRadar'
@@ -27,11 +29,13 @@ export function DashboardPage() {
   // Without a roster no chart can load. The Cyclists panel shows the error.
   const hasNoRoster = riders === null && error !== null
   const [configuring, setConfiguring] = useState(false)
-  const [building, setBuilding] = useState(false)
+  const [managing, setManaging] = useState(false)
+  /** The graph in the builder. It is a copy: the list can lose the graph while the window is open. */
+  const [building, setBuilding] = useState<'new' | Graph | null>(null)
   const { graphs } = useSavedItems()
   const [chosen, setShown] = useStored<ShownId[]>('velodrome.charts', DEFAULT_CHARTS, isChartList)
   const shown = existing(chosen, graphs.items)
-  const metrics = useMetrics(building || shown.some((id) => graphIdOf(id) !== null))
+  const metrics = useMetrics(building !== null || managing || shown.some((id) => graphIdOf(id) !== null))
   const [openViewId, setOpenViewId] = useStored<number | null>('velodrome.view', null, isViewId)
   const [columns, setColumns] = useStored('velodrome.columns', DEFAULT_COLUMNS, isColumns)
   return (
@@ -55,17 +59,31 @@ export function DashboardPage() {
         isOpen={configuring}
         shown={shown}
         onToggleChart={(id) => setShown(toggleChart(shown, id))}
-        onNewGraph={() => setBuilding(true)}
+        onNewGraph={() => setBuilding('new')}
+        onManageGraphs={() => setManaging(true)}
         columns={columns}
         onColumnsChange={setColumns}
         viewTabs={<ViewTabs shown={shown} onShow={setShown} openId={openViewId} onOpenIdChange={setOpenViewId} />}
       />
 
+      {managing && (
+        <ManageGraphs
+          shown={shown}
+          metrics={metrics}
+          isCovered={building !== null}
+          onToggleChart={(id) => setShown(toggleChart(shown, id))}
+          onNewGraph={() => setBuilding('new')}
+          onEditGraph={setBuilding}
+          onClose={() => setManaging(false)}
+        />
+      )}
       {building && (
         <GraphBuilder
+          graph={building === 'new' ? undefined : building}
           metrics={metrics}
-          onSaved={(graph) => setShown(toggleChart(shown, graphKey(graph.graph_id)))}
-          onClose={() => setBuilding(false)}
+          // An edited graph stays where it is, on the page or not.
+          onSaved={(graph) => building === 'new' && setShown(toggleChart(shown, graphKey(graph.graph_id)))}
+          onClose={() => setBuilding(null)}
         />
       )}
 
@@ -75,7 +93,11 @@ export function DashboardPage() {
             const graphId = graphIdOf(shownId)
             if (graphId !== null) {
               const graph = graphs.items?.find((g) => g.graph_id === graphId)
-              if (graph) return <UserGraph key={shownId} graph={graph} metrics={metrics} />
+              if (graph) {
+                // An edited graph starts again: its old answers and choices are about the old definition.
+                const key = `${shownId} ${JSON.stringify(graph.definition)}`
+                return <UserGraph key={key} graph={graph} metrics={metrics} />
+              }
               return (
                 <section key={shownId} className={styles.chart} aria-label="My graph">
                   {graphs.error === null ? (

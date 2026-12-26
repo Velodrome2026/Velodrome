@@ -17,6 +17,8 @@ type Props = {
   onToggleChart: (id: ShownId) => void
   /** Opens the window for a new graph. */
   onNewGraph: () => void
+  /** Opens the drawer with all graphs. */
+  onManageGraphs: () => void
   columns: Columns
   onColumnsChange: (columns: Columns) => void
   /** The saved views, above the charts. */
@@ -32,7 +34,16 @@ const LAYOUTS: { value: Columns; label: string }[] = [
 const ALL = 'All graphs'
 
 /** What the charts show: the dates, which charts, and how many in a row. */
-export function ConfigurationPanel({ isOpen, shown, onToggleChart, onNewGraph, columns, onColumnsChange, viewTabs }: Props) {
+export function ConfigurationPanel({
+  isOpen,
+  shown,
+  onToggleChart,
+  onNewGraph,
+  onManageGraphs,
+  columns,
+  onColumnsChange,
+  viewTabs,
+}: Props) {
   const [group, setGroup] = useState<string>(ALL)
   const { graphs } = useSavedItems()
   const chip = (id: ShownId, name: string, isOff = false) => (
@@ -73,10 +84,13 @@ export function ConfigurationPanel({ isOpen, shown, onToggleChart, onNewGraph, c
 
       <div className={styles.heading}>
         <h2 className={styles.title}>Basic Graphs</h2>
-        {/* Without the list of graphs, a new one couldn't be added to it. */}
-        <Button icon={<PlusIcon />} disabled={!graphs.items} onClick={onNewGraph}>
-          New graph
-        </Button>
+        <div className={styles.actions}>
+          <Button onClick={onManageGraphs}>Manage graphs</Button>
+          {/* Without the list of graphs, a new one couldn't be added to it. */}
+          <Button icon={<PlusIcon />} disabled={!graphs.items} onClick={onNewGraph}>
+            New graph
+          </Button>
+        </div>
       </div>
       <ul className={styles.chips}>
         {CHARTS.filter((chart) => group === ALL || chart.group === group).map(({ id, name }) => (

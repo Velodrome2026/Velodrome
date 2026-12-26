@@ -1,7 +1,8 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react'
 import { ApiError, type Graph, type MetricInfo } from '../../../api'
 import type { Metrics } from '../../../charts/useMetrics'
 import { Button } from '../../../components/Button'
+import { Checkbox } from '../../../components/Checkbox'
 import { IconButton } from '../../../components/IconButton'
 import { ChartIcon, CloseIcon, PlusIcon } from '../../../components/icons'
 import { SegmentedControl } from '../../../components/SegmentedControl'
@@ -9,6 +10,7 @@ import { Select } from '../../../components/Select'
 import { Slider } from '../../../components/Slider'
 import { EmptyState, ErrorState, LoadingState } from '../../../components/States'
 import { TextField } from '../../../components/TextField'
+import { useModalDialog } from '../../../components/useModalDialog'
 import { useSavedItems } from '../../../saved/savedItems'
 import { PERIOD_TYPES, type PeriodType } from '../periodTypes'
 import {
@@ -20,8 +22,10 @@ import {
   GRAPH_TYPES,
   hasPeriodSummary,
   isAvailable,
+  leftOut,
   MAX_COMPARED,
   MAX_METRICS,
+  metricLabel,
   newCompare,
   newSeries,
   periodSummariesFor,
@@ -31,6 +35,7 @@ import {
   summariesFor,
   summaryOf,
   toDefinition,
+  toForm,
   usedSeries,
   type CompareForm,
   type GraphForm,
@@ -43,62 +48,39 @@ import { GraphPreview } from './GraphPreview'
 import { THRESHOLD_HINT } from './useGraphChoices'
 
 type Props = {
+  /** The graph to edit. Without it the window is for a new one. */
+  graph?: Graph
   metrics: Metrics
   onSaved: (graph: Graph) => void
   /** Also runs on Escape, and after a graph is saved. */
   onClose: () => void
 }
 
-/** The window for a new graph. Show it only while it is open: then it always starts empty. */
-export function GraphBuilder({ metrics, onSaved, onClose }: Props) {
+/** The window for a new graph, or to edit one. Show it only while it is open: then it never keeps what was typed before. */
+export function GraphBuilder({ graph, metrics, onSaved, onClose }: Props) {
   const titleId = useId()
-  const dialog = useRef<HTMLDialogElement>(null)
   const [isSaving, setSaving] = useState(false)
-  const isDone = useRef(false)
-  // Before the form's own effect, which puts the cursor in the name.
-  useLayoutEffect(() => {
-    if (!dialog.current!.open) dialog.current!.showModal()
-  }, [])
-  // While it saves the window stays open, or a save that fails would have nowhere to say so. Chrome lets a page refuse
-  // `cancel` only once, so Escape is stopped before it gets there. The focus is on no field then: all are off.
-  useEffect(() => {
-    if (!isSaving) return
-    const stopEscape = (e: KeyboardEvent) => e.key === 'Escape' && e.preventDefault()
-    document.addEventListener('keydown', stopEscape, true)
-    return () => document.removeEventListener('keydown', stopEscape, true)
-  }, [isSaving])
-
-  /** Not every way to close it is a key: a phone has a gesture. */
-  function handleClose() {
-    if (isSaving && !isDone.current) dialog.current!.showModal()
-    else onClose()
-  }
+  const { close, dialogProps } = useModalDialog(isSaving, onClose)
 
   return (
-    <dialog
-      ref={dialog}
-      className={styles.dialog}
-      aria-labelledby={titleId}
-      onCancel={(e) => isSaving && e.preventDefault()}
-      onClose={handleClose}
-    >
+    <dialog className={styles.dialog} aria-labelledby={titleId} {...dialogProps}>
       <div className={styles.top}>
         <h2 id={titleId} className={styles.title}>
-          New graph
+          {graph ? 'Edit graph' : 'New graph'}
         </h2>
-        <IconButton label="Close" disabled={isSaving} onClick={() => dialog.current!.close()}>
+        <IconButton label="Close" disabled={isSaving} onClick={close}>
           <CloseIcon />
         </IconButton>
       </div>
       {metrics.items ? (
         <Form
+          graph={graph}
           metrics={metrics.items}
           isSaving={isSaving}
           onSaving={setSaving}
-          onSaved={(graph) => {
-            onSaved(graph)
-            isDone.current = true
-            dialog.current!.close() // gives the focus back to the button that opened it
+          onSaved={(saved) => {
+            onSaved(saved)
+            close()
           }}
         />
       ) : metrics.error !== null ? (
@@ -111,16 +93,17 @@ export function GraphBuilder({ metrics, onSaved, onClose }: Props) {
 }
 
 type FormProps = {
+  graph?: Graph
   metrics: MetricInfo[]
   isSaving: boolean
   onSaving: (isSaving: boolean) => void
   onSaved: (graph: Graph) => void
 }
 
-function Form({ metrics, isSaving, onSaving, onSaved }: FormProps) {
+function Form({ graph, metrics, isSaving, onSaving, onSaved }: FormProps) {
   const { graphs } = useSavedItems()
-  const [name, setName] = useState('')
-  const [form, setForm] = useState<GraphForm>(EMPTY_FORM)
+  const [name, setName] = useState(graph?.name ?? '')
+  const [form, setForm] = useState<GraphForm>(() => (graph ? toForm(graph.definition, metrics) : EMPTY_FORM))
   const [nameError, setNameError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const nameField = useRef<HTMLInputElement>(null)
@@ -134,6 +117,7 @@ function Form({ metrics, isSaving, onSaving, onSaved }: FormProps) {
 
   const change = (next: Partial<GraphForm>) => setForm((last) => ({ ...last, ...next }))
   const definition = useMemo(() => toDefinition(form, metrics), [form, metrics])
+  const notes = graph ? leftOut(graph.definition, form, metrics) : []
 
   async function save(event: FormEvent) {
     event.preventDefault()
@@ -142,7 +126,8 @@ function Form({ metrics, isSaving, onSaving, onSaved }: FormProps) {
     setError(null)
     onSaving(true)
     try {
-      onSaved(await graphs.create({ name: name.trim(), definition }))
+      const input = { name: name.trim(), definition }
+      onSaved(await (graph ? graphs.update(graph.graph_id, input) : graphs.create(input)))
     } catch (failure) {
       onSaving(false)
       const { message } = failure as Error
@@ -173,6 +158,13 @@ function Form({ metrics, isSaving, onSaving, onSaved }: FormProps) {
             required
             onChange={(e) => setName(e.target.value)}
           />
+          {notes.length > 0 && (
+            <div className={styles.notes} role="note" aria-label="Left out when you save">
+              {notes.map((note) => (
+                <p key={note}>{note}</p>
+              ))}
+            </div>
+          )}
           <MetricFields form={form} metrics={metrics} onChange={change} />
           {form.type !== 'bar_total' && <TimeFields form={form} metrics={metrics} onChange={change} />}
           {form.type === 'line' && <CompareFields form={form} onChange={change} />}
@@ -206,7 +198,7 @@ function Form({ metrics, isSaving, onSaving, onSaved }: FormProps) {
       <section className={styles.preview} aria-label="Preview">
         <h3 className={styles.previewTitle}>Preview with made-up data</h3>
         {definition ? (
-          <GraphPreview key={form.type} name={name.trim() || 'New graph'} definition={definition} metrics={metrics} />
+          <GraphPreview key={form.type} name={name.trim() || (graph?.name ?? 'New graph')} definition={definition} metrics={metrics} />
         ) : (
           <EmptyState title="Choose a metric" icon={<ChartIcon />}>
             The graph appears here while you build it
@@ -228,12 +220,6 @@ const METRIC_GROUPS: { group: MetricInfo['group']; label: string }[] = [
   { group: 'weight', label: 'Weight' },
   { group: 'wellness', label: 'Questionnaire' },
 ]
-
-/** "Best power 5 s [W/kg]": watts and W/kg have the same name. */
-function metricLabel(metric: MetricInfo): string {
-  const name = metric.unit && metric.unit !== metric.name ? `${metric.name} [${metric.unit}]` : metric.name
-  return isAvailable(metric) ? name : `${name} - Not available yet`
-}
 
 function MetricFields({ form, metrics, onChange }: PartProps) {
   const lines = usedSeries(form)
@@ -439,12 +425,3 @@ function CompareFields({ form, onChange }: Omit<PartProps, 'metrics'>) {
     </div>
   )
 }
-
-type CheckboxProps = { label: string; checked: boolean; onChange: (checked: boolean) => void }
-
-const Checkbox = ({ label, checked, onChange }: CheckboxProps) => (
-  <label className={styles.checkbox}>
-    <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-    {label}
-  </label>
-)
