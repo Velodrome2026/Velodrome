@@ -14,6 +14,8 @@ import styles from './ConfigurationPanel.module.css'
 type Props = {
   isOpen: boolean
   shown: ShownId[]
+  /** These have no chip. */
+  unticked: ShownId[]
   onToggleChart: (id: ShownId) => void
   /** Opens the window for a new graph. */
   onNewGraph: () => void
@@ -37,6 +39,7 @@ const ALL = 'All graphs'
 export function ConfigurationPanel({
   isOpen,
   shown,
+  unticked,
   onToggleChart,
   onNewGraph,
   onManageGraphs,
@@ -59,6 +62,9 @@ export function ConfigurationPanel({
       {name}
     </button>
   )
+  const inMenu = CHARTS.filter(({ id }) => !unticked.includes(id))
+  const ofGroup = inMenu.filter((chart) => group === ALL || chart.group === group)
+  const ownInMenu = graphs.items?.filter((graph) => !unticked.includes(graphKey(graph.graph_id))) ?? []
   return (
     <section className={styles.panel} aria-label="Configuration" hidden={!isOpen}>
       <div className={styles.controls}>
@@ -92,8 +98,15 @@ export function ConfigurationPanel({
           </Button>
         </div>
       </div>
+      {ofGroup.length === 0 && (
+        <p className={styles.empty}>
+          {inMenu.length === 0
+            ? 'No basic graphs are ticked. Tick them in "Manage graphs" to choose them here.'
+            : `No graphs of the type ${group} are ticked. Tick them in "Manage graphs" to choose them here.`}
+        </p>
+      )}
       <ul className={styles.chips}>
-        {CHARTS.filter((chart) => group === ALL || chart.group === group).map(({ id, name }) => (
+        {ofGroup.map(({ id, name }) => (
           <li key={id}>
             {isAvailable(id) ? (
               chip(id, name)
@@ -107,11 +120,14 @@ export function ConfigurationPanel({
 
       <h2 className={styles.title}>My Graphs</h2>
       {graphs.error !== null && <ErrorState onRetry={graphs.retryLoad}>{graphs.error}</ErrorState>}
+      {graphs.items && graphs.items.length > 0 && ownInMenu.length === 0 && (
+        <p className={styles.empty}>None of your graphs are ticked. Tick them in "Manage graphs" to choose them here.</p>
+      )}
       {graphs.items && (
         <div className={styles.chips}>
-          {graphs.items.length > 0 && (
+          {ownInMenu.length > 0 && (
             <ul className={styles.ownGraphs} aria-label="My Graphs">
-              {graphs.items.map((graph) => (
+              {ownInMenu.map((graph) => (
                 <li key={graph.graph_id} title={graph.name}>
                   {chip(graphKey(graph.graph_id), graph.name)}
                 </li>

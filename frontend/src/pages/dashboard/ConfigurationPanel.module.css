@@ -71,6 +71,11 @@
   gap: var(--space-2);
 }
 
+.empty {
+  margin-bottom: var(--space-2);
+  color: var(--color-text-subtle);
+}
+
 .chips {
   display: flex;
   flex-wrap: wrap;

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test, vi } from 'vitest'
 import type { Graph, View } from '../../../api'
 import { ACCOUNTS, fakeApi, METRICS, tokenOf, values } from '../../../test/fakeApi'
-import { CHARTS } from '../charts'
+import { CHARTS, viewCharts } from '../charts'
 import { chartDetails, graphDetails } from './details'
 
 // jsdom can't lay out a drawing, so ECharts is replaced and only what it is told is checked.
@@ -28,6 +28,7 @@ const DOTS = graph(4, 'Dots', {
 
 type Api = ReturnType<typeof fakeApi>
 const setShown = (ids: string[]) => localStorage.setItem(`velodrome.charts.${COACH}`, JSON.stringify(ids))
+const setUnticked = (ids: string[]) => localStorage.setItem(`velodrome.unticked.${COACH}`, JSON.stringify(ids))
 const withGraphs = (...coachGraphs: Graph[]) => fakeApi({ coachGraphs, summary: values })
 
 beforeEach(() => {
@@ -66,6 +67,12 @@ const answer = (name: 'Delete' | 'Cancel') => userEvent.click(question().getByRo
 const cards = () => [...document.querySelectorAll('main section[data-kind] h2')].map((title) => title.textContent)
 const chip = (name: string) =>
   within(screen.getByRole('region', { name: 'Configuration' })).getByRole('button', { name })
+const hasChip = (name: string) =>
+  within(screen.getByRole('region', { name: 'Configuration' })).queryByRole('button', { name }) !== null
+const ownChips = () =>
+  within(within(screen.getByRole('region', { name: 'Configuration' })).getByRole('list', { name: 'My Graphs' }))
+    .getAllByRole('button')
+    .map((button) => button.textContent)
 const auth = { Authorization: `Bearer ${tokenOf(ACCOUNTS.coach)}` }
 
 async function edit(name: string) {
@@ -75,29 +82,97 @@ async function edit(name: string) {
 
 // --- The lists
 
-test('it lists both kinds, and the questionnaire can not be switched on', async () => {
+test('it lists both kinds, all ticked at first, and a questionnaire graph can be left out of the menu', async () => {
   await open()
   expect(names('My Graphs')).toEqual(['Lines', 'Totals', 'Bars', 'Dots'])
   expect(names('Basic Graphs')).toHaveLength(21)
   expect(names('Basic Graphs').filter((name) => name!.endsWith(' · Not available yet'))).toHaveLength(9)
   const sleep = box('Sleep hours · Not available yet')
-  await userEvent.click(sleep)
+  expect(drawer().queryAllByRole('checkbox', { checked: false })).toEqual([])
+  expect(chip('Sleep hours · Not available yet')).toHaveAttribute('aria-disabled', 'true')
+  fireEvent.click(sleep)
   expect(sleep).not.toBeChecked()
+  expect(hasChip('Sleep hours · Not available yet')).toBe(false)
   expect(cards()).toEqual([])
   await press('Close')
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
 
-test('a box shows and hides a graph, like its chip', async () => {
+test('unticking takes a graph out of the menu and off the page, and ticking brings back only its chip', async () => {
+  setShown(['climb-trend', 'graph-2', 'graph-1'])
+  const api = await open()
+  fireEvent.click(box('Totals'))
+  fireEvent.click(box('Climb Trend')) // right after it
+  expect([hasChip('Totals'), hasChip('Climb Trend')]).toEqual([false, false])
+  expect(cards()).toEqual(['Lines'])
+  await open(api)
+  expect([box('Totals'), box('Climb Trend'), box('Lines')].map((b) => (b as HTMLInputElement).checked)).toEqual([false, false, true])
+  fireEvent.click(box('Totals'))
+  expect(chip('Totals')).toHaveAttribute('aria-pressed', 'false')
+  expect(cards()).toEqual(['Lines'])
+  expect(ownChips()).toEqual(['Lines', 'Totals', 'Bars', 'Dots'])
+})
+
+test('what is on the page is in the menu, also when the browser kept it as unticked', async () => {
   setShown(['climb-trend'])
-  await open()
-  expect(box('Climb Trend')).toBeChecked()
-  await userEvent.click(box('Totals'))
-  expect(cards()).toEqual(['Totals', 'Climb Trend'])
-  expect(chip('Totals')).toHaveAttribute('aria-pressed', 'true')
-  await userEvent.click(box('Climb Trend'))
-  expect(cards()).toEqual(['Totals'])
+  setUnticked(['climb-trend'])
+  await openPage(withGraphs())
+  expect(chip('Climb Trend')).toHaveAttribute('aria-pressed', 'true')
+  fireEvent.click(chip('Climb Trend'))
   expect(chip('Climb Trend')).toHaveAttribute('aria-pressed', 'false')
+})
+
+test('another user has their own menu', async () => {
+  setUnticked(['climb-trend'])
+  await openApp({ as: 'admin' })
+  fireEvent.click(screen.getByText('Configure'))
+  expect(hasChip('Climb Trend')).toBe(true)
+})
+
+test('a new graph is in the menu and on the page, whatever is unticked', async () => {
+  setUnticked(['graph-1', 'climb-trend'])
+  await open(withGraphs(LINE, TOTAL))
+  await press('New graph')
+  const builder = within(screen.getByRole('dialog', { name: 'New graph' }))
+  fireEvent.change(await builder.findByLabelText('Name'), { target: { value: 'Load' } })
+  fireEvent.change(builder.getByLabelText('Metric'), { target: { value: 'tss' } })
+  await userEvent.click(builder.getByRole('button', { name: 'Save graph' }))
+  await waitFor(() => expect(cards()).toEqual(['Load']))
+  expect(ownChips()).toEqual(['Totals', 'Load'])
+})
+
+test('a graph made after a view was saved stays in the menu when that view is opened', async () => {
+  const older: View = { view_id: 1, name: 'Older', ...viewCharts(['graph-2'], ['graph-1'], [LINE, TOTAL]) }
+  const load = { ...DOTS, name: 'Load' }
+  const api = await openPage(fakeApi({ coachGraphs: [LINE, TOTAL, load], coachViews: [older], summary: values }))
+  fireEvent.click(tab('Older'))
+  expect(cards()).toEqual(['Totals'])
+  const isStillThere = () => {
+    expect(ownChips()).toEqual(['Totals', 'Load'])
+    expect(updateButton()).not.toBeInTheDocument()
+  }
+  isStillThere()
+  fireEvent.click(tab('Manage graphs'))
+  expect(box('Load')).toBeChecked()
+  await openPage(api)
+  expect(tab('Older')).toHaveAttribute('aria-pressed', 'true')
+  isStillThere()
+  fireEvent.click(tab('Older'))
+  expect(tab('Older')).toHaveAttribute('aria-pressed', 'false')
+  isStillThere()
+})
+
+test('a list with nothing ticked says where to tick', async () => {
+  setUnticked([...CHARTS.map(({ id }) => id).filter((id) => id !== 'best-powers'), 'graph-1'])
+  await openPage(withGraphs(LINE))
+  expect(await screen.findByText(/^None of your graphs are ticked\. .*"Manage graphs"/)).toBeInTheDocument()
+  fireEvent.change(screen.getByLabelText('Current type'), { target: { value: 'Training' } })
+  expect(screen.getByText(/^No graphs of the type Training are ticked\. .*"Manage graphs"/)).toBeInTheDocument()
+  expect(screen.getByText(/^Open Configure and pick charts/)).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Manage graphs' }))
+  fireEvent.click(box('Best Powers'))
+  expect(screen.getByText(/^No basic graphs are ticked\. .*"Manage graphs"/)).toBeInTheDocument()
+  expect(screen.getByText('No graphs are ticked. Open Configure and tick some in Manage graphs')).toBeInTheDocument()
 })
 
 test('without own graphs it says so, and a new one can be made', async () => {
@@ -118,7 +193,7 @@ test('when the own graphs can not be loaded the others still work, and trying ag
   await open(api)
   expect(drawer().getByRole('alert')).toHaveTextContent(DOWN)
   await userEvent.click(box('Climb Trend'))
-  expect(cards()).toEqual(['Climb Trend'])
+  expect(hasChip('Climb Trend')).toBe(false)
   await press('Try again')
   await waitFor(() => expect(names('My Graphs')).toEqual(['Lines']))
 })
@@ -246,7 +321,7 @@ test('editing a hidden graph leaves it hidden, and closing without saving change
   await save()
   await isSaved()
   expect(names('My Graphs')).toEqual(['Lines', 'Totals', 'Bars', 'Hard days'])
-  expect(box('Hard days')).not.toBeChecked()
+  expect(chip('Hard days')).toHaveAttribute('aria-pressed', 'false')
   expect(cards()).toEqual([])
 })
 
@@ -304,8 +379,8 @@ test('the window says what it can not keep of a graph', async () => {
 
 // --- Deleting
 
-const BOTH: View = { view_id: 1, name: 'Both', shown: [{ graph_id: 4 }, { basic: 'climb-trend' }], available: [] }
-const ONLY: View = { view_id: 2, name: 'Only dots', shown: [{ graph_id: 4 }], available: [] }
+const BOTH: View = { view_id: 1, name: 'Both', ...viewCharts(['graph-4', 'climb-trend'], [], [LINE, DOTS]) }
+const ONLY: View = { view_id: 2, name: 'Only dots', ...viewCharts(['graph-4'], [], [LINE, DOTS]) }
 const withViews = () => fakeApi({ coachGraphs: [LINE, DOTS], coachViews: [BOTH, ONLY], summary: values })
 const setOpenView = ({ view_id }: View) => localStorage.setItem(`velodrome.view.${COACH}`, String(view_id))
 const tab = (name: string) => screen.getByRole('button', { name })
@@ -314,12 +389,20 @@ const updateButton = () => screen.queryByRole('button', { name: 'Update view' })
 test('deleting asks first, and names the views that use the graph', async () => {
   const api = await open(withViews())
   await press('Delete: Lines')
-  expect(question().getByText(/No saved view uses it\.$/)).toBeInTheDocument()
+  expect(question().getByText(/No saved view shows it\.$/)).toBeInTheDocument()
   await answer('Cancel')
   await press('Delete: Dots')
-  expect(question().getByText(/"Dots" will be deleted\..* "Both" and "Only dots" use it\./)).toBeInTheDocument()
+  expect(question().getByText(/"Dots" will be deleted\..* "Both" and "Only dots" show it\./)).toBeInTheDocument()
   await answer('Cancel')
   expect(api.storedGraphs()).toEqual([LINE, DOTS])
+})
+
+test('without the saved views the question does not say which ones show the graph', async () => {
+  const api = withViews()
+  api.fail('/api/views', DOWN)
+  await open(api)
+  fireEvent.click(drawer().getByRole('button', { name: 'Delete: Dots' }))
+  expect(question().getByText(/Saved views that show it stay, without this graph\.$/)).toBeInTheDocument()
 })
 
 test('the views of a deleted graph still open, also one that held nothing else', async () => {
@@ -342,6 +425,39 @@ test('the views of a deleted graph still open, also one that held nothing else',
   expect(updateButton()).not.toBeInTheDocument()
 })
 
+test('a view keeps its own menu: opened, changed, updated and renamed', async () => {
+  const small: View = { view_id: 1, name: 'Small', ...viewCharts(['graph-4'], ['climb-trend', 'graph-1'], [LINE, DOTS]) }
+  const api = await openPage(fakeApi({ coachGraphs: [LINE, DOTS], coachViews: [small], summary: values }))
+  expect(hasChip('Climb Trend')).toBe(true)
+  fireEvent.click(tab('Small'))
+  expect([hasChip('Climb Trend'), ownChips()]).toEqual([false, ['Dots']])
+  expect(updateButton()).not.toBeInTheDocument()
+  fireEvent.click(tab('Manage graphs'))
+  fireEvent.click(box('Lines'))
+  expect(cards()).toEqual(['Dots']) // only the menu differs
+  await userEvent.click(tab('Options: Small'))
+  await userEvent.click(tab('Rename'))
+  fireEvent.change(screen.getByLabelText('New name for Small'), { target: { value: 'Tiny' } })
+  await userEvent.click(tab('Save'))
+  await waitFor(() => expect(api.storedViews()).toEqual([{ ...small, name: 'Tiny' }]))
+  await userEvent.click(updateButton()!)
+  await waitFor(() => expect(updateButton()).not.toBeInTheDocument())
+  expect(api.storedViews()[0].available).toEqual([...small.available.slice(0, -1), { graph_id: 1 }, { graph_id: 4 }])
+})
+
+test('a new view is saved with the menu as it is', async () => {
+  setUnticked(['climb-trend', 'graph-1'])
+  const api = await openPage(withGraphs(LINE, DOTS))
+  fireEvent.click(tab('Save current view'))
+  fireEvent.change(screen.getByLabelText('Name of the new view'), { target: { value: 'Small' } })
+  await userEvent.click(tab('Save'))
+  await waitFor(() => expect(api.storedViews()).toHaveLength(1))
+  const { available } = api.storedViews()[0]
+  expect(available).toHaveLength(21 - 1 + 1)
+  expect(available).not.toContainEqual({ basic: 'climb-trend' })
+  expect(available.at(-1)).toEqual({ graph_id: 4 })
+})
+
 test('a view with a deleted graph can still be renamed', async () => {
   const api = await openPage(fakeApi({ coachViews: [BOTH] }))
   await userEvent.click(tab('Options: Both'))
@@ -358,7 +474,6 @@ test('a delete that fails keeps the graph and says why', async () => {
   await press('Delete: Dots')
   await answer('Delete')
   expect(await drawer().findByRole('alert')).toHaveTextContent(`"Dots" was not deleted. ${DOWN}`)
-  expect(box('Dots')).toBeChecked()
   expect(cards()).toEqual(['Dots'])
 })
 

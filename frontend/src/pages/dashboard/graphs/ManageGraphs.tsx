@@ -14,22 +14,23 @@ import { chartDetails, graphDetails, type Detail } from './details'
 import styles from './ManageGraphs.module.css'
 
 type Props = {
-  /** The charts and graphs on the page. */
-  shown: ShownId[]
+  /** The charts and graphs that are left out of the configuration menu. */
+  unticked: ShownId[]
   metrics: Metrics
   /** The graph builder is open above it. */
   isCovered: boolean
-  onToggleChart: (id: ShownId) => void
+  onToggleTick: (id: ShownId) => void
   onNewGraph: () => void
   onEditGraph: (graph: Graph) => void
   /** Also runs on Escape. */
   onClose: () => void
 }
 
-/** A drawer with the user's own graphs and the ready-made ones: show, hide, look into, edit and delete. */
-export function ManageGraphs({ shown, metrics, isCovered, onToggleChart, onNewGraph, onEditGraph, onClose }: Props) {
+/** A drawer with the user's own graphs and the ready-made ones: tick those for the menu, look into, edit and delete. */
+export function ManageGraphs({ unticked, metrics, isCovered, onToggleTick, onNewGraph, onEditGraph, onClose }: Props) {
   const { graphs, views } = useSavedItems()
   const titleId = useId()
+  const hintId = useId()
   const title = useRef<HTMLHeadingElement>(null)
   /** The graph that the user is asked about. */
   const [asking, setAsking] = useState<Graph | null>(null)
@@ -60,8 +61,8 @@ export function ManageGraphs({ shown, metrics, isCovered, onToggleChart, onNewGr
     <GraphRow
       key={id}
       name={name}
-      isShown={shown.includes(id)}
-      onToggle={() => onToggleChart(id)}
+      isTicked={!unticked.includes(id)}
+      onToggle={() => onToggleTick(id)}
       metrics={metrics}
       describe={describe}
       {...rest}
@@ -70,7 +71,7 @@ export function ManageGraphs({ shown, metrics, isCovered, onToggleChart, onNewGr
 
   return (
     <>
-      <dialog className={styles.drawer} aria-labelledby={titleId} {...dialogProps}>
+      <dialog className={styles.drawer} aria-labelledby={titleId} aria-describedby={hintId} {...dialogProps}>
         <div className={styles.top}>
           <h2 ref={title} id={titleId} className={styles.title} tabIndex={-1}>
             Manage graphs
@@ -88,6 +89,9 @@ export function ManageGraphs({ shown, metrics, isCovered, onToggleChart, onNewGr
           </p>
         )}
         <div className={styles.lists}>
+          <p id={hintId} className={styles.hint}>
+            Ticked graphs can be chosen in the configuration menu. Unticking one also takes it off the page.
+          </p>
           <h3 className={styles.listTitle}>My Graphs</h3>
           {graphs.error !== null ? (
             <ErrorState onRetry={graphs.retryLoad}>{graphs.error}</ErrorState>
@@ -138,25 +142,25 @@ export function ManageGraphs({ shown, metrics, isCovered, onToggleChart, onNewGr
 
 /** What happens to the saved views that show the graph. `views` is null when they aren't known. */
 function viewsText(graph: Graph, views: View[] | null): string {
-  if (views === null) return 'Saved views that use it stay, without this graph.'
+  if (views === null) return 'Saved views that show it stay, without this graph.'
   const names = views.filter((view) => chartsOfView(view).includes(graphKey(graph.graph_id))).map(({ name }) => `"${name}"`)
-  if (names.length === 0) return 'No saved view uses it.'
-  if (names.length === 1) return `The saved view ${names[0]} uses it. The view stays, without this graph.`
-  return `The saved views ${names.slice(0, -1).join(', ')} and ${names.at(-1)} use it. The views stay, without this graph.`
+  if (names.length === 0) return 'No saved view shows it.'
+  if (names.length === 1) return `The saved view ${names[0]} shows it. The view stays, without this graph.`
+  return `The saved views ${names.slice(0, -1).join(', ')} and ${names.at(-1)} show it. The views stay, without this graph.`
 }
 
 type RowExtras = { isAvailable?: boolean; actions?: ReactNode }
 
 type RowProps = RowExtras & {
   name: string
-  isShown: boolean
+  isTicked: boolean
   onToggle: () => void
   metrics: Metrics
   /** null: there is nothing to describe yet. */
   describe: (metrics: MetricInfo[]) => Detail[] | null
 }
 
-function GraphRow({ name, isShown, onToggle, metrics, describe, isAvailable: canShow = true, actions }: RowProps) {
+function GraphRow({ name, isTicked, onToggle, metrics, describe, isAvailable: canShow = true, actions }: RowProps) {
   const [isOpen, setOpen] = useState(false)
   const detailsId = useId()
   return (
@@ -165,9 +169,7 @@ function GraphRow({ name, isShown, onToggle, metrics, describe, isAvailable: can
         <div className={styles.name}>
           <Checkbox
             label={canShow ? name : `${name} · Not available yet`}
-            checked={isShown}
-            // One that is already on, from the browser's storage or a view, can still be switched off.
-            isOff={!canShow && !isShown}
+            checked={isTicked}
             onChange={onToggle}
           />
         </div>
