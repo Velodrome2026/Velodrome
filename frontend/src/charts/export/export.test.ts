@@ -84,6 +84,19 @@ test('CSV has the title, dates, riders and units; missing is empty and zero is 0
   )
 })
 
+test('lines across short gaps are in the picture, and change nothing in the table, CSV or Excel', async () => {
+  const joined = { ...DATA, joinsShortGaps: true } as ChartData
+  const thin = (svg: string) => svg.match(/<path[^>]*stroke-opacity="0\.35"[^>]*>/g) ?? []
+  const [picture, before] = [await download('svg', { data: joined }), await download('svg')]
+  expect(thin(picture.text)).toHaveLength(1) // Ada has one gap, and Ben has none
+  expect(/ d="([^"]*)"/.exec(thin(picture.text)[0]!)![1]).toMatch(/^M[^ML]*L[^ML]*$/) // straight, from day to day
+  expect(thin(before.text)).toHaveLength(0)
+  expect(buildTable(joined, [ADA, BEN])).toEqual(buildTable(DATA, [ADA, BEN]))
+  for (const format of ['csv', 'xlsx'] as const) {
+    expect((await download(format, { data: joined })).bytes).toEqual((await download(format)).bytes)
+  }
+})
+
 test('CSV text with a comma or quotes stays one cell, and is never a formula', async () => {
   const { text } = await download('csv', { data: TOTALS, riders: [{ ...ADA, name: '=Ada, "A"' }] })
   expect(text).toContain('\r\n"\'=Ada, ""A""",500,\r\n')
@@ -211,6 +224,17 @@ test.each([
   const lines = [...svg.querySelectorAll('path[stroke-width="2"][fill="none"]')].map((path) => path.getAttribute('d'))
   expect(lines.filter((d) => /[CL]/.test(d!))).toEqual([]) // no line through other periods
   expect(svg.querySelectorAll('path[stroke-width="1.5"]')).toHaveLength(2) // the average lines
+})
+
+test('a picture zoomed onto one day has no line across a gap', async () => {
+  const data = { ...DATA, joinsShortGaps: true } as ChartData
+  const points = async (day: number) => {
+    const { text } = await download('svg', { data, riders: [ADA], zoom: zoomTo(day, day) })
+    // ECharts keeps the path, but there is no line in it.
+    for (const path of text.match(/<path[^>]*stroke-opacity="0\.35"[^>]*>/g) ?? []) expect(path).not.toMatch(/ d="[^"]*L/)
+    return text.match(/<path[^>]*transform="matrix/g)?.length ?? 0
+  }
+  expect([await points(0), await points(1), await points(2)]).toEqual([1, 0, 1]) // the second day is missing
 })
 
 test('a zoom that reaches the last week ends on the last day that was asked for', () => {

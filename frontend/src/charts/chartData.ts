@@ -50,6 +50,8 @@ export type ChartData =
       lineEnds?: string[]
       /** Points were left out on purpose, so a period without one isn't said to have no data. */
       isFiltered?: boolean
+      /** For a line of days: straight lines, and a thin one across a short gap. The missing days stay null. */
+      joinsShortGaps?: boolean
     }
   | { kind: 'bars'; summary: SummaryResult; metrics: Metric[] }
   | { kind: 'radar'; summary: SummaryResult; metrics: Metric[]; levels?: Level[] }

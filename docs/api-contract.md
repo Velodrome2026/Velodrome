@@ -29,7 +29,8 @@ http://localhost:8000/docs.
 
 ## Rules for every endpoint
 
-- **Missing is `null`, never 0.** Charts draw a gap for it.
+- **Missing is `null`, never 0.** Charts draw a gap for it. The seven ready-made daily line charts cross a gap
+  of 1 to 7 days with a thin line, which is drawing only: the value stays `null`.
 - **Units** are in the field name or in the metric. Watts and W/kg are separate metrics (`power_5s_w`, `power_5s_wkg`).
 - **Dates** are `YYYY-MM-DD`, and `start_date` and `end_date` are both included. Times have no timezone. The browser formats them.
 - **Weeks** start on Monday. A period is named by its first day.

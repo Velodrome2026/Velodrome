@@ -12,6 +12,10 @@ export type ChartSettings = { showAverage: boolean; groupBy: GroupBy }
 
 /** With more periods than this, a marker on every point would hide the line. */
 const MAX_MARKED_PERIODS = 31
+/** With `joinsShortGaps`: up to this many missing days in a row are crossed by a thin line. More stay a gap. */
+const MAX_JOINED_DAYS = 7
+/** With `joinsShortGaps`: every day has a marker up to this many days. Each is an element, and thousands are slow. */
+const MAX_MARKED_DAYS = 100
 /** With more bars than this, the text on and under them would overlap. The tooltip still has every number. */
 const MAX_LABELLED_BARS = 18
 /** With more bars than this, a user's own names and values stand upright: a card can be a third of the page. */
@@ -186,10 +190,14 @@ export function zoomedOption(option: EChartsCoreOption, zoom: ZoomRange[]): ECha
     // the tooltip finds there. So the others are filtered out. One period has no line that could get a gap.
     dataZoom: [{ ...DATES_ZOOM, filterMode: only === undefined ? 'none' : 'filter' }],
     series: (option.series as DrawnSeries[]).map(({ type, data }) =>
-      type === 'line' ? { data: only === undefined ? data : data.map((item, i) => (i === only ? marked(item) : item)) } : {},
+      type === 'line' ? { data: only === undefined ? data : onePeriod(data, only) } : {},
     ),
   }
 }
+
+/** The data of the lines across gaps has pairs, not an item per period. One period has no gap to cross. */
+const onePeriod = (data: DrawnSeries['data'], only: number) =>
+  Array.isArray(data[0]) ? [] : data.map((item, i) => (i === only ? marked(item) : item))
 
 type DrawnSeries = { type: string; data: (number | null | { value: number | null; symbol: string })[] }
 
@@ -325,7 +333,46 @@ function riderSeries(data: TimeData, rider: ChartLine, showAverage: boolean, the
       symbol: isMarked(values, i) ? HOLLOW_MARKERS[rider.shape] : 'none',
     })),
   }
-  return low && high ? [...band(rider, low, high, color), line] : [line]
+  const smooth = data.joinsShortGaps ? 0 : line.smooth
+  const lines = data.joinsShortGaps ? [...gapLine(values, color), { ...line, smooth, ...dayMarkers(rider, values) }] : [line]
+  return low && high ? [...band(rider, low, high, color, smooth), ...lines] : lines
+}
+
+/** The days with their markers: hollow in a month, small and filled in longer ranges, and in the longest only for a day alone. */
+function dayMarkers({ shape }: ChartRider, values: (number | null)[]) {
+  if (values.length <= MAX_MARKED_PERIODS) return { symbol: HOLLOW_MARKERS[shape], symbolSize: 6, data: values }
+  if (values.length <= MAX_MARKED_DAYS) return { symbol: MARKERS[shape], symbolSize: 5, data: values }
+  const data = values.map((value, i) => ({ value, symbol: isMarked(values, i) ? MARKERS[shape] : 'none' }))
+  return { symbol: MARKERS[shape], symbolSize: 4, data }
+}
+
+/**
+ * The thin lines across short gaps. A series of its own, with only the measured days at both sides of each gap, so no
+ * value is made up. Not a markLine: ECharts leaves that out when one of its ends is outside the zoom.
+ */
+function gapLine(values: (number | null)[], color: string): object[] {
+  const gaps = shortGaps(values)
+  if (gaps.length === 0) return []
+  const line = {
+    type: 'line',
+    silent: true,
+    tooltip: { trigger: 'none' }, // its points are not days, so the tooltip must not count them
+    symbol: 'none',
+    z: 1, // behind the riders' own lines
+    lineStyle: { color, width: 1, opacity: 0.35 },
+    // The null keeps one gap from being joined to the next.
+    data: gaps.flatMap(([from, to]) => [[from, values[from]], [to, values[to]], [to, null]]),
+  }
+  return [line]
+}
+
+/** The measured days at both sides of each short gap, by their place. */
+export function shortGaps(values: (number | null)[]): [from: number, to: number][] {
+  const measured = values.flatMap((value, i) => (value === null ? [] : [i]))
+  return measured.slice(1).flatMap((to, n): [number, number][] => {
+    const missing = to - measured[n] - 1
+    return missing >= 1 && missing <= MAX_JOINED_DAYS ? [[measured[n], to]] : []
+  })
 }
 
 /** A value between two gaps has no line to show it, so it always gets a marker. */
@@ -335,14 +382,14 @@ export function isMarked(values: (number | null)[], i: number): boolean {
 }
 
 /** The area between the lowest and highest value: an invisible line at `low`, with the difference stacked on it. */
-function band(rider: ChartRider, low: (number | null)[], high: (number | null)[], color: string) {
+function band(rider: ChartRider, low: (number | null)[], high: (number | null)[], color: string, smooth: number) {
   const base = {
     type: 'line',
     stack: `band-${rider.riderId}`,
     stackStrategy: 'all', // also below zero degrees
     symbol: 'none',
     silent: true,
-    smooth: 0.3,
+    smooth,
     smoothMonotone: 'x',
     lineStyle: { opacity: 0 },
   }
