@@ -178,9 +178,10 @@ the list when somebody says they asked.
 typed it. A stranger can ask first with a coach's email and a password of their own; the coach's own request then
 changes nothing, and approving would let the stranger in. So asking "did you sign up?" is not enough:
 
-1. If the person never asked for an account, reject the request.
-2. If they did, let them try to sign in on the site, with the password they chose:
-   - "Your account is waiting for an admin's approval": the stored password is theirs. Approve.
+1. Contact the person through a phone number or address the team already has. The name in the list proves nothing: a
+   stranger can use a coach's name with a similar address. If the person never asked for an account, reject the request.
+2. If they did, let them try to sign in on the site with the password they chose, and ask which email they used:
+   - "Your account is waiting for an admin's approval": the stored password is theirs. Approve exactly that address.
    - "Wrong email or password": it may be somebody else's. Reject, and ask them to sign up again. Then repeat this step.
 
 An administrator runs this on the VM, with the same admin login as for migrations:
@@ -194,7 +195,8 @@ C:\VelodromeApp\python313\python.exe -m velodrome.accounts.requests reject 'name
 ```
 
 Keep the single quotes: without them PowerShell can run part of an address as a command. New requests can only have
-plain addresses, but older pending accounts were never checked for that.
+plain addresses, but older pending accounts were never checked for that: if an address contains a quote or starts with
+`-`, don't paste it; ask a developer.
 
 Each run first prints the server and database. The role is required: an admin or coach sees all rider data, a guest none.
 Rejecting deletes the request, so the person can ask again. Only pending accounts can be changed this way.

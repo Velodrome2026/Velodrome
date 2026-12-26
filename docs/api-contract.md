@@ -55,7 +55,7 @@ http://localhost:8000/docs.
   | 422 | The request breaks the contract. Here `detail` is FastAPI's list of problems, so show a general message instead. Only sign-up answers a sentence: what to correct |
   | 429 | Too many failed logins, or too many sign-ups. `Retry-After` has the seconds to wait |
   | 501 | The metric is in the contract but not built yet: the questionnaire until #40. One such metric refuses the whole request, so ask for it separately |
-  | 503 | The database is not available |
+  | 503 | The database is not available. At sign-up also: the server has no memory left to hash the password |
 
 ## How a chart gets its values
 
