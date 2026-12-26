@@ -58,21 +58,72 @@ export const existing = (ids: ShownId[], graphs: Graph[] | null): ShownId[] =>
 export const toggleChart = (shown: ShownId[], id: ShownId): ShownId[] =>
   shown.includes(id) ? shown.filter((other) => other !== id) : [id, ...shown]
 
-// --- What a saved view stores (docs/api-contract.md)
+const isOwn = (id: ShownId) => graphIdOf(id) !== null
+
+// --- What a saved view stores (docs/api-contract.md): the charts on the page, and the menu they are chosen from
+
+const idsOf = (refs: View['shown']): ShownId[] =>
+  refs.flatMap(({ basic, graph_id }) => basic ?? (graph_id ? graphKey(graph_id) : []))
 
 /** The view's charts and graphs, also graphs that were deleted since: see `existing`. */
-export const chartsOfView = (view: View): ShownId[] =>
-  view.shown.flatMap(({ basic, graph_id }) => basic ?? (graph_id ? graphKey(graph_id) : []))
+export const chartsOfView = (view: View): ShownId[] => idsOf(view.shown)
+
+/** What is on the page is always in the menu, whatever the view says. */
+const menuOfView = (view: View): ShownId[] => [...new Set(idsOf([...view.shown, ...view.available]))]
+
+/** All charts and graphs, in the order of the menu. `known` are the own graphs to go by while the list isn't there. */
+const everyId = (graphs: Graph[] | null, known: ShownId[]): ShownId[] => [
+  ...CHARTS.map(({ id }) => id),
+  ...(graphs ? graphs.map((graph) => graphKey(graph.graph_id)) : known.filter(isOwn)),
+]
+
+/**
+ * An own graph with a higher id than every own graph in the view, so it may have been made after the view was saved.
+ * One that was there but unticked looks the same, so opening the view doesn't untick it again: with graphs 1 to 5 and
+ * only 1 ticked, 2 to 5 keep the tick they have. A view without own graphs never unticks any.
+ */
+function isNewer(id: ShownId, menu: ShownId[]): boolean {
+  const newest = Math.max(0, ...menu.map((inMenu) => graphIdOf(inMenu) ?? 0)) // also one that was deleted since
+  return (graphIdOf(id) ?? 0) > newest
+}
+
+/**
+ * What is unticked once the view is open: all that is not in its menu. Newer graphs stay as they are. While the graphs
+ * load, or when that failed (null), nobody knows which other graphs there are. Then no graph is unticked that wasn't.
+ */
+export function untickedByView(view: View, unticked: ShownId[], graphs: Graph[] | null): ShownId[] {
+  const menu = menuOfView(view)
+  return everyId(graphs, unticked).filter((id) => (isNewer(id, menu) ? unticked.includes(id) : !menu.includes(id)))
+}
+
+/** The page or the menu is no longer as the view has it. Deleted graphs don't count, nor do the ticks of newer ones. */
+export function isViewChanged(view: View, shown: ShownId[], unticked: ShownId[], graphs: Graph[] | null): boolean {
+  // Without the list of graphs only the ready-made charts of the menu can be compared.
+  const asText = (ids: ShownId[]) => (graphs ? ids : ids.filter((id) => !isOwn(id))).toSorted().join()
+  return (
+    existing(chartsOfView(view), graphs).join() !== shown.join() ||
+    asText(untickedByView(view, unticked, graphs)) !== asText(unticked)
+  )
+}
 
 const toRef = (id: ShownId) => {
   const graph_id = graphIdOf(id)
   return graph_id === null ? { basic: id as ChartId } : { graph_id }
 }
 
-/** Every ready-made chart and every graph has a chip, so all are available. */
-export function viewCharts(shown: ShownId[], graphs: Graph[] | null): Pick<ViewInput, 'shown' | 'available'> {
-  const ownGraphs = graphs?.map((graph) => graphKey(graph.graph_id)) ?? shown.filter((id) => graphIdOf(id) !== null)
-  return { shown: shown.map(toRef), available: [...CHARTS.map(({ id }) => id), ...ownGraphs].map(toRef) }
+/**
+ * `available` is the menu: every chart and graph that isn't unticked. When a view is updated without the list of graphs
+ * (null), it keeps the ones it has.
+ */
+export function viewCharts(
+  shown: ShownId[],
+  unticked: ShownId[],
+  graphs: Graph[] | null,
+  view?: View,
+): Pick<ViewInput, 'shown' | 'available'> {
+  const known = [...new Set([...(view ? menuOfView(view) : []), ...shown])]
+  const available = everyId(graphs, known).filter((id) => shown.includes(id) || !unticked.includes(id))
+  return { shown: shown.map(toRef), available: available.map(toRef) }
 }
 
 /** Charts per row. */

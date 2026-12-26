@@ -163,7 +163,7 @@ charts stay in Basic Graphs, say "Not available yet" and can't be switched on.
 | 7.10 | Save a second graph with the same name | Refused with a message | 38 | #44 |
 | 7.11 | Edit a bar graph and a scatter graph | Each opens on its own type and keeps it; the change survives a reload (**fix**) | 40 | #46 |
 | 7.12 | Start another new graph | The form is empty (**fix**) | 40 | #45 |
-| 7.13 | Open the graph drawer | My Graphs and Basic Graphs, with a tick box and details for each | 35 | #46 |
+| 7.13 | Open the graph drawer, untick a graph, reload, tick it again | My Graphs and Basic Graphs, with a tick box and details for each. A ticked graph has a chip in the configuration panel. Unticking removes the chip and takes the graph off the page; ticking brings back only the chip | 35 | #46 |
 | 7.14 | Delete a graph that a saved view uses | It asks first (**fix**); the view still opens | 39 | #46 |
 | 7.15 | Choose the summary type of a power metric | Average, Maximum, Minimum and Count, but no Sum: watts don't add up (**fix**). Distance does offer Sum. | 39 | #44, #45 |
 
@@ -173,7 +173,7 @@ charts stay in Basic Graphs, say "Not available yet" and can't be switched on.
 |---|---|---|---|---|
 | 8.1 | Save the current charts as a view, reload | The tab is still there (**fix**) | 40-41 | #43 |
 | 8.2 | Sign out and in again | Your views are there at once, without a reload (**fix**) | 42 | #25, #43 |
-| 8.3 | Open a view | Its charts replace the ones on the page; the tab is marked; the tab order stays (**fix**) | 41-42 | #43 |
+| 8.3 | Open a view | Its charts replace the ones on the page, and its ticked graphs the ones in the panel; own graphs newer than every own graph in the view keep the tick they have; the tab is marked; the tab order stays (**fix**) | 41-42 | #43 |
 | 8.4 | Rename a view, also to a name that exists | The first works, the second is refused | 41 | #43 |
 | 8.5 | Change the charts of an open view and update it, reload | The change is kept (**fix**) | 42 | #43 |
 | 8.6 | Delete a view, reload | It asks first (**fix**), and the view stays deleted | 41 | #43 |

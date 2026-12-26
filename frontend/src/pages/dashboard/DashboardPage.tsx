@@ -8,7 +8,7 @@ import { useStored } from '../../lib/useStored'
 import { useRiders } from '../../riders/riders'
 import { useSavedItems } from '../../saved/savedItems'
 import { ChartArea } from './ChartArea'
-import { chartName, DEFAULT_CHARTS, existing, graphIdOf, graphKey, isChartList, isColumns, toggleChart, type ChartId, type Columns, type ShownId } from './charts'
+import { chartName, CHARTS, DEFAULT_CHARTS, existing, graphIdOf, graphKey, isChartList, isColumns, toggleChart, type ChartId, type Columns, type ShownId } from './charts'
 import { ConfigurationPanel } from './ConfigurationPanel'
 import styles from './DashboardPage.module.css'
 import { GraphBuilder } from './graphs/GraphBuilder'
@@ -33,11 +33,28 @@ export function DashboardPage() {
   /** The graph in the builder. It is a copy: the list can lose the graph while the window is open. */
   const [building, setBuilding] = useState<'new' | Graph | null>(null)
   const { graphs } = useSavedItems()
-  const [chosen, setShown] = useStored<ShownId[]>('velodrome.charts', DEFAULT_CHARTS, isChartList)
+  const [chosen, setChosen] = useStored<ShownId[]>('velodrome.charts', DEFAULT_CHARTS, isChartList)
+  /** Left out of the menu in the panel. Kept instead of the ticked ones, so a graph made elsewhere starts ticked. */
+  const [leftOut, setLeftOut] = useStored<ShownId[]>('velodrome.unticked', [], isChartList)
   const shown = existing(chosen, graphs.items)
+  const unticked = existing(leftOut, graphs.items).filter((id) => !shown.includes(id))
   const metrics = useMetrics(building !== null || managing || shown.some((id) => graphIdOf(id) !== null))
   const [openViewId, setOpenViewId] = useStored<number | null>('velodrome.view', null, isViewId)
   const [columns, setColumns] = useStored('velodrome.columns', DEFAULT_COLUMNS, isColumns)
+  const isMenuEmpty = graphs.items !== null && unticked.length === CHARTS.length + graphs.items.length
+
+  /** Both are kept together, so that what is on the page is never left out of the menu. */
+  function show(charts: ShownId[], notInMenu = unticked) {
+    setChosen(charts)
+    setLeftOut(notInMenu)
+  }
+
+  /** Without its chip a graph couldn't be taken off the page, so it goes with it. */
+  function toggleTick(id: ShownId) {
+    if (unticked.includes(id)) show(shown, unticked.filter((other) => other !== id))
+    else show(shown.filter((other) => other !== id), [...unticked, id])
+  }
+
   return (
     <div className={styles.page}>
       <title>Dashboard - Velodrome</title>
@@ -58,20 +75,29 @@ export function DashboardPage() {
       <ConfigurationPanel
         isOpen={configuring}
         shown={shown}
-        onToggleChart={(id) => setShown(toggleChart(shown, id))}
+        unticked={unticked}
+        onToggleChart={(id) => show(toggleChart(shown, id))}
         onNewGraph={() => setBuilding('new')}
         onManageGraphs={() => setManaging(true)}
         columns={columns}
         onColumnsChange={setColumns}
-        viewTabs={<ViewTabs shown={shown} onShow={setShown} openId={openViewId} onOpenIdChange={setOpenViewId} />}
+        viewTabs={
+          <ViewTabs
+            shown={shown}
+            unticked={unticked}
+            onShow={show}
+            openId={openViewId}
+            onOpenIdChange={setOpenViewId}
+          />
+        }
       />
 
       {managing && (
         <ManageGraphs
-          shown={shown}
+          unticked={unticked}
           metrics={metrics}
           isCovered={building !== null}
-          onToggleChart={(id) => setShown(toggleChart(shown, id))}
+          onToggleTick={toggleTick}
           onNewGraph={() => setBuilding('new')}
           onEditGraph={setBuilding}
           onClose={() => setManaging(false)}
@@ -82,12 +108,12 @@ export function DashboardPage() {
           graph={building === 'new' ? undefined : building}
           metrics={metrics}
           // An edited graph stays where it is, on the page or not.
-          onSaved={(graph) => building === 'new' && setShown(toggleChart(shown, graphKey(graph.graph_id)))}
+          onSaved={(graph) => building === 'new' && show(toggleChart(shown, graphKey(graph.graph_id)))}
           onClose={() => setBuilding(null)}
         />
       )}
 
-      <ChartArea riderCount={hasNoRoster ? 0 : selected.length} chartCount={shown.length}>
+      <ChartArea riderCount={hasNoRoster ? 0 : selected.length} chartCount={shown.length} isMenuEmpty={isMenuEmpty}>
         <div className={styles.charts} data-columns={columns}>
           {shown.map((shownId) => {
             const graphId = graphIdOf(shownId)
