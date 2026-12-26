@@ -1,5 +1,5 @@
 import type { DateRange, Granularity, MetricInfo, SeriesRequest, SummaryResult } from '../../../api'
-import type { ChartData, ChartLine, Metric } from '../../../charts/chartData'
+import { withUnit, type ChartData, type ChartLine, type Metric } from '../../../charts/chartData'
 import { datesText } from '../../../charts/export/table'
 import { earlierRange } from '../../../lib/dates'
 import type { ChartRider } from '../../../riders/riders'
@@ -85,8 +85,15 @@ function unitOf(metrics: MetricInfo[], key: string, daySummary: Summary, periodS
   return infoOf(metrics, key)?.unit ?? ''
 }
 
+/** Best power has the same name in W and in W/kg. Beside each other, their names say the unit. */
+const distinct = (metrics: Metric[]): Metric[] =>
+  metrics.map((metric) => {
+    const isShared = metrics.some(({ name, unit }) => name === metric.name && unit !== metric.unit)
+    return isShared ? { ...metric, name: withUnit(metric.name, metric.unit) } : metric
+  })
+
 function timeMetrics(definition: TimeDefinition, period: PeriodType, metrics: MetricInfo[]): Metric[] {
-  return seriesOf(definition).map((series) => ({
+  const all = seriesOf(definition).map((series) => ({
     name: `${nameOf(metrics, series.metric)} (${summaryName(series.day_summary)})`,
     unit: unitOf(
       metrics,
@@ -95,11 +102,28 @@ function timeMetrics(definition: TimeDefinition, period: PeriodType, metrics: Me
       periodSummaryFor(series, definition.period_summary, period, metrics),
     ),
   }))
+  return distinct(all)
 }
 
 function periodNames(definition: GraphDefinition): string[] {
   const compared = definition.type === 'line' ? definition.compare : []
   return ['Chosen dates', ...compared.map(({ amount, unit }) => `${amount} ${unit}${amount === 1 ? '' : 's'} earlier`)]
+}
+
+/**
+ * The lines of the chart and its legend. They are known before the answers are, so what is off in the legend stays off
+ * while others load. `riders` is one rider when the graph is about one.
+ */
+export function graphLines(
+  definition: GraphDefinition,
+  period: PeriodType,
+  metrics: MetricInfo[],
+  riders: ChartRider[],
+): ChartLine[] {
+  const line = (name: string, i: number): ChartLine => ({ riderId: i, name, ...lookOf(i) })
+  if (definition.type !== 'line') return riders
+  if (isCompared(definition)) return periodNames(definition).map(line)
+  return hasManyMetrics(definition) ? timeMetrics(definition, period, metrics).map((m, i) => line(m.name, i)) : riders
 }
 
 /** What the values are, under the title of the chart. */
@@ -135,7 +159,7 @@ export function graphNotes(
     const kept = unsummed.map((s) => `${nameOf(metrics, s.metric)} (${summaryName(s.day_summary)} instead)`)
     notes.push(`Not summed, because the values don't add up: ${kept.join(', ')}`)
   }
-  return notes
+  return [...new Set(notes)] // a saved graph can hold the same period twice
 }
 
 // --- What is drawn
@@ -152,42 +176,50 @@ export function keepHighest(values: (number | null)[], threshold: number): (numb
   return values.map((v) => (v !== null && v >= cutOff ? v : null))
 }
 
-/** Turns the answers, one for each of `graphRanges`, into what a card draws. `riders` is one rider when it is about one. */
+/** Turns the answers, one for each of `ranges` (`graphRanges`), into what a card draws, with the lines of `graphLines`. */
 export function buildGraph(
   definition: GraphDefinition,
   { granularity, threshold }: GraphView,
   metrics: MetricInfo[],
   summaries: SummaryResult[],
   riders: ChartRider[],
-): { data: ChartData; lines: ChartLine[] } {
+  ranges: DateRange[],
+): ChartData {
   const [summary] = summaries
-  if (definition.type === 'bar_total') return { data: totalBars(definition.series, metrics, summary), lines: riders }
+  if (definition.type === 'bar_total') return totalBars(definition.series, metrics, summary)
 
   const kind = KINDS[definition.type]
   const all = timeMetrics(definition, granularity, metrics)
   const base = { kind, granularity, metric: all[0] }
   const own = (answer: SummaryResult) => answer.results.filter((r) => r.rider_id === riders[0].riderId)
-  const line = (name: string, i: number): ChartLine => ({ riderId: i, name, ...lookOf(i) })
 
   if (isCompared(definition)) {
     const results = summaries.flatMap((answer, i) => own(answer).map((r) => ({ ...r, rider_id: i })))
     return {
-      data: { ...base, summary: { ...summary, results }, linePeriods: summaries.map((s) => s.periods) },
-      lines: periodNames(definition).map(line),
+      ...base,
+      summary: { ...summary, results },
+      linePeriods: summaries.map((s) => s.periods),
+      lineEnds: ranges.map((r) => r.end),
     }
   }
   if (hasManyMetrics(definition)) {
     const results = own(summary).map((r) => ({ ...r, rider_id: r.series, series: 0 }))
-    return { data: { ...base, summary: { ...summary, results }, lineMetrics: all }, lines: all.map((m, i) => line(m.name, i)) }
+    return { ...base, summary: { ...summary, results }, lineMetrics: all }
   }
   if (definition.type === 'scatter' && threshold < 100) {
     const results = summary.results.map((r) => ({ ...r, values: keepHighest(r.values, threshold) }))
-    return { data: { ...base, summary: { ...summary, results }, isFiltered: true }, lines: riders }
+    return { ...base, summary: { ...summary, results }, isFiltered: true }
   }
-  return { data: { ...base, summary }, lines: riders }
+  return { ...base, summary }
 }
 
-const PLACES = ['best', '2nd best', '3rd best']
+const PLACES = [
+  { name: 'best', label: '1st' },
+  { name: '2nd best', label: '2nd' },
+  { name: '3rd best', label: '3rd' },
+]
+/** Under a bar there is little room. */
+const SHORT_SUMMARIES: Record<Summary, string> = { sum: 'sum', mean: 'avg', max: 'max', min: 'min', count: 'count' }
 
 /** `series` is the metric's number in the request. */
 type Bar = { series: number; metric: Metric; valueOf: (result: SeriesResult) => Partial<SeriesResult> }
@@ -200,13 +232,25 @@ function totalBars(
 ): ChartData {
   const bars = series.flatMap(({ metric, summary }, i): Bar[] => {
     const name = nameOf(metrics, metric)
+    const label = name.replace(/ \(.*\)$/, '') // "Weight (weigh-ins)"
     if (summary !== 'top3') {
       const unit = unitOf(metrics, metric, summary)
-      return [{ series: i, metric: { name: `${name} (${summaryName(summary)})`, unit }, valueOf: ({ values }) => ({ values }) }]
+      return [
+        {
+          series: i,
+          metric: { name: `${name} (${summaryName(summary)})`, label: `${label} ${SHORT_SUMMARIES[summary]}`, unit },
+          valueOf: ({ values }) => ({ values }),
+        },
+      ]
     }
     return PLACES.map((place, n) => ({
       series: i,
-      metric: { name: `${name}, ${place}`, unit: unitOf(metrics, metric, 'max'), scale: i },
+      metric: {
+        name: `${name}, ${place.name}`,
+        label: `${label} ${place.label}`,
+        unit: unitOf(metrics, metric, 'max'),
+        scale: i,
+      },
       valueOf: ({ top }) => {
         const day = top?.[n]
         return { values: [day?.value ?? null], top: day ? [day] : [] }
@@ -215,7 +259,7 @@ function totalBars(
   })
   return {
     kind: 'bars',
-    metrics: bars.map((bar) => bar.metric),
+    metrics: distinct(bars.map((bar) => bar.metric)),
     summary: {
       periods,
       results: bars.flatMap((bar, i) =>

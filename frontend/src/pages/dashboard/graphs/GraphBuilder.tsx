@@ -22,9 +22,11 @@ import {
   isAvailable,
   MAX_COMPARED,
   MAX_METRICS,
+  newCompare,
   newSeries,
   periodSummariesFor,
   periodSummaryOf,
+  repeats,
   SUMMARY_NAMES,
   summariesFor,
   summaryOf,
@@ -52,17 +54,33 @@ export function GraphBuilder({ metrics, onSaved, onClose }: Props) {
   const titleId = useId()
   const dialog = useRef<HTMLDialogElement>(null)
   const [isSaving, setSaving] = useState(false)
+  const isDone = useRef(false)
   // Before the form's own effect, which puts the cursor in the name.
   useLayoutEffect(() => {
     if (!dialog.current!.open) dialog.current!.showModal()
   }, [])
+  // While it saves the window stays open, or a save that fails would have nowhere to say so. Chrome lets a page refuse
+  // `cancel` only once, so Escape is stopped before it gets there. The focus is on no field then: all are off.
+  useEffect(() => {
+    if (!isSaving) return
+    const stopEscape = (e: KeyboardEvent) => e.key === 'Escape' && e.preventDefault()
+    document.addEventListener('keydown', stopEscape, true)
+    return () => document.removeEventListener('keydown', stopEscape, true)
+  }, [isSaving])
+
+  /** Not every way to close it is a key: a phone has a gesture. */
+  function handleClose() {
+    if (isSaving && !isDone.current) dialog.current!.showModal()
+    else onClose()
+  }
+
   return (
     <dialog
       ref={dialog}
       className={styles.dialog}
       aria-labelledby={titleId}
-      onCancel={(e) => isSaving && e.preventDefault()} // or a save that fails would have nowhere to say so
-      onClose={onClose}
+      onCancel={(e) => isSaving && e.preventDefault()}
+      onClose={handleClose}
     >
       <div className={styles.top}>
         <h2 id={titleId} className={styles.title}>
@@ -79,6 +97,7 @@ export function GraphBuilder({ metrics, onSaved, onClose }: Props) {
           onSaving={setSaving}
           onSaved={(graph) => {
             onSaved(graph)
+            isDone.current = true
             dialog.current!.close() // gives the focus back to the button that opened it
           }}
         />
@@ -107,6 +126,11 @@ function Form({ metrics, isSaving, onSaving, onSaved }: FormProps) {
   const nameField = useRef<HTMLInputElement>(null)
   // When the window opens, and when the name was refused.
   useEffect(() => nameField.current!.focus(), [nameError])
+  // While it saved the button was off, and that took the focus away.
+  const saveButton = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (error !== null) saveButton.current!.focus()
+  }, [error])
 
   const change = (next: Partial<GraphForm>) => setForm((last) => ({ ...last, ...next }))
   const definition = useMemo(() => toDefinition(form, metrics), [form, metrics])
@@ -173,7 +197,7 @@ function Form({ metrics, isSaving, onSaving, onSaved }: FormProps) {
             </p>
           )}
           <div>
-            <Button type="submit" variant="primary">
+            <Button ref={saveButton} type="submit" variant="primary">
               {isSaving ? 'Saving...' : 'Save graph'}
             </Button>
           </div>
@@ -293,7 +317,7 @@ function MetricFields({ form, metrics, onChange }: PartProps) {
       )}
       {form.type === 'line' && (
         <p className={styles.hint}>
-          {form.compare.length > 0
+          {canCompare(form) && form.compare.length > 0
             ? 'To add a metric, remove the periods to compare with.'
             : `One metric: a line for each cyclist. Up to ${MAX_METRICS} metrics: one cyclist, with an axis for each metric.`}
         </p>
@@ -336,60 +360,81 @@ function TimeFields({ form, metrics, onChange }: PartProps) {
 
 function CompareFields({ form, onChange }: Omit<PartProps, 'metrics'>) {
   const { compare } = form
+  const formId = useId()
+  // With more metrics they stay, but don't count.
+  const isUsed = canCompare(form)
   const changeLine = (id: number, next: Partial<CompareForm>) =>
     onChange({ compare: compare.map((line) => (line.id === id ? { ...line, ...next } : line)) })
   return (
     <div className={styles.group} role="group" aria-label="Compare time periods">
       <h3 className={styles.groupTitle}>Compare time periods</h3>
-      {canCompare(form) &&
-        compare.map((line, i) => (
-          <div key={line.id} className={styles.line}>
-            <div className={styles.narrow}>
-              <TextField
-                label={`Go back ${i + 1}`}
-                type="number"
-                min={1}
-                max={100}
-                step={1}
-                required
-                value={line.amount}
-                onChange={(e) => changeLine(line.id, { amount: e.target.value })}
-              />
-            </div>
-            <div className={styles.wide}>
-              <Select
-                label={`Unit ${i + 1}`}
-                value={line.unit}
-                onChange={(e) => changeLine(line.id, { unit: e.target.value as PeriodType })}
+      {compare.map((line, i) => {
+        const same = isUsed ? repeats(compare, line) : -1
+        const error = same === -1 ? '' : `The same dates as "Go back ${same + 1}". Choose another period, or remove this one.`
+        const errorId = `${formId}-${line.id}`
+        return (
+          <div key={line.id} className={styles.group}>
+            <div className={styles.line}>
+              <div className={styles.narrow}>
+                <TextField
+                  ref={(input) => input?.setCustomValidity(error)} // so the browser doesn't save it
+                  aria-invalid={error ? true : undefined}
+                  aria-describedby={error ? errorId : undefined}
+                  disabled={!isUsed}
+                  label={`Go back ${i + 1}`}
+                  type="number"
+                  min={1}
+                  max={100}
+                  step={1}
+                  required
+                  value={line.amount}
+                  onChange={(e) => changeLine(line.id, { amount: e.target.value })}
+                />
+              </div>
+              <div className={styles.wide}>
+                <Select
+                  label={`Unit ${i + 1}`}
+                  value={line.unit}
+                  disabled={!isUsed}
+                  onChange={(e) => changeLine(line.id, { unit: e.target.value as PeriodType })}
+                >
+                  {PERIOD_TYPES.map(({ value, label }) => (
+                    <option key={value} value={value}>
+                      {`${label.toLowerCase()}${line.amount === '1' ? '' : 's'} earlier`}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <IconButton
+                label={`Remove period ${i + 1}`}
+                onClick={() => onChange({ compare: compare.filter((other) => other.id !== line.id) })}
               >
-                {PERIOD_TYPES.map(({ value, label }) => (
-                  <option key={value} value={value}>
-                    {`${label.toLowerCase()}${line.amount === '1' ? '' : 's'} earlier`}
-                  </option>
-                ))}
-              </Select>
+                <CloseIcon />
+              </IconButton>
             </div>
-            <IconButton
-              label={`Remove period ${i + 1}`}
-              onClick={() => onChange({ compare: compare.filter((other) => other.id !== line.id) })}
-            >
-              <CloseIcon />
-            </IconButton>
+            {error && (
+              <p id={errorId} className={styles.error} role="alert">
+                {error}
+              </p>
+            )}
           </div>
-        ))}
+        )
+      })}
       <div>
         <Button
           icon={<PlusIcon />}
-          disabled={!canCompare(form) || compare.length >= MAX_COMPARED}
-          onClick={() => onChange({ compare: [...compare, { id: nextId(compare), amount: '1', unit: 'year' }] })}
+          disabled={!isUsed || compare.length >= MAX_COMPARED}
+          onClick={() => onChange({ compare: [...compare, newCompare(compare, nextId(compare))] })}
         >
           Add period
         </Button>
       </div>
       <p className={styles.hint}>
-        {canCompare(form)
+        {isUsed
           ? 'One cyclist, with a line for each period. "1 year earlier" is the same dates a year before.'
-          : 'Only for a graph with one metric.'}
+          : compare.length > 0
+            ? 'Not used: only a graph with one metric can compare periods.'
+            : 'Only for a graph with one metric.'}
       </p>
     </div>
   )

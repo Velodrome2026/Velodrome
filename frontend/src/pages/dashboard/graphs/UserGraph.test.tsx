@@ -234,3 +234,41 @@ test('a view that holds one opens, and saving it again keeps it', async () => {
   await click('Update view')
   await waitFor(() => expect(api.storedViews()[0].shown).toEqual([{ basic: 'sleep-hours' }]))
 })
+
+// --- What is off in the legend
+
+const METRIC_LINES = graph(5, 'Metrics', {
+  type: 'line',
+  series: [{ metric: 'distance_km', day_summary: 'sum', band: false }, { metric: 'tss', day_summary: 'sum', band: false }],
+  ...TIME, granularity_configurable: true, compare: [],
+})
+
+test('a metric that is off stays off with another granularity or cyclist', async () => {
+  const api = fakeApi({ coachGraphs: [METRIC_LINES], summary: values })
+  await open(['graph-5'], api)
+  await card('Metrics').findByRole('img')
+  const isShown = (name: string) =>
+    card('Metrics').getByRole('button', { name: new RegExp(`^${name}`) }).getAttribute('aria-pressed') === 'true'
+  await userEvent.click(card('Metrics').getByRole('button', { name: /^TSS/ }))
+  const change = async (label: string, value: string) => {
+    if (!card('Metrics').queryByLabelText(label)) await settings('Metrics')
+    const asked = api.summaries.length
+    await userEvent.selectOptions(card('Metrics').getByLabelText(label), value)
+    await waitFor(() => expect(api.summaries.length).toBeGreaterThan(asked))
+    await card('Metrics').findByRole('img')
+    expect([isShown('Distance'), isShown('TSS')]).toEqual([true, false])
+    await waitFor(() => expect(drawn().map((s) => s.name)).toEqual(['Distance (sum)']))
+  }
+  await change('Granularity', 'week')
+  await change('Select Cyclist', 'Cleo')
+})
+
+test('a saved graph with the same period twice is still drawn', async () => {
+  const errors = vi.spyOn(console, 'error')
+  const twice = graph(6, 'Twice', { ...COMPARED.definition, compare: [{ amount: 1, unit: 'year' }, { amount: 1, unit: 'year' }] } as Graph['definition'])
+  await open(['graph-6'], fakeApi({ coachGraphs: [twice], summary: values }))
+  await card('Twice').findByRole('img')
+  expect(card('Twice').getAllByText('1 year earlier: 01/03/2023 to 31/03/2023')).toHaveLength(1)
+  expect(errors).not.toHaveBeenCalled()
+  errors.mockRestore()
+})

@@ -13,7 +13,12 @@ export function useMetrics(isNeeded: boolean): Metrics {
   const mustLoad = isNeeded && items === null
 
   useEffect(() => {
-    if (mustLoad) return load(getMetrics, setItems, setError)
+    if (!mustLoad) return
+    const show = (loaded: MetricInfo[]) => {
+      setItems(loaded)
+      setError(null) // from an earlier attempt
+    }
+    return load(getMetrics, show, setError)
   }, [mustLoad, attempt])
 
   function retry() {

@@ -17,7 +17,7 @@ export function UserGraph({ graph, metrics }: { graph: Graph; metrics: Metrics }
     () => metrics.items && graphRequest(definition, granularity, metrics.items),
     [definition, granularity, metrics.items],
   )
-  const ranges = graphRanges(definition, dates)
+  const ranges = useMemo(() => graphRanges(definition, dates), [definition, dates])
   const answers = useSummaries(
     request?.granularity ?? 'range',
     request?.series ?? NOTHING,

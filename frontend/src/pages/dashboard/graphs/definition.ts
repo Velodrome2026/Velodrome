@@ -128,15 +128,41 @@ export function canHaveBand(form: GraphForm, series: SeriesForm, metrics: Metric
 }
 
 /** Compared periods are lines, and so are metrics: one graph has only one of the two. */
-export const canCompare = ({ type, series }: GraphForm) => type === 'line' && series.length === 1
+export const canCompare = ({ type, series }: Pick<GraphForm, 'type' | 'series'>) => type === 'line' && series.length === 1
 export const canAddMetric = ({ type, series, compare }: GraphForm) =>
-  allowsManyMetrics(type) && series.length < MAX_METRICS && !(type === 'line' && compare.length > 0)
+  allowsManyMetrics(type) && series.length < MAX_METRICS && !(canCompare({ type, series }) && compare.length > 0)
 
 const isAmount = (amount: string) => /^\d+$/.test(amount) && Number(amount) >= 1 && Number(amount) <= 100
 
 /**
- * What would be saved now. Lines of the form that aren't filled in yet are left out, so the preview can already show the
- * others. null: there is no metric at all.
+ * The same for periods that go back to the same dates whatever dates are chosen: 12 months and 1 year, 7 days and
+ * 1 week. 30 days and 1 month are the same only for some dates, so those are different.
+ */
+function spanOf({ amount, unit }: CompareForm): string {
+  const count = Number(amount)
+  return { day: `${count} days`, week: `${count * 7} days`, month: `${count} months`, year: `${count * 12} months` }[unit]
+}
+
+/** The place in the list of an earlier line with the same period, or -1. */
+export function repeats(compare: CompareForm[], line: CompareForm): number {
+  if (!isAmount(line.amount)) return -1
+  const first = compare.findIndex((other) => isAmount(other.amount) && spanOf(other) === spanOf(line))
+  return first < compare.indexOf(line) ? first : -1
+}
+
+/** A line for the first year back that isn't compared yet. */
+export function newCompare(compare: CompareForm[], id: number): CompareForm {
+  const used = compare.map(spanOf)
+  let line: CompareForm
+  let years = 0
+  do line = { id, amount: String(++years), unit: 'year' }
+  while (used.includes(spanOf(line)))
+  return line
+}
+
+/**
+ * What would be saved now. Lines of the form that aren't filled in yet, or that repeat a period, are left out, so the
+ * preview can already show the others. null: there is no metric at all.
  */
 export function toDefinition(form: GraphForm, metrics: MetricInfo[]): GraphDefinition | null {
   const filled = filledSeries(form, metrics)
@@ -168,7 +194,9 @@ export function toDefinition(form: GraphForm, metrics: MetricInfo[]): GraphDefin
     series: series.map((s, i) => ({ ...s, band: hasBand && filled[i].band })),
     ...time,
     compare: canCompare(form)
-      ? form.compare.filter(({ amount }) => isAmount(amount)).map(({ amount, unit }) => ({ amount: Number(amount), unit }))
+      ? form.compare
+          .filter((line) => isAmount(line.amount) && repeats(form.compare, line) === -1)
+          .map(({ amount, unit }) => ({ amount: Number(amount), unit }))
       : [],
   }
 }

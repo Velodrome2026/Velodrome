@@ -1,6 +1,6 @@
 import type { DateRange, Granularity } from '../../api'
 import { formatDay, periodName } from '../../lib/dates'
-import { bestDays, dotSeries, formatValue, isTimeData, metricOf, placesOf, timeSeries, totals, type ChartData, type ChartLine, type Level, type Metric, type Period } from '../chartData'
+import { bestDays, dotSeries, formatValue, isTimeData, metricOf, placesOf, timeSeries, totals, withUnit, type ChartData, type ChartLine, type Level, type Metric, type Period } from '../chartData'
 
 /** What every exported file says above the chart or the numbers. */
 export type Heading = {
@@ -29,8 +29,6 @@ export const PERIOD_NAMES: Record<Granularity, string> = {
 
 /** The benchmark levels behind a radar. */
 export const levelsOf = (data: ChartData): Level[] => (data.kind === 'radar' ? (data.levels ?? []) : [])
-
-const withUnit = (name: string, unit: string) => (unit && unit !== name ? `${name} [${unit}]` : name)
 
 /** `riders` are the ones shown in the chart. Every period over time is included, also those without a value. */
 export function buildTable(data: ChartData, riders: ChartLine[]): Table {

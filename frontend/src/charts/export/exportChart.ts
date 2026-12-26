@@ -62,17 +62,20 @@ export function printChart(chart: ShownChart): void {
 }
 
 /** The heading with the dates that the picture shows. */
-export function zoomedHeading({ heading, data, zoom }: ShownChart): Heading {
+export function zoomedHeading({ heading, data, riders, zoom }: ShownChart): Heading {
   const dates = zoom.find((z) => z.dataZoomId.includes('xAxis'))
   if (!isTimeData(data) || dates?.startValue === undefined || dates.endValue === undefined) return heading
-  const { periods } = data.summary
-  const next = periods[dates.endValue + 1]
+  const { startValue, endValue } = dates
+  const { linePeriods = [], lineEnds = [], summary } = data
+  // After the last period of the chosen dates only a compared range can have one, with dates of its own.
+  const late = startValue < summary.periods.length ? undefined : riders.find((r) => linePeriods[r.riderId]?.[startValue])
+  const periods = late ? linePeriods[late.riderId] : summary.periods
+  const next = periods[endValue + 1]
   return {
     ...heading,
     dates: {
-      // A compared range can have a period after the last one of the chosen dates.
-      start: dates.startValue === 0 ? heading.dates.start : (periods[dates.startValue] ?? heading.dates.start),
-      end: next ? addDays(next, -1) : heading.dates.end,
+      start: startValue === 0 ? heading.dates.start : (periods[startValue] ?? heading.dates.start),
+      end: next ? addDays(next, -1) : late ? lineEnds[late.riderId] : heading.dates.end,
     },
   }
 }

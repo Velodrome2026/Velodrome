@@ -2,7 +2,7 @@ import type { EChartsCoreOption } from 'echarts/core'
 import { axisLabel } from '../lib/dates'
 import type { ChartRider } from '../riders/riders'
 import { RIDER_COLORS } from '../riders/state'
-import { average, dotSeries, formatValue, isTimeData, placesOf, timeSeries, totals, type ChartData, type ChartLine, type Level, type Metric, type TimeData, type TotalsData } from './chartData'
+import { average, dotSeries, formatValue, isTimeData, placesOf, timeSeries, totals, withUnit, type ChartData, type ChartLine, type Level, type Metric, type TimeData, type TotalsData } from './chartData'
 import { buildTooltip, renderTooltip } from './tooltip'
 
 /** Which bars stand together: those of one metric, or those of one rider. */
@@ -13,8 +13,11 @@ export type ChartSettings = { showAverage: boolean; groupBy: GroupBy }
 const MAX_MARKED_PERIODS = 31
 /** With more bars than this, the text on and under them would overlap. The tooltip still has every number. */
 const MAX_LABELLED_BARS = 18
-/** Longer names of metrics under the bars go on more lines. */
-const MAX_LABEL_CHARACTERS = 14
+/** With more bars than this, a user's own names and values stand upright: a card can be a third of the page. */
+const MAX_FLAT_LABELS = 4
+const MAX_FLAT_VALUES = 6
+/** With more bars than this, there is one line for each upright name, so the unit is written after the value. */
+const MAX_WRAPPED_BARS = 12
 
 /** The row of dots under a line, in pixels. */
 const DOTS_HEIGHT = 36
@@ -64,8 +67,9 @@ export function buildOption(data: ChartData, riders: ChartLine[], settings: Char
 
 function timeOption(data: TimeData, riders: ChartLine[], showAverage: boolean, theme: Theme): EChartsCoreOption {
   const { periods } = data.summary
+  const isBelowZero = data.kind === 'timeBars' && riders.some((r) => timeSeries(data, r.riderId).values.some(isNegative))
   const xAxis = {
-    ...categoryAxis(theme),
+    ...(isBelowZero ? lowAxis(theme) : categoryAxis(theme)),
     boundaryGap: data.kind !== 'line',
     // A compared range can have a period more than the chosen one. That place has no date.
     data: Array.from({ length: placesOf(data) }, (_, i) =>
@@ -73,7 +77,11 @@ function timeOption(data: TimeData, riders: ChartLine[], showAverage: boolean, t
     ),
   }
   // The height of a bar is its value, so its axis starts at 0.
-  const yAxis = { ...valueAxis(theme), scale: data.kind !== 'timeBars' }
+  const yAxis = {
+    ...valueAxis(theme),
+    scale: data.kind !== 'timeBars',
+    ...(isBelowZero && { boundaryGap: ['12%', 0] }), // room for the number under the lowest bar
+  }
   return {
     grid: GRID,
     xAxis,
@@ -113,7 +121,7 @@ function metricAxes(
       scale: true,
       position: i % 2 === 0 ? 'left' : 'right',
       offset: Math.floor(i / 2) * AXIS_WIDTH,
-      name: `${AXIS_MARKS[line.shape]} ${metrics[line.riderId].unit}`.trim(),
+      name: `${AXIS_MARKS[line.shape]} ${metrics[line.riderId].unit || initials(metrics[line.riderId].name)}`,
       nameGap: 10,
       nameTextStyle: { color: theme.riders[line.color], fontSize: 11 },
       axisLine: { show: true, lineStyle: { color: theme.riders[line.color] } },
@@ -125,6 +133,15 @@ function metricAxes(
     ),
   }
 }
+
+/** Over the axis of a metric without a unit: "IF" for "Intensity factor (IF)", "VI" for "Variability index". */
+const initials = (name: string) =>
+  /\(([A-Z]+)\)/.exec(name)?.[1] ??
+  name
+    .replace(/ \(.*/, '')
+    .split(' ')
+    .map((word) => word[0].toUpperCase())
+    .join('')
 
 /** "12k" instead of "12,000", which would be wider than its axis. */
 const shortNumber = (value: number) => (Math.abs(value) >= 1000 ? `${formatValue(value / 1000)}k` : formatValue(value))
@@ -205,10 +222,9 @@ function riderSeries(data: TimeData, rider: ChartLine, showAverage: boolean, the
         ...base,
         type: 'bar',
         barMaxWidth: 36,
-        itemStyle: barStyle(rider, theme),
         label: { show: hasLabels, position: 'top', color: theme.text, fontSize: 11 },
         labelLayout: { hideOverlap: true },
-        data: values.map((value) => ({ value, label: { formatter: value === null ? '' : formatValue(value) } })),
+        data: values.map((value) => barItem(value, value, rider, theme)),
       },
     ]
   }
@@ -262,19 +278,27 @@ function band(rider: ChartRider, low: (number | null)[], high: (number | null)[]
 /**
  * Metrics with one unit share an axis. With different units there is no axis they could share, so each metric is
  * drawn against its own highest rider, and the numbers are on the bars. Metrics with the same `scale` share theirs.
+ * Values below zero go down from a line at 0.
  */
 function barsOption(data: TotalsData, riders: ChartRider[], groupBy: GroupBy, theme: Theme): EChartsCoreOption {
   const { metrics } = data
   const rows = riders.map((rider) => ({ rider, values: totals(data, rider.riderId) }))
   const sharesUnit = metrics.every((m) => m.unit === metrics[0].unit)
-  const tops = highest(data, riders)
+  const tops = highest(data, riders, Math.abs)
   const height = (value: number | null, metric: number) => (sharesUnit ? value : share(value, tops[metric]))
-  const bar = (rider: ChartRider, value: number | null, metric: number) => ({
-    value: height(value, metric),
-    itemStyle: barStyle(rider, theme),
-    label: { formatter: value === null ? '' : formatValue(value) },
-  })
-  const hasLabels = riders.length * metrics.length <= MAX_LABELLED_BARS
+  const bars = riders.length * metrics.length
+  const hasLabels = bars <= MAX_LABELLED_BARS
+  const heights = rows.flatMap(({ values }) => values.map((v, i) => height(v, i) ?? 0))
+  const isBelowZero = heights.some(isNegative)
+  // The metrics of a user's own graph have short names for here. They wrap or stand upright, so none is left out.
+  const isOwn = metrics.some((m) => m.label !== undefined)
+  const isValueUpright = isOwn && bars > MAX_FLAT_VALUES
+  const isCrowded = isOwn && groupBy === 'riders' && bars > MAX_WRAPPED_BARS
+  const bar = (rider: ChartRider, value: number | null, metric: number) => {
+    const item = barItem(height(value, metric), value, rider, theme, isCrowded ? metrics[metric].unit : '')
+    // Upright text under a bar ends at the bar.
+    return isValueUpright && isNegative(value) ? { ...item, label: { ...item.label, align: 'right' } } : item
+  }
   const base = {
     type: 'bar',
     barMaxWidth: 36,
@@ -282,41 +306,59 @@ function barsOption(data: TotalsData, riders: ChartRider[], groupBy: GroupBy, th
     label: { show: hasLabels, position: 'top', color: theme.text, fontSize: 11 },
     labelLayout: { hideOverlap: true },
   }
-  const axis = categoryAxis(theme)
-  const labels = metrics.map((m) => (m.unit && m.unit !== m.name && !sharesUnit ? `${m.name} [${m.unit}]` : m.name))
-  const yAxis = sharesUnit ? valueAxis(theme) : { type: 'value', show: false, min: 0, max: 1 }
-  // Names of a user's metrics can be long. They wrap, so none is left out.
-  const longest = Math.max(...labels.map((label) => label.length))
-  const wrapped = { interval: 0, hideOverlap: false, overflow: 'break' }
-  const isLong = longest > MAX_LABEL_CHARACTERS
+  if (isValueUpright) Object.assign(base.label, { rotate: 90, align: 'left', verticalAlign: 'middle' })
+  const grid = isValueUpright ? { ...GRID, top: isCrowded ? 58 : 44 } : GRID
+  const axis = isBelowZero ? lowAxis(theme) : categoryAxis(theme)
+  const isUpright = isOwn && (groupBy === 'riders' || metrics.length > MAX_FLAT_LABELS)
+  const labels = metrics.map((m) => {
+    const name = m.label ?? m.name
+    if (isCrowded) return name
+    const text = sharesUnit || name.startsWith(`${m.unit} `) ? name : withUnit(name, m.unit)
+    return isOwn ? wrap(text, isUpright ? 18 : 11) : text
+  })
+  const yAxis = sharesUnit ? valueAxis(theme) : { type: 'value', show: false, ...sharedRange(heights) }
+  const everyName = { interval: 0, hideOverlap: false }
+  const upright = { ...everyName, rotate: 90, fontSize: 10, lineHeight: 11 }
+  const zeroLine = isBelowZero && {
+    markLine: {
+      silent: true,
+      symbol: 'none',
+      label: { show: false },
+      lineStyle: { color: theme.muted, type: 'solid', width: 1 },
+      data: [{ yAxis: 0 }],
+    },
+  }
 
   if (groupBy === 'metrics') {
     return {
-      grid: GRID,
-      xAxis:
-        isLong
-          ? { ...axis, axisLabel: { ...axis.axisLabel, ...wrapped, width: labels.length > 4 ? 48 : 68 }, data: labels }
-          : { ...axis, data: labels },
+      grid,
+      xAxis: { ...axis, axisLabel: { ...axis.axisLabel, ...(isUpright ? upright : isOwn && everyName) }, data: labels },
       yAxis,
-      series: rows.map(({ rider, values }) => ({
+      series: rows.map(({ rider, values }, n) => ({
         ...base,
+        ...(n === 0 && zeroLine),
         name: rider.name,
         data: values.map((v, i) => bar(rider, v, i)),
       })),
     }
   }
-  // Every rider has all the names, so long ones stand upright.
-  const upright = { ...wrapped, rotate: 90, width: 100, fontSize: 10, lineHeight: 11 }
-  const metricLabel = { ...axis.axisLabel, ...(isLong ? upright : { ...wrapped, width: 54 }), show: hasLabels }
+  // Every rider has all the names, so a user's own stand upright.
+  const metricLabel = {
+    ...axis.axisLabel,
+    ...(isOwn ? upright : { ...everyName, overflow: 'break', width: 54 }),
+    show: hasLabels,
+  }
+  const longestLine = Math.max(...labels.flatMap((label) => label.split('\n')).map((text) => text.length))
   return {
-    grid: GRID,
+    // Long names can take more than ECharts allows by itself.
+    grid: isOwn ? { ...grid, outerBoundsClampHeight: '10%' } : grid,
     xAxis: [
       { ...axis, axisLabel: metricLabel, data: rows.flatMap(() => labels) },
       // The riders' names, on a second line under their bars.
       {
         ...axis,
         position: 'bottom',
-        offset: hasLabels ? (isLong ? 108 : 32) : 0,
+        offset: hasLabels ? (isOwn ? longestLine * 5 + 5 : 32) : 0,
         axisLine: { show: false },
         axisLabel: { ...axis.axisLabel, color: theme.text, fontWeight: 600 },
         splitLine: { show: true, lineStyle: { color: theme.grid } },
@@ -325,8 +367,39 @@ function barsOption(data: TotalsData, riders: ChartRider[], groupBy: GroupBy, th
       },
     ],
     yAxis,
-    series: [{ ...base, data: rows.flatMap(({ rider, values }) => values.map((v, i) => bar(rider, v, i))) }],
+    series: [{ ...base, ...zeroLine, data: rows.flatMap(({ rider, values }) => values.map((v, i) => bar(rider, v, i))) }],
   }
+}
+
+const isNegative = (value: number | null) => value !== null && value < 0
+
+/** One bar: how high it is drawn, and its value. Below zero it is upside down, with its number under it. */
+function barItem(height: number | null, value: number | null, rider: ChartRider, theme: Theme, unit = '') {
+  const formatter = value === null ? '' : formatValue(value, unit)
+  const itemStyle = barStyle(rider, theme)
+  return isNegative(value)
+    ? { value: height, itemStyle: { ...itemStyle, borderRadius: [0, 0, 4, 4] }, label: { formatter, position: 'bottom' } }
+    : { value: height, itemStyle, label: { formatter } }
+}
+
+/** From 0 to 1, or further down to the lowest bar, with room for the number under it. */
+function sharedRange(heights: number[]) {
+  const [low, high] = [Math.min(0, ...heights), heights.some((h) => h > 0) ? 1 : 0]
+  return low === 0 ? { min: 0, max: 1 } : { min: low - (high - low) * 0.15, max: high }
+}
+
+/**
+ * Starts a new line at a space when a line would be longer than this, but not in "5 s". ECharts itself also breaks
+ * before a comma or a "]".
+ */
+function wrap(text: string, characters: number): string {
+  const lines = ['']
+  for (const word of text.replace(/(\d) /g, '$1\u00a0').split(' ')) {
+    const longer = `${lines.at(-1)} ${word}`.trim()
+    if (longer.length <= characters || lines.at(-1) === '') lines[lines.length - 1] = longer
+    else lines.push(word)
+  }
+  return lines.join('\n')
 }
 
 function barStyle({ color, shape }: ChartRider, theme: Theme) {
@@ -406,9 +479,9 @@ function levelAreas(levels: Level[], tops: number[], theme: Theme): object[] {
     .reverse()
 }
 
-/** Each metric's highest value among the riders, or that of all the metrics on its `scale`. */
-function highest(data: TotalsData, riders: ChartRider[]): number[] {
-  const tops = data.metrics.map((_, i) => Math.max(0, ...riders.map((r) => totals(data, r.riderId)[i] ?? 0)))
+/** Each metric's highest value among the riders, or that of all the metrics on its `scale`. `sizeOf` can count both sides of 0. */
+function highest(data: TotalsData, riders: ChartRider[], sizeOf = (value: number) => value): number[] {
+  const tops = data.metrics.map((_, i) => Math.max(0, ...riders.map((r) => sizeOf(totals(data, r.riderId)[i] ?? 0))))
   return data.metrics.map(({ scale }, i) =>
     scale === undefined ? tops[i] : Math.max(...tops.filter((_, other) => data.metrics[other].scale === scale)),
   )
@@ -444,6 +517,12 @@ const categoryAxis = (theme: Theme) => ({
   axisLine: { lineStyle: { color: theme.grid } },
   axisLabel: { color: theme.muted, fontSize: 11, hideOverlap: true },
 })
+
+/** At the bottom of the chart, also when there are values below 0. */
+const lowAxis = (theme: Theme) => {
+  const axis = categoryAxis(theme)
+  return { ...axis, axisLine: { ...axis.axisLine, onZero: false } }
+}
 
 const valueAxis = (theme: Theme) => ({
   type: 'value',

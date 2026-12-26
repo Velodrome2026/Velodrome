@@ -15,8 +15,11 @@ export type ChartLine = ChartRider & {
 }
 
 export type Metric = {
+  /** It can end with its unit, when another metric in the chart has the same name: "Best power 5 s (maximum) [W]". */
   name: string
   unit: string
+  /** A shorter name, for under a bar. The unit can come after it. */
+  label?: string
   /** Bars with the same number are drawn on one scale, such as a rider's three best days. Others have one each. */
   scale?: number
 }
@@ -43,6 +46,8 @@ export type ChartData =
       lineMetrics?: Metric[]
       /** When the lines are compared ranges: the periods of each, by its number. They are matched by their place. */
       linePeriods?: string[][]
+      /** The last day of each compared range. With `linePeriods`. */
+      lineEnds?: string[]
       /** Points were left out on purpose, so a period without one isn't said to have no data. */
       isFiltered?: boolean
     }
@@ -57,6 +62,15 @@ export const isTimeData = (data: ChartData): data is TimeData => isTimeKind(data
 
 /** What the values of a line are. */
 export const metricOf = ({ metric, lineMetrics }: TimeData, id: number): Metric => lineMetrics?.[id] ?? metric
+
+const endsWithUnit = ({ name, unit }: Metric) => unit !== '' && name.endsWith(`[${unit}]`)
+
+/** "Distance [km]". A name that already says its unit stays as it is. */
+export const withUnit = (name: string, unit: string): string =>
+  unit && unit !== name && !endsWithUnit({ name, unit }) ? `${name} [${unit}]` : name
+
+/** The unit to write after a value that stands beside the metric's name. */
+export const unitBeside = (metric: Metric): string => (endsWithUnit(metric) ? '' : metric.unit)
 
 /** How many places the time axis has. A compared range can have a period more than the chosen one. */
 export const placesOf = ({ summary, linePeriods }: TimeData): number =>
@@ -125,7 +139,7 @@ export function legendNote(data: ChartData, riderId: number, showAverage: boolea
   if (!isLoaded(data, riderId)) return 'Loading'
   if (!hasData(data, riderId)) return 'No data'
   if (!showAverage || !isTimeData(data)) return null
-  return `avg ${formatValue(average(timeSeries(data, riderId).values)!, metricOf(data, riderId).unit)}`
+  return `avg ${formatValue(average(timeSeries(data, riderId).values)!, unitBeside(metricOf(data, riderId)))}`
 }
 
 /** "5,092 km", "21.4 °C", "0.85". Small values keep more decimals. */

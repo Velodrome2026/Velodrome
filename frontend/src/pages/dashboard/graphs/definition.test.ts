@@ -1,11 +1,14 @@
 import { expect, test } from 'vitest'
+import { earlierRange } from '../../../lib/dates'
 import { METRICS } from '../../../test/fakeApi'
 import {
   canAddMetric,
   canCompare,
   canHaveBand,
   EMPTY_FORM,
+  newCompare,
   periodSummariesFor,
+  repeats,
   summariesFor,
   toDefinition,
   type GraphForm,
@@ -119,4 +122,35 @@ test.each(['', '0', '101', '1.5', '-1'])('going back "%s" is left out of the pre
 
 test('a questionnaire metric is never in a definition', () => {
   expect(define({ series: [series('sleep_hours')] })).toBeNull()
+})
+
+const period = (id: number, amount: string, unit: 'day' | 'week' | 'month' | 'year') => ({ id, amount, unit })
+
+test('a new period is the first year back that is not used, also when it is written in months', () => {
+  expect(newCompare([], 0)).toEqual(period(0, '1', 'year'))
+  expect(newCompare([period(0, '1', 'year')], 1)).toEqual(period(1, '2', 'year'))
+  expect(newCompare([period(0, '12', 'month'), period(1, '3', 'year'), period(2, '2', 'year')], 3)).toEqual(period(3, '4', 'year'))
+})
+
+test('a period that always gives the same dates as an earlier one is found, and not saved', () => {
+  const compare = [period(0, '1', 'year'), period(1, '12', 'month'), period(2, '1', 'week'), period(3, '7', 'day')]
+  expect(compare.map((c) => repeats(compare, c))).toEqual([-1, 0, -1, 2])
+  expect(define({ series: [series('tss')], compare })).toMatchObject({ compare: [{ amount: 1, unit: 'year' }, { amount: 1, unit: 'week' }] })
+  // Which dates these give depends on the month. Empty lines aren't the same period.
+  const others = [period(0, '1', 'month'), period(1, '30', 'day'), period(2, '', 'day'), period(3, '', 'day')]
+  expect(others.map((c) => repeats(others, c))).toEqual([-1, -1, -1, -1])
+})
+
+test('equal periods really give equal dates, also around 29 February', () => {
+  for (const start of ['2024-02-29', '2024-03-31', '2023-12-31']) {
+    const dates = { start, end: '2024-04-30' }
+    expect(earlierRange(dates, 12, 'month')).toEqual(earlierRange(dates, 1, 'year'))
+    expect(earlierRange(dates, 7, 'day')).toEqual(earlierRange(dates, 1, 'week'))
+  }
+})
+
+test('periods that do not count do not block a second metric', () => {
+  const compare = [period(0, '1', 'year')]
+  expect(canAddMetric(form({ series: MIXED, compare }))).toBe(true)
+  expect(canAddMetric(form({ series: MIXED.slice(0, 1), compare }))).toBe(false)
 })

@@ -1,7 +1,7 @@
 import { formatDay, periodName } from '../lib/dates'
 import type { ChartRider } from '../riders/riders'
 import { riderColor, SHAPE_PATHS } from '../riders/shapes'
-import { bestDays, dotSeries, formatValue, isTimeData, metricOf, timeSeries, totals, type ChartData, type TimeData } from './chartData'
+import { bestDays, dotSeries, formatValue, isTimeData, metricOf, timeSeries, totals, unitBeside, type ChartData, type TimeData } from './chartData'
 import type { GroupBy } from './options'
 import styles from './tooltip.module.css'
 
@@ -21,7 +21,7 @@ export function buildTooltip(data: ChartData, riders: ChartRider[], index: numbe
       title: linePeriods ? placeName(data, index) : periodName(data.summary.periods[index], granularity),
       rows: riders.filter(hasPoint).map((rider) => {
         const { values, low, high } = timeSeries(data, rider.riderId)
-        const { unit } = metricOf(data, rider.riderId)
+        const unit = unitBeside(metricOf(data, rider.riderId))
         const name = linePeriods ? `${rider.name} · ${periodName(linePeriods[rider.riderId][index], granularity)}` : rider.name
         const [from, to] = [low?.[index] ?? null, high?.[index] ?? null]
         const range = from !== null && to !== null ? ` (${formatValue(from)} to ${formatValue(to)})` : ''
@@ -34,7 +34,7 @@ export function buildTooltip(data: ChartData, riders: ChartRider[], index: numbe
   const { metrics } = data
   const totalText = (riderId: number, metric: number) => {
     const day = bestDays(data, riderId)[metric]
-    return text(totals(data, riderId)[metric], metrics[metric].unit) + (day ? ` · ${formatDay(day)}` : '')
+    return text(totals(data, riderId)[metric], unitBeside(metrics[metric])) + (day ? ` · ${formatDay(day)}` : '')
   }
   if (data.kind === 'bars' && groupBy === 'riders') {
     const rider = riders[Math.floor(index / metrics.length)]
