@@ -3,7 +3,7 @@
 > Code names below (`velodrome.data.*` functions, `src/velodrome/api/*`, `/api/...` addresses) point to the
 > first version of the app, removed on 2026-12-24 and kept in the git tag `archive/app-v1-2026-12-24`.
 > The definitions and rules still hold. `velodrome.data.names` and `velodrome.data.identity` still exist, and
-> `velodrome.data.rules`, `ride_values`, `weight` and `summary` are the new app's.
+> `velodrome.data.rules`, `ride_values`, `weight`, `summary` and `benchmarks` are the new app's.
 
 All ride metrics use the cleaned rides (the rules in SKILL.md).
 A season is the calendar year.
@@ -62,22 +62,8 @@ A season is the calendar year.
 - Not used: the body-composition sheet (`gs_rider_weights`). Surname-only names and filled-down test
   dates mean a test can't be tied to a rider reliably.
 
-## Team place (Compare page, `src/velodrome/api/compare.py`)
-
-- For each rider on the season's roster (main and development), their season-best W/kg at 5 s, 1 min,
-  5 min, 20 min (best by W/kg; watts from the same ride).
-- **Place = 1 for the team's best**, as in race results: 1 + the riders with a higher value; riders
-  with the same value share the better place. `of` = riders with a value at that duration. Shown to
-  people as "#2" in the table and "2nd of 29 on the team" in the tooltip.
-- **Percentile** (0–100, 100 = best) = share of the other team riders with a lower value, ties counting
-  half. Only to draw the radar (further out = better); never show it as a rank, because it runs the
-  opposite way to a place.
-- Both only when at least 5 riders have a value at that duration.
-- **A window** (`/api/compare?...&from=&to=`, both days included, inside the season,
-  `data/periods.py`): the roster stays the season's; rides, hours, TSS, bests, places, wellness,
-  questionnaire, health and race days count only inside it. Places are against the team riders with
-  power in the window. Peak fitness = the highest fitness inside the window, built up from the
-  120 days before it (`build_training_load(..., period=)`), also when the window itself has no rides.
-  Weight = the latest TrainingPeaks weigh-in up to the window's end, at most 180 days before it starts
-  (`Weights.latest` of the first app: weigh-ins of 45–100 kg, never the profile weight), shown with its date.
-  Coach ratings count by the day they were given (once a week, almost always the Monday).
+### Percentile (benchmark levels)
+- A percentile (10, 25, 50, 75, 90) is a fixed level of best power per duration, in W and W/kg:
+  `BENCHMARKS` in `velodrome.data.benchmarks`, copied from the old app. It is not worked out from the team's
+  data, so don't describe it as a rider's place on the team.
+- A rider reaches a level when the best power is above it, not equal to it.
