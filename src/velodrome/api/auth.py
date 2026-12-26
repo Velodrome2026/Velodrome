@@ -163,7 +163,11 @@ def signup(body: SignupRequest, request: Request, transaction: Transaction) -> N
         raise HTTPException(
             status_code=429, detail="Too many requests, try again later.", headers={"Retry-After": str(wait)}
         )
-    password_hash = hash_password(body.password)  # also for a taken email, and before a connection is taken
+    try:
+        password_hash = hash_password(body.password)  # also for a taken email, and before a connection is taken
+    except HashingError as exc:  # no memory left for Argon2
+        log.error("Could not hash the password of a sign-up: %s", one_line(exc))
+        raise HTTPException(status_code=503, detail="The server is busy, try again later.") from None
     with transaction() as conn:
         add_request(conn, name, email, password_hash)
 

@@ -1,5 +1,6 @@
 """POST /api/auth/signup on a fake database. The real one is in tests/integration/test_signup_db.py."""
 
+import json
 import logging
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -7,6 +8,7 @@ from contextlib import contextmanager
 from threading import Lock
 
 import pytest
+from argon2.exceptions import HashingError
 from sqlalchemy.exc import IntegrityError, OperationalError
 
 from velodrome.accounts.limiter import MAX_PER_EMAIL_AND_ADDRESS, MAX_SIGNUPS_PER_ADDRESS, MAX_SIGNUPS_PER_EMAIL
@@ -69,7 +71,8 @@ def open_client(make_client, monkeypatch):
 
 
 def sign_up(client, **over):
-    return client.post("/api/auth/signup", json=NEW | over)
+    body = json.dumps(NEW | over)  # escapes everything outside ASCII, so half a character can be sent too
+    return client.post("/api/auth/signup", content=body, headers={"Content-Type": "application/json"})
 
 
 def test_a_request_is_saved_with_a_trimmed_name_a_normalized_email_and_a_hash(open_client):
@@ -130,11 +133,24 @@ def test_nothing_can_be_listed_or_changed_here(open_client, method):
         ({"email": ""}, "valid email"),
         ({"email": "noa"}, "valid email"),
         ({"email": "noa bar@velodrome.test"}, "valid email"),
-        ({"email": "\u05e0\u05d5\u05e2\u05d4@velodrome.test"}, "can't be saved"),
-        ({"email": "\uff4eoa@velodrome.test"}, "can't be saved"),
+        ({"email": "\u05e0\u05d5\u05e2\u05d4@velodrome.test"}, "valid email"),
+        ({"email": "\uff4eoa@velodrome.test"}, "valid email"),
+        ({"email": "noa@velodrome.test\x00"}, "valid email"),
+        # What a shell would run, or read as an option, when an admin pastes the address.
+        ({"email": "a$(calc)@velodrome.test"}, "valid email"),
+        ({"email": "a;calc@velodrome.test"}, "valid email"),
+        ({"email": "a`calc`@velodrome.test"}, "valid email"),
+        ({"email": "a|calc@velodrome.test"}, "valid email"),
+        ({"email": "a&calc@velodrome.test"}, "valid email"),
+        ({"email": "a'b@velodrome.test"}, "valid email"),
+        ({"email": "-x@velodrome.test"}, "valid email"),
+        ({"email": "noa@$(calc).test"}, "valid email"),
+        ({"email": "noa@-velodrome.test"}, "valid email"),
+        ({"email": "noa@velodrome.test@x.test"}, "valid email"),
         ({"email": "a" * 240 + "@velodrome.test"}, "email address is too long"),
         ({"password": "1234567"}, "at least 8"),
         ({"password": "a" * 201}, "up to 200"),
+        ({"password": "\ud800aaaaaaaaa"}, "can't be used"),
     ],
 )
 def test_a_mistake_is_explained_in_a_sentence_and_nothing_is_saved(open_client, over, message):
@@ -148,7 +164,8 @@ def test_a_mistake_is_explained_in_a_sentence_and_nothing_is_saved(open_client, 
 @pytest.mark.parametrize("over", [
     {"name": "\u05e0\u05d5\u05e2\u05d4 \u05d1\u05e8-\u05dc\u05d1"}, {"name": "a" * 80}, {"password": "a" * 200},
     {"password": "12345678"}, {"password": "\u05e1\u05d9\u05e1\u05de\u05d4 \U0001f6b4 1"},
-    {"email": "a" * 239 + "@velodrome.test"},
+    {"email": "a" * 239 + "@velodrome.test"}, {"email": "noa.bar-lev_1@velodrome.test"},
+    {"email": "Noa+team@Cycling-Team.co.test"}, {"email": "_noa@velodrome.test"}, {"email": "7noa@7velodrome.test"},
 ])
 def test_hebrew_names_any_password_and_the_longest_values_are_accepted(open_client, over):
     assert sign_up(open_client(FakeUsers()), **over).status_code == 202
@@ -164,6 +181,20 @@ def test_a_database_failure_is_a_503_and_never_a_success(open_client):
     assert sign_up(client).status_code == 503
     db.fails_with = IntegrityError("INSERT", None, Exception("conflicted with the CHECK constraint 'CK_users_role'"))
     assert sign_up(client).status_code == 503
+
+
+def test_a_hashing_failure_is_a_503_and_saves_and_logs_nothing_secret(open_client, monkeypatch, caplog):
+    def out_of_memory(password):
+        raise HashingError("Memory allocation error")
+
+    db = FakeUsers()
+    client = open_client(db)
+    monkeypatch.setattr(auth, "hash_password", out_of_memory)
+    response = sign_up(client)
+    assert (response.status_code, response.json()) == (503, {"detail": "The server is busy, try again later."})
+    assert db.rows == []
+    assert "Memory allocation error" in caplog.text
+    assert PASSWORD not in caplog.text and NEW["email"] not in caplog.text
 
 
 def test_the_answer_waits_for_the_commit(open_client):

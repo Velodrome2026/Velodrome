@@ -5,8 +5,8 @@
     python -m velodrome.accounts.requests reject <email>
 
 A request is a row in dbo.users with status `pending`. Rejecting deletes it, so the person can ask again.
-The command never touches an active account. Nobody checks that an email belongs to the person who typed it,
-so ask them before you approve.
+The command never touches an active account. Anybody can send a request with somebody else's email and a password of
+their own, so before approving, let the person try to sign in: docs/operations/deploy.md, "Requests for an account".
 
 Found in the data (2026-12-26): `username` is varchar(80) and `email` varchar(254), both Hebrew_CI_AS, so they hold
 Hebrew and English letters, and SQL Server would silently store most others as `?` or as a similar letter.
@@ -30,6 +30,8 @@ from velodrome.db.check import one_line
 NAME_MAX = 80  # users.username, one byte per character
 NAME_ENCODING = "cp1255"  # what a varchar column holds under Hebrew_CI_AS
 EMAIL_MAX = 254
+# Plain addresses only: an admin pastes them into a shell, where `$(...)`, `;` or a leading `-` would do harm.
+EMAIL_PATTERN = re.compile(r"[a-z0-9_][a-z0-9._+-]*@[a-z0-9][a-z0-9.-]*")
 PASSWORD_MIN, PASSWORD_MAX = 8, 200  # characters; the login accepts no more than 200
 
 ADD_REQUEST_SQL = text("""
@@ -61,16 +63,16 @@ def find_problem(name: str, email: str, password: str) -> str | None:
         return f"The name is too long. Use up to {NAME_MAX} characters."
     if not _fits_the_name_column(name):
         return "The name has a character that can't be saved. Use Hebrew letters, or English letters without accents."
-    if not re.fullmatch(r"[^@\s]+@[^@\s]+", email):
-        return "Enter a valid email address."
-    if not (email.isascii() and email.isprintable()):
-        return "The email address has a character that can't be saved. Use English letters, digits and symbols."
+    if not EMAIL_PATTERN.fullmatch(email):
+        return "Enter a valid email address, with only English letters, digits and . _ + - around the @."
     if len(email) > EMAIL_MAX:
         return f"The email address is too long. Use up to {EMAIL_MAX} characters."
     if len(password) < PASSWORD_MIN:
         return f"The password is too short. Use at least {PASSWORD_MIN} characters."
     if len(password) > PASSWORD_MAX:
         return f"The password is too long. Use up to {PASSWORD_MAX} characters."
+    if any("\ud800" <= c <= "\udfff" for c in password):  # half of a character: it can't be hashed
+        return "The password has a character that can't be used. Choose another one."
     return None
 
 

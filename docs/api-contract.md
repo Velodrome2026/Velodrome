@@ -39,6 +39,8 @@ http://localhost:8000/docs.
   Every endpoint needs a token except login, sign-up and health.
 - **Sign-up answers 202 once the request is saved,** and the same 202 when the email already has an account or a request;
   then nothing changes. It never says which. An admin decides with `python -m velodrome.accounts.requests`.
+  **Known limit, accepted for now:** signing up and then signing in with the same password does show it: 403 for a new
+  email, 401 for a taken one. A pending user gets a clear message (checklist 1.6), and emails aren't verified.
 - **Admins and coaches see everything. A guest can sign in** and read `/api/auth/me`, but every other request answers
   403. The role is read from the database on each request, so a change works at once.
 - **Saved items are the user's own.** Another user's item answers 404, like one that doesn't exist.
