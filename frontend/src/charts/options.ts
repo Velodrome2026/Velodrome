@@ -80,6 +80,7 @@ function timeOption(data: TimeData, riders: ChartLine[], showAverage: boolean, t
   // The height of a bar is its value, so its axis starts at 0.
   const yAxis = {
     ...valueAxis(theme),
+    ...rangeOf(...riders.map((rider) => timeSeries(data, rider.riderId))),
     scale: data.kind !== 'timeBars',
     ...(isBelowZero && { boundaryGap: ['12%', 0] }), // room for the number under the lowest bar
   }
@@ -98,10 +99,23 @@ function timeOption(data: TimeData, riders: ChartLine[], showAverage: boolean, t
         },
       },
     },
+    dataZoom: [DATES_ZOOM],
     series: riders.flatMap((rider) => riderSeries(data, rider, showAverage, theme)),
     ...(data.dots && dotsRow(data, data.dots, riders, xAxis, yAxis, showAverage, theme)),
     ...(data.lineMetrics && metricAxes(data, data.lineMetrics, riders, showAverage, theme)),
   }
+}
+
+/**
+ * Zooms the date axes, of both rows when there are dots: ECharts zooms axes together when one zoom covers them all.
+ * Not for the mouse. The drag tool has zooms of its own, and those would also filter by value.
+ */
+const DATES_ZOOM = { id: 'dates', type: 'inside', xAxisIndex: 'all', filterMode: 'none', disabled: true }
+
+/** All the values on an axis, so that it stays the same when a zoom filters the points. */
+function rangeOf(...lines: { values: (number | null)[]; low?: (number | null)[] | null; high?: (number | null)[] | null }[]) {
+  const present = lines.flatMap(({ values, low, high }) => [...values, ...(low && high ? [...low, ...high] : [])]).filter((v) => v !== null)
+  return present.length === 0 ? { dataMin: undefined, dataMax: undefined } : { dataMin: Math.min(...present), dataMax: Math.max(...present) }
 }
 
 /** An axis for each metric: the first at the left, the second at the right, and the next ones outside them. */
@@ -119,6 +133,7 @@ function metricAxes(
     grid: { left: left * AXIS_WIDTH, right: Math.max(16, right * AXIS_WIDTH), top: 30, bottom: 34, outerBoundsMode: 'none' },
     yAxis: lines.map((line, i) => ({
       ...axis,
+      ...rangeOf(timeSeries(data, line.riderId)),
       scale: true,
       position: i % 2 === 0 ? 'left' : 'right',
       offset: Math.floor(i / 2) * AXIS_WIDTH,
@@ -147,19 +162,40 @@ const initials = (name: string) =>
 /** "12k" instead of "12,000", which would be wider than its axis. */
 const shortNumber = (value: number) => (Math.abs(value) >= 1000 ? `${formatValue(value / 1000)}k` : formatValue(value))
 
+/** What a zoom changes in the drawn `option`, to merge into it. An empty zoom puts everything back. */
+export function zoomedOption(option: EChartsCoreOption, zoom: ZoomRange[]): EChartsCoreOption {
+  const dates = zoom.find(isDates)
+  const only = dates && dates.startValue === dates.endValue ? dates.startValue : undefined
+  return {
+    yAxis: zoomedLabels(option, zoom),
+    // With one period the date axis has no length, and ECharts puts every period in its middle: the points, and what
+    // the tooltip finds there. So the others are filtered out. One period has no line that could get a gap.
+    dataZoom: [{ ...DATES_ZOOM, filterMode: only === undefined ? 'none' : 'filter' }],
+    series: (option.series as DrawnSeries[]).map(({ type, data }) =>
+      type === 'line' ? { data: only === undefined ? data : data.map((item, i) => (i === only ? marked(item) : item)) } : {},
+    ),
+  }
+}
+
+type DrawnSeries = { type: string; data: (number | null | { value: number | null; symbol: string })[] }
+
+/** The point with the marker of its series: without a line nothing else would show it. */
+const marked = (item: DrawnSeries['data'][number]) => (item !== null && typeof item === 'object' ? { value: item.value } : item)
+
+/** Whether this is the zoom of a date axis, not of a value axis. */
+export const isDates = (range: ZoomRange) => range.dataZoomId.includes('xAxis')
+
 /**
- * The labels of the value axes for a zoom, to merge into the drawn `option`. ECharts also puts a tick at each end of a
- * zoomed axis, at the raw value where the drag ended. An axis that is not zoomed gets its own labels back.
+ * The labels of the value axes for a zoom. ECharts also puts a tick at each end of a zoomed axis, at the raw value
+ * where the drag ended. An axis that is not zoomed gets its own labels back.
  */
-export function zoomedLabels(option: EChartsCoreOption, zoom: ZoomRange[]): EChartsCoreOption {
+function zoomedLabels(option: EChartsCoreOption, zoom: ZoomRange[]) {
   type Axis = { splitNumber: number; axisLabel: { formatter?: (value: number) => string } }
   const axes = [option.yAxis as Axis | Axis[]].flat()
-  return {
-    yAxis: axes.map(({ splitNumber, axisLabel: { formatter } }, i) => {
-      const range = zoom.find((z) => z.dataZoomId.endsWith(`_yAxis${i}`))
-      return { axisLabel: { formatter: range ? stepLabel(range, splitNumber, formatter === shortNumber) : (formatter ?? null) } }
-    }),
-  }
+  return axes.map(({ splitNumber, axisLabel: { formatter } }, i) => {
+    const range = zoom.find((z) => z.dataZoomId.endsWith(`_yAxis${i}`))
+    return { axisLabel: { formatter: range ? stepLabel(range, splitNumber, formatter === shortNumber) : (formatter ?? null) } }
+  })
 }
 
 /** Labels only the round ticks between the raw ends, with all their decimals, so no two are the same. */
@@ -205,6 +241,7 @@ function dotsRow(
       yAxis,
       {
         ...yAxis,
+        ...rangeOf(...riders.map((rider) => ({ values: dotSeries(data, rider.riderId) }))),
         gridIndex: 1,
         splitNumber: 2,
         name: `${dots.name} [${dots.unit}]`,
@@ -213,8 +250,6 @@ function dotsRow(
       },
     ],
     axisPointer: { link: [{ xAxisIndex: 'all' }] },
-    // Not for the mouse: ECharts zooms axes together when one zoom covers them both.
-    dataZoom: [{ type: 'inside', xAxisIndex: [0, 1], filterMode: 'none', disabled: true }],
     series: [
       ...riders.flatMap((rider) => riderSeries(data, rider, showAverage, theme)),
       ...riders.map((rider) => ({
@@ -267,6 +302,7 @@ function riderSeries(data: TimeData, rider: ChartLine, showAverage: boolean, the
     connectNulls: false,
     smooth: 0.3,
     smoothMonotone: 'x',
+    symbol: HOLLOW_MARKERS[rider.shape],
     symbolSize: 6,
     showAllSymbol: true,
     lineStyle: { color, width: 2, type: DASHES[rider.dash ?? rider.shape] },

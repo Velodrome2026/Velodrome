@@ -191,6 +191,28 @@ test('a zoomed picture has round labels on the value axis', async () => {
   expect(words.filter((word) => /^[\d.,]+$/.test(word))).toEqual(['30', '60', '90', '120'])
 })
 
+test.each([
+  ['first', 0, [50, 100.123]],
+  ['one that a rider has no value in', 1, [60]],
+  ['last', 3, [0, 80]],
+])('a picture zoomed onto one period has only its points: the %s', async (_, period, expected) => {
+  const { name, text } = await download('svg', { zoom: zoomTo(period, period), settings: { showAverage: true, groupBy: 'metrics' } })
+  expect(name).toBe(`Climb- Trend ${DAYS[period]} to ${DAYS[period]}.svg`)
+  const svg = new DOMParser().parseFromString(text, 'image/svg+xml')
+  const heightOf = (node: Element) => Number(node.getAttribute('transform')!.match(/-?[\d.]+/g)!.at(-1))
+  // The values of the markers, read against the labels of the value axis.
+  const labels = [...svg.querySelectorAll('text[transform]')].filter((t) => /^\d+$/.test(t.textContent!))
+  const [low, high] = [labels[0], labels.at(-1)!].map((t) => ({ value: Number(t.textContent), y: heightOf(t) }))
+  const values = [...svg.querySelectorAll('path[transform^="matrix"]')]
+    .map((path) => low.value + ((heightOf(path) - low.y) / (high.y - low.y)) * (high.value - low.value))
+    .sort((a, b) => a - b)
+  expect(values).toHaveLength(expected.length)
+  values.forEach((value, i) => expect(value).toBeCloseTo(expected[i], 0))
+  const lines = [...svg.querySelectorAll('path[stroke-width="2"][fill="none"]')].map((path) => path.getAttribute('d'))
+  expect(lines.filter((d) => /[CL]/.test(d!))).toEqual([]) // no line through other periods
+  expect(svg.querySelectorAll('path[stroke-width="1.5"]')).toHaveLength(2) // the average lines
+})
+
 test('a zoom that reaches the last week ends on the last day that was asked for', () => {
   const data = { ...DATA, granularity: 'week', summary: { periods: ['2026-02-23', '2026-03-02'], results: [] } } as ChartData
   const dates = (from: number, to: number) => zoomedHeading({ ...CHART, data, zoom: zoomTo(from, to) }).dates

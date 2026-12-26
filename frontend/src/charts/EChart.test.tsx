@@ -211,3 +211,224 @@ test.each([
   expect({ numbers: numbers(), dates: datesOf(document) }).toEqual(all)
   expect(screen.queryByRole('button', { name: 'Reset zoom' })).not.toBeInTheDocument()
 })
+
+// --- Zoomed in on one period
+
+// ECharts leaves out lines without a colour.
+beforeEach(() => {
+  const { style } = document.documentElement
+  style.setProperty('--rider-color-1', '#111111')
+  style.setProperty('--rider-color-2', '#222222')
+  return () => document.documentElement.removeAttribute('style')
+})
+
+const HOLES = DAYS.map((_, i) => (i === 4 ? null : 13 + i * 10))
+const STEPS = climb(DAYS, result(1, 0, DAYS.map((_, i) => 15 + i * 10)), result(2, 0, HOLES))
+const still = (data: ChartData, riders: ChartLine[] = [ADA, BEN], showAverage = false) => (
+  <EChart
+    option={{ ...buildOption(data, riders, { showAverage, groupBy: 'metrics' }), animation: false }}
+    label="Climb"
+    zoomKey="march"
+  />
+)
+
+/** The values of the markers in the SVG, read from their places. */
+const drawnValues = (grid = 0) =>
+  [...document.querySelectorAll('svg path[transform^="matrix"]')]
+    .map((path) => path.getAttribute('transform')!.match(/-?[\d.]+/g)!.slice(4).map(Number))
+    .filter((place) => instance().containPixel({ gridIndex: grid }, place))
+    .map((place) => Math.round((instance().convertFromPixel({ gridIndex: grid }, place) as number[])[1] * 10) / 10)
+    .sort((a, b) => a - b)
+/** The riders' lines. A line with one point has no segments, and the average lines are thinner. */
+const drawnLines = () =>
+  [...document.querySelectorAll('svg path[stroke-width="2"][fill="none"]')].filter((path) => /[CL]/.test(path.getAttribute('d')!)).length
+const averageLines = () => document.querySelectorAll('svg path[stroke-width="1.5"]').length
+const dateLabels = () => [...document.querySelectorAll('svg text')].map((t) => t.textContent).filter((t) => /^\d\d\/\d\d$/.test(t!))
+
+/** Drags over all the values, from just before one place on the date axis to just after another. */
+function dragPeriods(from: number, to: number) {
+  const place = (i: number) => instance().convertToPixel({ xAxisIndex: 0 }, i)
+  drag(instance(), [Math.max(place(from) - 9, place(0) + 1), 30], [Math.min(place(to) + 9, place(9) - 1), 170])
+}
+
+test.each([
+  ['first', 0, [13, 15]],
+  ['middle', 5, [63, 65]],
+  ['last', 9, [103, 105]],
+  ['one that a rider has no value in', 4, [55]],
+])('a zoom onto one period draws only its points: the %s', async (_, period, expected) => {
+  render(still(STEPS))
+  const all = { values: drawnValues(), lines: drawnLines(), dates: dateLabels() }
+  expect(all).toMatchObject({ lines: 2, values: { length: 19 } })
+  dragPeriods(period, period)
+  expect(drawnValues()).toEqual(expected)
+  expect(drawnLines()).toBe(0)
+  expect(dateLabels()).toEqual([`${DAYS[period].slice(8)}/03`])
+  await userEvent.click(screen.getByRole('button', { name: 'Reset zoom' }))
+  expect({ values: drawnValues(), lines: drawnLines(), dates: dateLabels() }).toEqual(all)
+})
+
+test('from several periods to one, and back to several: the lines and the points return', () => {
+  render(still(STEPS))
+  dragPeriods(2, 6)
+  const several = drawnValues()
+  expect(several).toEqual([33, 35, 43, 45, 55, 63, 65, 73, 75])
+  expect(drawnLines()).toBe(2)
+  dragPeriods(3, 3)
+  expect(drawnValues()).toEqual([43, 45])
+  act(() => {
+    const dataZoomId = '\0_ec_\0toolbox-dataZoom_xAxis0'
+    instance().dispatchAction({ type: 'dataZoom', batch: [{ dataZoomId, startValue: 2, endValue: 6 }] })
+  })
+  expect(drawnValues()).toEqual(several)
+  expect(drawnLines()).toBe(2)
+})
+
+test('in a long line without markers, the one period gets them until the reset', async () => {
+  const days = Array.from({ length: 40 }, (_, i) => new Date(Date.UTC(2026, 2, 1 + i)).toISOString().slice(0, 10))
+  render(still(climb(days, result(1, 0, days.map((_, i) => 10 + i)))))
+  expect(drawnValues()).toEqual([])
+  const x = instance().convertToPixel({ xAxisIndex: 0 }, 20)
+  drag(instance(), [x - 4, 30], [x + 4, 170])
+  expect(drawnValues()).toEqual([30])
+  await userEvent.click(screen.getByRole('button', { name: 'Reset zoom' }))
+  expect(drawnValues()).toEqual([])
+  expect(drawnLines()).toBe(1)
+})
+
+test('redraws and a new size keep the one period, and the average is still that of the whole chart', () => {
+  const { rerender } = render(still(STEPS))
+  dragPeriods(5, 5)
+  rerender(still(STEPS, [ADA, BEN], true))
+  expect(drawnValues()).toEqual([63, 65])
+  expect(averageLines()).toBe(2)
+  const [line] = document.querySelectorAll('svg path[stroke-width="1.5"]')
+  const y = Number(/^M[\d.]+ ([\d.]+)/.exec(line.getAttribute('d')!)![1])
+  expect(instance().convertFromPixel({ yAxisIndex: 0 }, y)).toBeCloseTo(60, -1) // of 15, 25 ... 105
+  rerender(still(STEPS, [BEN], true))
+  expect(drawnValues()).toEqual([63])
+  act(() => {
+    instance().resize({ width: 700, height: 260 })
+    instance().getZr().flush()
+  })
+  expect(drawnValues()).toEqual([63])
+  rerender(still(STEPS))
+  expect(drawnValues()).toEqual([63, 65])
+})
+
+test('the tooltip on the one period has only its values', () => {
+  render(still(STEPS))
+  dragPeriods(4, 4)
+  const tooltipAt = (x: number) => {
+    act(() => instance().dispatchAction({ type: 'showTip', x, y: 100 }))
+    return screen.getByRole('img', { name: 'Climb' }).textContent
+  }
+  for (const x of [60, 258, 450]) {
+    const text = tooltipAt(x)
+    expect(text).toContain('05/03/2026')
+    expect(text).toContain('Ada55 m')
+    expect(text).toContain('BenNo data')
+  }
+})
+
+test('a reset from the keyboard hides the tooltip under a mouse that did not move', async () => {
+  render(still(STEPS))
+  dragPeriods(5, 5)
+  act(() => instance().dispatchAction({ type: 'showTip', x: 258, y: 100 }))
+  const hidden = vi.fn()
+  instance().on('hideTip', hidden)
+  screen.getByRole('button', { name: 'Reset zoom' }).focus()
+  await userEvent.keyboard('{Enter}')
+  await act(() => new Promise((resolve) => setTimeout(resolve, 50))) // ECharts would show it again after a moment
+  expect(hidden).toHaveBeenCalled()
+  expect(screen.getByRole('img', { name: 'Climb' }).textContent).not.toContain('01/03/2026')
+})
+
+test.each([
+  ['week', ['2026-03-02', '2026-03-09', '2026-03-16'], '09/03'],
+  ['month', ['2026-01-01', '2026-02-01', '2026-03-01'], '02/2026'],
+  ['year', ['2024-01-01', '2025-01-01', '2026-01-01'], '2025'],
+] as const)('one %s, with a shaded area: only its point and its label', (granularity, periods, label) => {
+  const data = { ...climb([...periods], result(1, 0, [20, 30, 40], [15, 24, 35], [26, 37, 46])), granularity } as ChartData
+  render(still(data, [ADA]))
+  const x = instance().convertToPixel({ xAxisIndex: 0 }, 1)
+  drag(instance(), [x - 40, 30], [x + 40, 170])
+  expect(drawnValues()).toEqual([30])
+  const words = [...document.querySelectorAll('svg text')].map((t) => t.textContent)
+  expect(words.filter((word) => word!.includes('/') || /^20\d\d$/.test(word!))).toEqual([label])
+})
+
+test.each([['line', [16, 180]], ['dots', [252, 270]]])(
+  'one period on a line with dots, dragged in the row of the %s: both rows show only that period',
+  async (_, [top, bottom]) => {
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(300)
+    const weights = result(1, 1, DAYS.map((_, i) => 66 + i / 5))
+    const data = { ...STEPS, summary: { periods: DAYS, results: [...STEPS.summary.results, weights] }, dots: { name: 'Weight', unit: 'kg' } }
+    render(still(data as ChartData, [ADA]))
+    const all = [drawnValues(0), drawnValues(1)]
+    expect(all.map((values) => values.length)).toEqual([10, 10])
+    const x = instance().convertToPixel({ xAxisIndex: 0 }, 5)
+    drag(instance(), [x - 9, top], [x + 9, bottom])
+    expect([drawnValues(0), drawnValues(1)]).toEqual([[65], [67]])
+    await userEvent.click(screen.getByRole('button', { name: 'Reset zoom' }))
+    expect([drawnValues(0), drawnValues(1)]).toEqual(all)
+  },
+)
+
+test('one period on a line with an axis for each metric, and on compared ranges with a period more', () => {
+  const metrics = [{ name: 'Climb', unit: 'm' }, { name: 'Weight', unit: 'kg' }]
+  const lines = metrics.map(({ name }, i) => ({ ...ADA, riderId: i, name, color: i, shape: 0 }))
+  const values = result(0, 0, DAYS.map((_, i) => 15 + i * 10))
+  const own = { ...climb(DAYS, values, result(1, 0, DAYS.map((_, i) => 61 + i))), lineMetrics: metrics } as ChartData
+  const { unmount } = render(still(own, lines))
+  const x = instance().convertToPixel({ xAxisIndex: 0 }, 5)
+  drag(instance(), [x - 9, 34], [x + 9, 160])
+  expect(document.querySelectorAll('svg path[transform^="matrix"]')).toHaveLength(2)
+  expect(drawnValues()[0]).toBe(65)
+  unmount()
+
+  const compared = {
+    ...climb(DAYS.slice(0, 9), result(0, 0, HOLES.slice(0, 9)), { ...values, rider_id: 1 }),
+    linePeriods: [DAYS.slice(0, 9), DAYS],
+  }
+  render(still(compared as ChartData, lines))
+  dragPeriods(9, 9)
+  expect(drawnValues()).toEqual([105])
+})
+
+test.each(['scatter', 'timeBars'] as const)('%s over time: one period shows only its values, and a reset shows all', async (kind) => {
+  render(still({ ...STEPS, kind } as ChartData, [ADA]))
+  const marks = () =>
+    kind === 'scatter'
+      ? drawnValues()
+      : [...document.querySelectorAll('svg text')].map((t) => t.getAttribute('text-anchor') === 'middle' ? Number(t.textContent) : NaN).filter(Boolean).sort((a, b) => a - b)
+  const all = marks()
+  expect(all).toEqual(DAYS.map((_, i) => 15 + i * 10))
+  const x = instance().convertToPixel({ xAxisIndex: 0 }, 5)
+  drag(instance(), [x - 9, 30], [x + 9, 170])
+  expect(marks()).toEqual([65])
+  await userEvent.click(screen.getByRole('button', { name: 'Reset zoom' }))
+  expect(marks()).toEqual(all)
+})
+
+test('on one period the value axis keeps the dragged range, and after a redraw it is that of the whole chart', () => {
+  const { rerender } = render(still(STEPS))
+  const all = numbers()
+  const x = instance().convertToPixel({ xAxisIndex: 0 }, 5)
+  const top = instance().convertFromPixel({ yAxisIndex: 0 }, 50)
+  const bottom = instance().convertFromPixel({ yAxisIndex: 0 }, 150)
+  drag(instance(), [x - 9, 50], [x + 9, 150])
+  expect(instance().convertFromPixel({ yAxisIndex: 0 }, 24.5)).toBeCloseTo(top, -1)
+  expect(instance().convertFromPixel({ yAxisIndex: 0 }, 178)).toBeCloseTo(bottom, -1)
+  expect(numbers()).toEqual(['40', '60', '80', '100'])
+  rerender(still(STEPS, [ADA, BEN], true))
+  expect(numbers()).toEqual(all)
+  expect(drawnValues()).toEqual([63, 65])
+})
+
+test('a row of dots without any value does not take over the range of the line', () => {
+  const none = result(1, 1, DAYS.map(() => null))
+  const data = { ...climb(DAYS, result(1, 0, DAYS.map((_, i) => 500 + i * 10)), none), dots: { name: 'Weight', unit: 'kg' } }
+  draw(data as ChartData)
+  expect(numbers()).toEqual(['500', '520', '540', '560', '580', '600'])
+})
