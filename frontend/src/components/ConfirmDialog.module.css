@@ -1,6 +1,7 @@
 .dialog {
   width: 360px;
   padding: var(--space-6);
+  overflow-wrap: anywhere; /* the name of what is deleted can be long */
   background: var(--color-surface);
   border: none;
   border-radius: var(--radius-md);

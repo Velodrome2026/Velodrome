@@ -6,11 +6,14 @@ import {
   canCompare,
   canHaveBand,
   EMPTY_FORM,
+  leftOut,
   newCompare,
   periodSummariesFor,
   repeats,
   summariesFor,
   toDefinition,
+  toForm,
+  type GraphDefinition,
   type GraphForm,
   type SeriesForm,
 } from './definition'
@@ -153,4 +156,74 @@ test('periods that do not count do not block a second metric', () => {
   const compare = [period(0, '1', 'year')]
   expect(canAddMetric(form({ series: MIXED, compare }))).toBe(true)
   expect(canAddMetric(form({ series: MIXED.slice(0, 1), compare }))).toBe(false)
+})
+
+// --- Editing a saved graph
+
+type LineGraph = Extract<GraphDefinition, { type: 'line' }>
+const day = (metric: string, day_summary: string, band?: boolean) =>
+  ({ metric, day_summary, ...(band !== undefined && { band }) }) as LineGraph['series'][number]
+const time = (granularity: 'day' | 'week' | 'month' | 'year', period_summary: 'sum' | 'mean' | 'max' | 'count', granularity_configurable = false) =>
+  ({ granularity, period_summary, granularity_configurable })
+const line = (over: Partial<LineGraph>): LineGraph => ({
+  type: 'line', series: [day('tss', 'mean', false)], ...time('week', 'mean'), compare: [], ...over,
+})
+const SAVED: [string, GraphDefinition][] = [
+  ['a line', line({})],
+  ['four metrics', line({ series: ['tss', 'distance_km', 'power_5s_w', 'power_5s_wkg'].map((m) => day(m, 'max', false)), ...time('month', 'max') })],
+  ['a range', line({ series: [day('temperature_c', 'mean', true)] })],
+  ['a range of single days, with a sum that is not used', line({ series: [day('tss', 'mean', true)], ...time('day', 'sum') })],
+  ['compared periods', line({ compare: [{ amount: 1, unit: 'year' }, { amount: 6, unit: 'week' }] })],
+  ['days counted per period', line({ series: [day('tss', 'sum', false)], ...time('year', 'count') })],
+  ['a count, summed', line({ series: [day('power_5s_w', 'count', false)], ...time('week', 'sum') })],
+  ['single days with another way to combine them', line({ series: [day('distance_km', 'sum', false)], ...time('day', 'max') })],
+  ['a configurable granularity', line({ series: [day('distance_km', 'sum', false)], ...time('day', 'max', true) })],
+  ['a bar total', { type: 'bar_total', series: [{ metric: 'power_5s_w', summary: 'top3' }, { metric: 'distance_km', summary: 'sum' }] }],
+  ['bars over time', { type: 'bar_time', series: day('distance_km', 'sum'), ...time('month', 'mean', true) }],
+  ...[0, 12.5, 100].map((threshold_pct): [string, GraphDefinition] => [
+    `a scatter with ${threshold_pct}%`,
+    { type: 'scatter', series: day('tss', 'sum'), ...time('day', 'sum', true), threshold_pct, threshold_configurable: true },
+  ]),
+]
+
+test.each(SAVED)('opening and saving again changes nothing: %s', (_, saved) => {
+  const opened = toForm(saved, METRICS)
+  expect(toDefinition(opened, METRICS)).toEqual(saved)
+  expect(leftOut(saved, opened, METRICS)).toEqual([])
+})
+
+test('a graph that combines days as usual keeps following its first metric', () => {
+  const opened = toForm(line({ series: [day('distance_km', 'sum', false)], ...time('week', 'sum') }), METRICS)
+  expect(toDefinition({ ...opened, series: [series('distance_km', 'max')] }, METRICS)).toMatchObject({ period_summary: 'max' })
+})
+
+test('a questionnaire metric is left out, and that is said', () => {
+  const saved = line({ series: [day('sleep_hours', 'sum', false), day('intensity_factor', 'mean', false)], ...time('week', 'sum') })
+  const opened = toForm(saved, METRICS)
+  expect(toDefinition(opened, METRICS)).toMatchObject({ series: [{ metric: 'intensity_factor' }], period_summary: 'mean' })
+  expect(leftOut(saved, opened, METRICS)).toEqual([
+    'Sleep hours will be left out when you save: questionnaire metrics are not available yet.',
+    "The days of a period can't be combined by Sum any more: the metrics that are left don't add up.",
+  ])
+  // Alone, there is nothing left to save until another metric is chosen.
+  const alone = line({ series: [day('stress_level', 'mean', false)] })
+  expect(toDefinition(toForm(alone, METRICS), METRICS)).toBeNull()
+  expect(toForm(alone, METRICS).series).toEqual([series('')])
+  expect(leftOut(alone, toForm(alone, METRICS), METRICS)).toHaveLength(1)
+})
+
+test('a range that the form can not keep is said, until a change makes room for it', () => {
+  const two = line({ series: [day('tss', 'mean', true), day('distance_km', 'mean', false)] })
+  const opened = toForm(two, METRICS)
+  expect(leftOut(two, opened, METRICS)).toEqual([expect.stringMatching(/^The range of TSS will be left out/)])
+  expect(leftOut(two, { ...opened, series: opened.series.slice(0, 1) }, METRICS)).toEqual([])
+  const summed = line({ series: [day('tss', 'mean', true)], ...time('week', 'sum') })
+  expect(leftOut(summed, toForm(summed, METRICS), METRICS)).toHaveLength(1)
+  expect(leftOut(summed, { ...toForm(summed, METRICS), periodSummary: 'max' }, METRICS)).toEqual([])
+})
+
+test('the same period twice stays in the form, where it is refused at its row', () => {
+  const opened = toForm(line({ compare: [{ amount: 1, unit: 'year' }, { amount: 12, unit: 'month' }] }), METRICS)
+  expect(opened.compare).toHaveLength(2)
+  expect(repeats(opened.compare, opened.compare[1])).toBe(0)
 })

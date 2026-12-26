@@ -36,9 +36,14 @@ export const linesAre = (definition: GraphDefinition) =>
  * How the days of one metric become a period. The metrics of a graph share one choice. When that is `sum`, a metric
  * that doesn't add up keeps its own summary: a week's intensity factors make no sum.
  */
-function periodSummaryFor(series: TimeSeries, chosen: Summary, granularity: PeriodType, metrics: MetricInfo[]): Summary {
+export function periodSummaryFor(series: TimeSeries, chosen: Summary, granularity: PeriodType, metrics: MetricInfo[]): Summary {
   const isMeaningless = chosen === 'sum' && !addsUp(infoOf(metrics, series.metric), series.day_summary)
   return granularity === 'day' || isMeaningless ? defaultPeriodSummary(series.day_summary) : chosen
+}
+
+/** The lowest and highest ride are asked for, and drawn, only where they mean something. */
+export function hasBand(series: TimeSeries, chosen: Summary, granularity: PeriodType, metrics: MetricInfo[]): boolean {
+  return series.band === true && bandFits(series.day_summary, periodSummaryFor(series, chosen, granularity, metrics))
 }
 
 export function graphRequest(
@@ -59,9 +64,10 @@ export function graphRequest(
   return {
     granularity: period,
     series: seriesOf(definition).map((series) => {
-      const { metric, day_summary, band = false } = series
-      const period_summary = periodSummaryFor(series, definition.period_summary, period, metrics)
-      return { metric, day_summary, period_summary, band: band && bandFits(day_summary, period_summary), top: 0 }
+      const { metric, day_summary } = series
+      const chosen = definition.period_summary
+      const period_summary = periodSummaryFor(series, chosen, period, metrics)
+      return { metric, day_summary, period_summary, band: hasBand(series, chosen, period, metrics), top: 0 }
     }),
   }
 }
@@ -105,9 +111,13 @@ function timeMetrics(definition: TimeDefinition, period: PeriodType, metrics: Me
   return distinct(all)
 }
 
+/** "2 weeks earlier" */
+export const earlierName = ({ amount, unit }: { amount: number; unit: PeriodType }) =>
+  `${amount} ${unit}${amount === 1 ? '' : 's'} earlier`
+
 function periodNames(definition: GraphDefinition): string[] {
   const compared = definition.type === 'line' ? definition.compare : []
-  return ['Chosen dates', ...compared.map(({ amount, unit }) => `${amount} ${unit}${amount === 1 ? '' : 's'} earlier`)]
+  return ['Chosen dates', ...compared.map(earlierName)]
 }
 
 /**

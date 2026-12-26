@@ -83,20 +83,11 @@
   width: 124px;
 }
 
-.checkbox {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
+.notes {
+  padding: var(--space-3);
+  background: var(--color-surface-sunken);
+  border-radius: var(--radius-sm);
   font-size: var(--text-sm);
-  cursor: pointer;
-}
-
-.checkbox input {
-  width: 16px;
-  height: 16px;
-  margin: 0;
-  accent-color: var(--color-ink);
-  cursor: pointer;
 }
 
 .hint {

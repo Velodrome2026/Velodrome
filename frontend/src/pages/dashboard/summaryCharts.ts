@@ -2,6 +2,7 @@ import type { Benchmark, Granularity, SeriesRequest, SummaryResult } from '../..
 import type { ChartData, Level, Metric } from '../../charts/chartData'
 import { PERCENTILES, POWER_DURATIONS } from '../../lib/power'
 import type { ChartId } from './charts'
+import type { PeriodType } from './periodTypes'
 
 export type PowerUnit = 'W' | 'W/kg'
 
@@ -49,6 +50,10 @@ export const POWER_RADAR: SummaryChartDefinition = {
   granularity: 'range',
   series: POWER_DURATIONS.flatMap(([duration, name]) => bestPower(duration, name)),
 }
+
+/** The radar of one rider, with a line for each of these. It starts with months. */
+export const RIDER_RADAR_PERIOD: PeriodType = 'month'
+export const riderRadarSubtitle = (period: PeriodType) => `Best of each ${period}, against the benchmark levels`
 
 /** The benchmark levels behind a radar, lowest first. */
 export function toLevels(benchmarks: Benchmark[], unit: PowerUnit): Level[] {
