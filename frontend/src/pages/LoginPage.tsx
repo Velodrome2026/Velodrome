@@ -3,6 +3,7 @@ import nsnLogo from '../assets/nsn-logo.png'
 import { Button } from '../components/Button'
 import { TextField } from '../components/TextField'
 import styles from './LoginPage.module.css'
+import { SignupPage } from './SignupPage'
 
 type Props = { expired: boolean; onLogin: (email: string, password: string) => Promise<void> }
 
@@ -10,6 +11,7 @@ type Props = { expired: boolean; onLogin: (email: string, password: string) => P
 export function LoginPage({ expired, onLogin }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [isSending, setSending] = useState(false)
+  const [isSigningUp, setSigningUp] = useState(false)
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -24,6 +26,7 @@ export function LoginPage({ expired, onLogin }: Props) {
     }
   }
 
+  if (isSigningUp) return <SignupPage onBack={() => setSigningUp(false)} />
   return (
     <main className={styles.page}>
       <title>Sign in - Velodrome</title>
@@ -44,6 +47,14 @@ export function LoginPage({ expired, onLogin }: Props) {
         )}
         <Button variant="primary" type="submit" disabled={isSending}>
           Sign in
+        </Button>
+        <Button
+          onClick={() => {
+            setError(null)
+            setSigningUp(true)
+          }}
+        >
+          Create an account
         </Button>
       </form>
     </main>

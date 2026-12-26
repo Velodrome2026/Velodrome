@@ -152,6 +152,7 @@ export function fakeApi({
       expired.delete(tokenOf(user))
       return json({ access_token: tokenOf(user), expires_in_seconds: 43200, user })
     }
+    if (url.pathname === '/api/auth/signup') return json(null, 202)
     const sent = new Headers(init.headers).get('Authorization')
     const user = Object.values(ACCOUNTS).find((account) => sent === `Bearer ${tokenOf(account)}`)
     if (!user) return json({ detail: 'Not signed in.' }, 401)

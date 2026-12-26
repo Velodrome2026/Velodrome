@@ -1,6 +1,12 @@
 import pytest
 
-from velodrome.accounts.limiter import MAX_PER_ADDRESS, MAX_PER_EMAIL_AND_ADDRESS, WINDOW_SECONDS, LoginLimiter
+from velodrome.accounts.limiter import (
+    MAX_PER_ADDRESS,
+    MAX_PER_EMAIL_AND_ADDRESS,
+    WINDOW_SECONDS,
+    LoginLimiter,
+    SignupLimiter,
+)
 
 
 class Clock:
@@ -74,3 +80,24 @@ def test_old_attempts_are_dropped_from_memory(limiter, clock):
     clock.now += WINDOW_SECONDS
     limiter.start("coach@x.test", "198.51.100.7")
     assert list(limiter._attempts) == ["198.51.100.7"]
+
+
+# --- Requests for an account
+
+
+def test_sign_ups_count_per_email_from_any_address_and_per_address_for_any_email(clock):
+    limiter = SignupLimiter(clock)
+    assert [limiter.start("noa@x.test", f"203.0.113.{i}") for i in range(6)] == [0] * 5 + [WINDOW_SECONDS]
+    assert [limiter.start(f"user{i}@x.test", "198.51.100.7") for i in range(31)] == [0] * 30 + [WINDOW_SECONDS]
+    assert limiter.start("other@x.test", "203.0.113.9") == 0
+
+
+def test_sign_ups_are_allowed_again_after_the_window_and_then_forgotten(clock):
+    limiter = SignupLimiter(clock)
+    for _ in range(5):
+        limiter.start("noa@x.test", "203.0.113.5")
+    clock.now += WINDOW_SECONDS - 10
+    assert limiter.start("noa@x.test", "203.0.113.5") == 10
+    clock.now += 10
+    assert limiter.start("noa@x.test", "203.0.113.5") == 0
+    assert len(limiter._requests) == 1

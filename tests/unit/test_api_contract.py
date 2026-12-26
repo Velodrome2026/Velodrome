@@ -3,7 +3,6 @@ import json
 import pytest
 
 from velodrome.api.app import create_app
-from velodrome.api.contract import SAMPLE_HEADER
 from velodrome.api.openapi import CONTRACT_FILE, render
 from velodrome.data.metrics import METRICS
 
@@ -37,19 +36,6 @@ def test_contract_file_matches_the_code():
         return spec
 
     assert contract(CONTRACT_FILE.read_text(encoding="utf-8")) == contract(render())
-
-
-@pytest.mark.parametrize(
-    ("method", "path", "args", "status"),
-    [
-        ("POST", "/api/auth/signup", {"json": {"name": "A", "email": "a@b.test", "password": "long enough"}}, 202),
-    ],
-)
-def test_sample_endpoints_answer_and_say_they_are_samples(client, method, path, args, status):
-    """When an endpoint gets its real code, move its line to that endpoint's own tests."""
-    response = client.request(method, path, **args)
-    assert response.status_code == status, response.text
-    assert response.headers[SAMPLE_HEADER] == "true"
 
 
 @pytest.mark.parametrize(("path", "body"), [

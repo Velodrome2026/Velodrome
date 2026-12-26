@@ -155,13 +155,51 @@ Not done yet. What the login (`/api/auth/login`, issue #23) needs, in this order
    ```
    Without it, saving a pin, view or graph answers 503 "Database unavailable", and reading them still works. Staging
    and prod use the same database, so what a user saves on staging also shows on prod.
+5. **Write permission for sign-up** (issue #50), any time after step 1:
+   ```sql
+   GRANT INSERT ON dbo.users TO velodrome_app;
+   ```
+   Without it, asking for an account answers 503 "Database unavailable" and the form says so. Never give the app
+   `UPDATE` on `role` or `status`, or `DELETE`: approving is done with an admin login, below.
 
-Failed sign-ins are counted in memory: 5 per email and address, 30 per address, in 15 minutes. Restarting the service
-clears the counts.
+Failed sign-ins are counted in memory: 5 per email and address, 30 per address, in 15 minutes. Sign-ups are counted
+separately: 5 per email and 30 per address, in 15 minutes. Restarting the service clears the counts.
 
 A refused password takes half a second on purpose, so the time doesn't show whether an account exists. On the first
 staging release, check that it isn't longer, also with several at once. If the VM needs more, raise
-`REFUSAL_SECONDS` in `api/auth.py`.
+`REFUSAL_SECONDS` in `api/auth.py`. The same goes for a saved sign-up and `SIGNUP_SECONDS`.
+
+### Requests for an account
+
+Not run on the VM yet: it needs step 1 above. The sign-up form saves a request, and nobody is told about it, so look at
+the list when somebody says they asked.
+
+**Before approving, check whose password is stored.** The form doesn't check that an email belongs to the person who
+typed it. A stranger can ask first with a coach's email and a password of their own; the coach's own request then
+changes nothing, and approving would let the stranger in. So asking "did you sign up?" is not enough:
+
+1. Contact the person through a phone number or address the team already has. The name in the list proves nothing: a
+   stranger can use a coach's name with a similar address. If the person never asked for an account, reject the request.
+2. If they did, let them try to sign in on the site with the password they chose, and ask which email they used:
+   - "Your account is waiting for an admin's approval": the stored password is theirs. Approve exactly that address.
+   - "Wrong email or password": it may be somebody else's. Reject, and ask them to sign up again. Then repeat this step.
+
+An administrator runs this on the VM, with the same admin login as for migrations:
+
+```powershell
+$env:VELODROME_ENV_FILE = "C:\VelodromeApp\.env.migrate"   # admin login, not in git
+$env:PYTHONPATH = "C:\VelodromeApp\prod\current\lib"
+C:\VelodromeApp\python313\python.exe -m velodrome.accounts.requests list
+C:\VelodromeApp\python313\python.exe -m velodrome.accounts.requests approve 'name@example.com' --role coach
+C:\VelodromeApp\python313\python.exe -m velodrome.accounts.requests reject 'name@example.com'
+```
+
+Keep the single quotes: without them PowerShell can run part of an address as a command. New requests can only have
+plain addresses, but older pending accounts were never checked for that: if an address contains a quote or starts with
+`-`, don't paste it; ask a developer.
+
+Each run first prints the server and database. The role is required: an admin or coach sees all rider data, a guest none.
+Rejecting deletes the request, so the person can ask again. Only pending accounts can be changed this way.
 
 ## Checking on it
 
@@ -197,7 +235,7 @@ Done once by an administrator, step by step, in this order.
    32-character password generated on the VM (never shown). It never expires, is `db_datareader` on
    `NewVelodromeDatabase` only, and isn't sysadmin. `C:\VelodromeApp\.env.staging` and `.env.prod` hold it
    (readable by Administrators, SYSTEM and LOCAL SERVICE only). Staging and prod use the same login
-   because version 1 only reads (sign-in and saved items need a few writes, see
+   because version 1 only reads (sign-in, sign-up and saved items need a few writes, see
    [Sign-in on the VM](#sign-in-on-the-vm)). To change the password: `ALTER LOGIN velodrome_app WITH PASSWORD = ...`,
    then update both files and restart both services.
 4. **The two services** (done 2026-11-14): WinSW 2.12.0, 64-bit build (`WinSW-x64.exe`). It isn't signed, so its

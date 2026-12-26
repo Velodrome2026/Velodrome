@@ -129,7 +129,7 @@
           "auth"
         ],
         "summary": "Ask for an account (saved as pending)",
-        "description": "The answer is the same when the email already has an account.",
+        "description": "The answer is the same when the email already has an account or a request; then nothing changes.",
         "operationId": "signup_api_auth_signup_post",
         "requestBody": {
           "content": {
@@ -151,11 +151,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "What to correct, as a sentence. A list if a field is missing",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests from this address or for this email",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
                 }
               }
             }
@@ -2347,21 +2357,14 @@
         "properties": {
           "name": {
             "type": "string",
-            "maxLength": 100,
-            "minLength": 1,
             "title": "Name"
           },
           "email": {
             "type": "string",
-            "maxLength": 254,
-            "minLength": 3,
-            "pattern": "^[^@\\s]+@[^@\\s]+$",
             "title": "Email"
           },
           "password": {
             "type": "string",
-            "maxLength": 200,
-            "minLength": 8,
             "title": "Password"
           }
         },
@@ -2372,7 +2375,7 @@
           "password"
         ],
         "title": "SignupRequest",
-        "description": "No role: an admin decides it when approving the account."
+        "description": "No role: an admin decides it when approving the account. The limits are in `accounts/requests.py`."
       },
       "SummaryRequest": {
         "properties": {

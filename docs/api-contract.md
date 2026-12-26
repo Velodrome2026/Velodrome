@@ -3,8 +3,9 @@
 **For:** everyone who builds or calls an endpoint of the new app.
 **When:** before you start a backend or frontend task, and whenever a request or response has to change.
 
-Every endpoint already exists. Those not marked "done" return made-up data, so frontend and backend can work at the same time. The
-exact fields are in the code and on the docs page: run `python -m velodrome.api` and open http://localhost:8000/docs.
+Every endpoint already exists and returns real data. A new one may start with made-up data, so frontend and backend can
+work at the same time. The exact fields are in the code and on the docs page: run `python -m velodrome.api` and open
+http://localhost:8000/docs.
 
 ## Endpoints
 
@@ -13,7 +14,7 @@ exact fields are in the code and on the docs page: run `python -m velodrome.api`
 | `GET /api/health` | API and database status | `health.py` | done |
 | `POST /api/auth/login` | Token and user | `auth.py` | done |
 | `GET /api/auth/me` | The signed-in user | `auth.py` | done |
-| `POST /api/auth/signup` | Saves a pending account | `auth.py` | #50 |
+| `POST /api/auth/signup` | Saves a request for an account (pending) | `auth.py` | done |
 | `GET /api/teams` | Teams and their seasons | `roster.py` | done |
 | `GET /api/riders` | Roster of a team and season | `roster.py` | done |
 | `GET /api/metrics` | The 54 metrics: name, unit, summary types, last day with data | `metrics.py` | done |
@@ -36,6 +37,10 @@ exact fields are in the code and on the docs page: run `python -m velodrome.api`
 - **Lists in an address** repeat the name: `?rider_ids=1&rider_ids=2`. `W/kg` in an address must be encoded (`W%2Fkg`).
 - **The user comes from the token**, sent as `Authorization: Bearer <token>`. No request carries a user id or a role.
   Every endpoint needs a token except login, sign-up and health.
+- **Sign-up answers 202 once the request is saved,** and the same 202 when the email already has an account or a request;
+  then nothing changes. It never says which. An admin decides with `python -m velodrome.accounts.requests`.
+  **Known limit, accepted for now:** signing up and then signing in with the same password does show it: 403 for a new
+  email, 401 for a taken one. A pending user gets a clear message (checklist 1.6), and emails aren't verified.
 - **Admins and coaches see everything. A guest can sign in** and read `/api/auth/me`, but every other request answers
   403. The role is read from the database on each request, so a change works at once.
 - **Saved items are the user's own.** Another user's item answers 404, like one that doesn't exist.
@@ -47,10 +52,10 @@ exact fields are in the code and on the docs page: run `python -m velodrome.api`
   | 403 | Signed in, but not allowed: a guest. At login: the account is still pending |
   | 404 | No such item, or it belongs to someone else |
   | 409 | The name is already taken |
-  | 422 | The request breaks the contract. Here `detail` is FastAPI's list of problems, so show a general message instead |
-  | 429 | Too many failed logins |
+  | 422 | The request breaks the contract. Here `detail` is FastAPI's list of problems, so show a general message instead. Only sign-up answers a sentence: what to correct |
+  | 429 | Too many failed logins, or too many sign-ups. `Retry-After` has the seconds to wait |
   | 501 | The metric is in the contract but not built yet: the questionnaire until #40. One such metric refuses the whole request, so ask for it separately |
-  | 503 | The database is not available |
+  | 503 | The database is not available. At sign-up also: the server has no memory left to hash the password |
 
 ## How a chart gets its values
 

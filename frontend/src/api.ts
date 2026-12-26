@@ -79,6 +79,11 @@ const sendJson = <T>(method: 'POST' | 'PUT', path: string, body: object, signal?
 export const postLogin = (email: string, password: string) =>
   sendJson<Schemas['LoginResult']>('POST', '/api/auth/login', { email, password })
 
+/** Resolves when the request is saved. The answer doesn't say whether the email already has an account. */
+export async function postSignup(request: Schemas['SignupRequest']): Promise<void> {
+  await sendJson('POST', '/api/auth/signup', request)
+}
+
 export const getMe = (signal: AbortSignal) => getJson<User>('/api/auth/me', signal)
 
 export const getPins = (signal: AbortSignal) => getJson<number[]>('/api/pins', signal)

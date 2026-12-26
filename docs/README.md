@@ -18,6 +18,7 @@ Start with the task you have. Each guide says at the top who it's for and when t
 | Work on the TrainingPeaks import | [data/tp-import.md](data/tp-import.md) (quick reference), then [data/tp-ingestion-spec.md](data/tp-ingestion-spec.md) (full design: roster, backfill, nightly job, rollout) |
 | Set up, pilot or look after the TP importer on the VM | [operations/importer.md](operations/importer.md) |
 | Release a version to prod, roll back, or check the VM services | [operations/deploy.md](operations/deploy.md) |
+| Approve or reject a request for an account | [operations/deploy.md](operations/deploy.md#requests-for-an-account) |
 | Understand what's on the VM and why (e.g. `C:\Velodrome` vs `C:\VelodromeApp`) | [operations/vm-overview.md](operations/vm-overview.md) |
 | Manage the public site: login, HTTPS certificate, Apache | [operations/public-site.md](operations/public-site.md) |
 | Connect to the VM from my laptop | [operations/vm-ssh.md](operations/vm-ssh.md) |

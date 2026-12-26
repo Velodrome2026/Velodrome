@@ -66,7 +66,7 @@ export interface paths {
         put?: never;
         /**
          * Ask for an account (saved as pending)
-         * @description The answer is the same when the email already has an account.
+         * @description The answer is the same when the email already has an account or a request; then nothing changes.
          */
         post: operations["signup_api_auth_signup_post"];
         delete?: never;
@@ -724,7 +724,7 @@ export interface components {
         };
         /**
          * SignupRequest
-         * @description No role: an admin decides it when approving the account.
+         * @description No role: an admin decides it when approving the account. The limits are in `accounts/requests.py`.
          */
         SignupRequest: {
             /** Name */
@@ -974,13 +974,22 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
-            /** @description Validation Error */
+            /** @description What to correct, as a sentence. A list if a field is missing */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Too many requests from this address or for this email */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
         };
