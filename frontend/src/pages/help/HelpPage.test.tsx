@@ -1,8 +1,11 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { CLASSES } from '../../riders/classes'
+import { METRICS } from '../../test/fakeApi'
 import { openApp } from '../../test/openApp'
+import { GRAPH_TYPES, metricLabel, SUMMARY_NAMES } from '../dashboard/graphs/definition'
+import { PERIOD_TYPES } from '../dashboard/periodTypes'
 
 const scrolledTo = vi.spyOn(Element.prototype, 'scrollIntoView')
 beforeEach(() => scrolledTo.mockClear())
@@ -10,6 +13,8 @@ beforeEach(() => scrolledTo.mockClear())
 const contents = () => within(screen.getByRole('navigation', { name: 'Contents' }))
 const section = (name: string) => screen.getByRole('region', { name })
 const heading = (name: string) => screen.getByRole('heading', { level: 2, name })
+/** The page is drawn a moment before it goes to the section of its address. */
+const opensOn = (name: string) => waitFor(() => expect(heading(name)).toHaveFocus())
 
 test('the contents list every section, and each link goes to its own', async () => {
   await openApp({ path: '/help' })
@@ -26,7 +31,9 @@ test('the contents list every section, and each link goes to its own', async () 
 
 test('the sections of this version are there, and none is empty', async () => {
   await openApp({ path: '/help' })
-  const names = ['Riders', 'Views', 'Choosing dates', 'Reading charts', 'Choosing charts', 'Maps', 'Glossary']
+  const names = [
+    'Riders', 'Views', 'Choosing dates', 'Reading charts', 'Choosing charts', 'Building graphs', 'Maps', 'Glossary',
+  ]
   expect(screen.getAllByRole('region')).toEqual(names.map(section))
   // Also under the smaller headings: something other than a heading must follow each one.
   for (const title of within(screen.getByRole('main')).getAllByRole('heading')) {
@@ -36,14 +43,41 @@ test('the sections of this version are there, and none is empty', async () => {
   }
 })
 
+/** The code of the Dashboard and its charts, without the tests. Reading it is much faster than opening the page. */
+const SCREENS = Object.values(
+  import.meta.glob<string>(['../dashboard/**/*.{ts,tsx}', '../../charts/*.tsx', '!../**/*.test.*', '!../../**/*.test.*'], {
+    query: '?raw',
+    import: 'default',
+    eager: true,
+  }),
+).join('\n')
+
+/** The label as a whole text in the code: between quotes or tags, on a line of its own, or beside a name or number. */
+function isOnScreen(label: string): boolean {
+  const text = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return new RegExp(`(["'\`>]|^ *|} [·-] )${text}(["'\`<]|\\$\\{|\\r?$)`, 'm').test(SCREENS)
+}
+
+test('every label in Building graphs is on the screen', async () => {
+  await openApp({ path: '/help' })
+  // These come from the code or, for metrics, from the server. Time is not in the fake one.
+  const named = [...GRAPH_TYPES, ...PERIOD_TYPES].map(({ label }) => label)
+  const known = new Set([...named, ...Object.values(SUMMARY_NAMES), ...METRICS.map(metricLabel), 'Time [h]'])
+  const labels = [...section('Building graphs').querySelectorAll('strong')].map((label) => label.textContent)
+  expect(labels).toContain('Save graph')
+  expect(labels.filter((label) => !known.has(label) && !isOnScreen(label))).toEqual([])
+  expect(isOnScreen('Save this graph')).toBe(false)
+})
+
 test('an address with a section opens on it', async () => {
   await openApp({ path: '/help#maps' })
-  expect(heading('Maps')).toHaveFocus()
+  await opensOn('Maps')
   expect(scrolledTo.mock.contexts.at(-1)).toBe(heading('Maps'))
 })
 
 test('the same contents link works again after scrolling away', async () => {
   await openApp({ path: '/help#maps' })
+  await opensOn('Maps')
   scrolledTo.mockClear()
   await userEvent.click(contents().getByRole('link', { name: 'Maps' }))
   expect(scrolledTo).toHaveBeenCalledOnce()
@@ -86,6 +120,6 @@ test('the glossary explains every term and every rider class', async () => {
 
 test('a guest can read it, and no data is asked for', async () => {
   const api = await openApp({ path: '/help#glossary', as: 'guest' })
-  expect(heading('Glossary')).toHaveFocus()
+  await opensOn('Glossary')
   expect(api.requests().map((request) => request.path)).toEqual(['/api/auth/me'])
 })
