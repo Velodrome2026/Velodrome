@@ -44,6 +44,7 @@ test('an address with a section opens on it', async () => {
 
 test('the same contents link works again after scrolling away', async () => {
   await openApp({ path: '/help#maps' })
+  await waitFor(() => expect(heading('Maps')).toHaveFocus()) // the scroll of the opening is over
   scrolledTo.mockClear()
   await userEvent.click(contents().getByRole('link', { name: 'Maps' }))
   expect(scrolledTo).toHaveBeenCalledOnce()
