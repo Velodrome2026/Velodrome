@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { Graph } from '../api'
+import type { Graphs } from './useGraphs'
 import type { Pins } from './usePins'
 import type { Views } from './useViews'
 
@@ -9,8 +9,7 @@ export type SavedList<T> = { items: T[] | null; error: string | null }
 export type SavedItems = {
   pins: Pins
   views: Views
-  /** Oldest first. */
-  graphs: SavedList<Graph>
+  graphs: Graphs
 }
 
 export const SavedItemsContext = createContext<SavedItems | null>(null)

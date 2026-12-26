@@ -27,7 +27,11 @@ export function Popover({ label, button, closeOnChoice = false, children }: Prop
     <div
       ref={root}
       className={styles.popover}
-      onKeyDown={(e) => e.key === 'Escape' && isOpen && close()}
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape' || !isOpen) return
+        e.preventDefault() // or it also closes the window that the box is in
+        close()
+      }}
       onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}
     >
       {button({ 'aria-expanded': isOpen, onClick: () => setOpen(!isOpen) })}

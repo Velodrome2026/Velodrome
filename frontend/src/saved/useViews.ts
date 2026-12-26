@@ -13,20 +13,7 @@ export type Views = SavedList<View> & {
 
 /** The signed-in user's saved views. */
 export function useViews(): Views {
-  const { list, setList, retryLoad } = useSavedList(getViews)
-
-  const change = (next: (views: View[]) => View[]) =>
-    setList(({ items, error }) => ({ items: items && next(items), error }))
-
-  /** After a failure the tabs may be out of date: the view was deleted elsewhere, or saved and the answer got lost. */
-  async function saving<T>(request: Promise<T>): Promise<T> {
-    try {
-      return await request
-    } catch (error) {
-      await getViews().then((items) => setList({ items, error: null })).catch(() => {}) // the first error is shown
-      throw error
-    }
-  }
+  const { list, retryLoad, change, saving } = useSavedList(getViews)
 
   async function create(view: ViewInput) {
     const created = await saving(createView(view))

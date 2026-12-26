@@ -1,13 +1,17 @@
 import { useState } from 'react'
+import { useMetrics } from '../../charts/useMetrics'
 import { Button } from '../../components/Button'
 import { ConfigureIcon } from '../../components/icons'
-import { EmptyState } from '../../components/States'
+import { EmptyState, ErrorState, LoadingState } from '../../components/States'
 import { useStored } from '../../lib/useStored'
 import { useRiders } from '../../riders/riders'
+import { useSavedItems } from '../../saved/savedItems'
 import { ChartArea } from './ChartArea'
-import { chartName, DEFAULT_CHARTS, isChartList, isColumns, toggleChart, type Columns } from './charts'
+import { chartName, DEFAULT_CHARTS, existing, graphIdOf, graphKey, isChartList, isColumns, toggleChart, type ChartId, type Columns, type ShownId } from './charts'
 import { ConfigurationPanel } from './ConfigurationPanel'
 import styles from './DashboardPage.module.css'
+import { GraphBuilder } from './graphs/GraphBuilder'
+import { UserGraph } from './graphs/UserGraph'
 import { PowerRadar } from './PowerRadar'
 import { RiderPowerRadar } from './RiderPowerRadar'
 import { SummaryChart } from './SummaryChart'
@@ -23,7 +27,11 @@ export function DashboardPage() {
   // Without a roster no chart can load. The Cyclists panel shows the error.
   const hasNoRoster = riders === null && error !== null
   const [configuring, setConfiguring] = useState(false)
-  const [shown, setShown] = useStored('velodrome.charts', DEFAULT_CHARTS, isChartList)
+  const [building, setBuilding] = useState(false)
+  const { graphs } = useSavedItems()
+  const [chosen, setShown] = useStored<ShownId[]>('velodrome.charts', DEFAULT_CHARTS, isChartList)
+  const shown = existing(chosen, graphs.items)
+  const metrics = useMetrics(building || shown.some((id) => graphIdOf(id) !== null))
   const [openViewId, setOpenViewId] = useStored<number | null>('velodrome.view', null, isViewId)
   const [columns, setColumns] = useStored('velodrome.columns', DEFAULT_COLUMNS, isColumns)
   return (
@@ -47,14 +55,38 @@ export function DashboardPage() {
         isOpen={configuring}
         shown={shown}
         onToggleChart={(id) => setShown(toggleChart(shown, id))}
+        onNewGraph={() => setBuilding(true)}
         columns={columns}
         onColumnsChange={setColumns}
         viewTabs={<ViewTabs shown={shown} onShow={setShown} openId={openViewId} onOpenIdChange={setOpenViewId} />}
       />
 
+      {building && (
+        <GraphBuilder
+          metrics={metrics}
+          onSaved={(graph) => setShown(toggleChart(shown, graphKey(graph.graph_id)))}
+          onClose={() => setBuilding(false)}
+        />
+      )}
+
       <ChartArea riderCount={hasNoRoster ? 0 : selected.length} chartCount={shown.length}>
         <div className={styles.charts} data-columns={columns}>
-          {shown.map((id) => {
+          {shown.map((shownId) => {
+            const graphId = graphIdOf(shownId)
+            if (graphId !== null) {
+              const graph = graphs.items?.find((g) => g.graph_id === graphId)
+              if (graph) return <UserGraph key={shownId} graph={graph} metrics={metrics} />
+              return (
+                <section key={shownId} className={styles.chart} aria-label="My graph">
+                  {graphs.error === null ? (
+                    <LoadingState />
+                  ) : (
+                    <ErrorState onRetry={graphs.retryLoad}>{graphs.error}</ErrorState>
+                  )}
+                </section>
+              )
+            }
+            const id = shownId as ChartId
             if (id === 'peak-power') return <PowerRadar key={id} title={chartName(id)} />
             if (id === 'peak-power-per-cyclist') return <RiderPowerRadar key={id} title={chartName(id)} />
             const definition = SUMMARY_CHARTS[id]

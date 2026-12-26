@@ -50,13 +50,13 @@ async function choose(view: string, action: 'Rename' | 'Delete') {
 
 const confirmDelete = () => userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
 
-/** "First" holds the three charts of a first visit; "Sleep", which is open, also Sleep hours. */
+/** "First" holds the three charts of a first visit; "Distance", which is open, also Distance Trend. */
 async function openWithTwoViews() {
   const api = await open()
   await saveAs('First')
-  await click('Sleep hours')
-  await saveAs('Sleep')
-  expect(tabs()).toEqual(['First', 'Sleep*'])
+  await click('Distance Trend')
+  await saveAs('Distance')
+  expect(tabs()).toEqual(['First', 'Distance*'])
   return api
 }
 
@@ -76,12 +76,12 @@ test('opening a view replaces the charts and keeps the tab order and the layout'
   await openWithTwoViews()
   await click('Three charts per row')
   await click('First')
-  expect(tabs()).toEqual(['First*', 'Sleep'])
+  expect(tabs()).toEqual(['First*', 'Distance'])
   expect(charts()).toEqual(['Trainings Total', 'Average Ride Temperature', 'Climb Trend'])
   expect(screen.getByRole('button', { name: 'Three charts per row' })).toHaveAttribute('aria-pressed', 'true')
-  await click('Sleep')
-  expect(tabs()).toEqual(['First', 'Sleep*'])
-  expect(charts()).toContain('Sleep hours')
+  await click('Distance')
+  expect(tabs()).toEqual(['First', 'Distance*'])
+  expect(charts()).toContain('Distance Trend')
 })
 
 test('an open view can be updated after its charts change, and the change survives a reload', async () => {
@@ -90,27 +90,27 @@ test('an open view can be updated after its charts change, and the change surviv
   await click('Climb Trend')
   await userEvent.click(updateButton()!)
   await waitFor(() => expect(updateButton()).not.toBeInTheDocument())
-  expect(shownIn(api, 'Sleep')).toEqual(['sleep-hours', 'trainings-total', 'average-ride-temperature'])
+  expect(shownIn(api, 'Distance')).toEqual(['distance-trend', 'trainings-total', 'average-ride-temperature'])
   await open(api)
-  expect(tabs()).toEqual(['First', 'Sleep*'])
+  expect(tabs()).toEqual(['First', 'Distance*'])
   await click('First')
-  await click('Sleep')
-  expect(charts()).toEqual(['Trainings Total', 'Average Ride Temperature', 'Sleep hours'])
+  await click('Distance')
+  expect(charts()).toEqual(['Trainings Total', 'Average Ride Temperature', 'Distance Trend'])
 })
 
 test('clicking the open view closes it and keeps the charts, and opening it again brings its own back', async () => {
   const api = await openWithTwoViews()
-  await click('Sleep hours')
+  await click('Distance Trend')
   const changed = charts()
-  await click('Sleep')
-  expect(tabs()).toEqual(['First', 'Sleep'])
+  await click('Distance')
+  expect(tabs()).toEqual(['First', 'Distance'])
   expect(charts()).toEqual(changed)
   expect(updateButton()).not.toBeInTheDocument()
   await open(api)
-  expect(tabs()).toEqual(['First', 'Sleep'])
-  await click('Sleep')
-  expect(tabs()).toEqual(['First', 'Sleep*'])
-  expect(charts()).toContain('Sleep hours')
+  expect(tabs()).toEqual(['First', 'Distance'])
+  await click('Distance')
+  expect(tabs()).toEqual(['First', 'Distance*'])
+  expect(charts()).toContain('Distance Trend')
 })
 
 test('renaming keeps the place, and does not save changed charts', async () => {
@@ -120,7 +120,7 @@ test('renaming keeps the place, and does not save changed charts', async () => {
   await choose('First', 'Rename')
   expect(views().getByRole('textbox', { name: 'New name for First' })).toHaveValue('First')
   await typeName('Climbing')
-  expect(tabs()).toEqual(['Climbing*', 'Sleep'])
+  expect(tabs()).toEqual(['Climbing*', 'Distance'])
   expect(shownIn(api, 'Climbing')).toContain('climb-trend')
   expect(updateButton()).toBeInTheDocument()
 })
@@ -132,11 +132,11 @@ test('a name that is used is refused, for a new view and when renaming', async (
   expect(views().getByRole('textbox')).toHaveValue('FIRST')
   await click('Cancel')
   expect(views().queryByRole('alert')).not.toBeInTheDocument()
-  await choose('Sleep', 'Rename')
+  await choose('Distance', 'Rename')
   await typeName('First')
   expect(alert()).toHaveTextContent('You already use this name.')
-  expect(tabs()).toEqual(['First', 'Sleep*'])
-  expect(api.storedViews().map((view) => view.name)).toEqual(['First', 'Sleep'])
+  expect(tabs()).toEqual(['First', 'Distance*'])
+  expect(api.storedViews().map((view) => view.name)).toEqual(['First', 'Distance'])
 })
 
 test('a name of only spaces is not sent', async () => {
@@ -149,10 +149,10 @@ test('a name of only spaces is not sent', async () => {
 test('deleting asks first, and the charts stay', async () => {
   const api = await openWithTwoViews()
   const before = charts()
-  await choose('Sleep', 'Delete')
+  await choose('Distance', 'Delete')
   await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
-  expect(tabs()).toEqual(['First', 'Sleep*'])
-  await choose('Sleep', 'Delete')
+  expect(tabs()).toEqual(['First', 'Distance*'])
+  await choose('Distance', 'Delete')
   await confirmDelete()
   expect(tabs()).toEqual(['First'])
   expect(charts()).toEqual(before)
@@ -164,7 +164,7 @@ test('deleting another view leaves the open one open', async () => {
   await openWithTwoViews()
   await choose('First', 'Delete')
   await confirmDelete()
-  expect(tabs()).toEqual(['Sleep*'])
+  expect(tabs()).toEqual(['Distance*'])
 })
 
 test('a save, update or delete that fails says so and changes nothing', async () => {
@@ -181,15 +181,15 @@ test('a save, update or delete that fails says so and changes nothing', async ()
   await click('Climb Trend')
   api.fail(`/api/views/${view_id}`, down)
   await userEvent.click(updateButton()!)
-  expect(alert()).toHaveTextContent(`"Sleep" was not updated. ${down}`)
+  expect(alert()).toHaveTextContent(`"Distance" was not updated. ${down}`)
   expect(updateButton()).toBeEnabled()
 
   api.fail(`/api/views/${view_id}`, down)
-  await choose('Sleep', 'Delete')
+  await choose('Distance', 'Delete')
   await confirmDelete()
-  expect(alert()).toHaveTextContent(`"Sleep" was not deleted. ${down}`)
+  expect(alert()).toHaveTextContent(`"Distance" was not deleted. ${down}`)
 
-  expect(tabs()).toEqual(['First', 'Sleep*'])
+  expect(tabs()).toEqual(['First', 'Distance*'])
   expect(api.storedViews()).toEqual(before)
 })
 
@@ -225,7 +225,7 @@ test('when the views can not be loaded the charts still work, and trying again h
   await click('Climb Trend')
   expect(charts()).not.toContain('Climb Trend')
   await click('Try again')
-  await waitFor(() => expect(tabs()).toEqual(['First', 'Sleep*']))
+  await waitFor(() => expect(tabs()).toEqual(['First', 'Distance*']))
 })
 
 test('another user sees only their own views', async () => {
@@ -235,7 +235,7 @@ test('another user sees only their own views', async () => {
   await saveAs('First')
   expect(tabs()).toEqual(['First*'])
   await open(api, 'coach')
-  expect(tabs()).toEqual(['First', 'Sleep*'])
+  expect(tabs()).toEqual(['First', 'Distance*'])
 })
 
 test('a save that fails while the panel is closed still says so', async () => {
@@ -262,7 +262,7 @@ test('a view that was saved although the answer got lost gets its tab', async ()
   })
   await saveAs('Third')
   expect(await views().findByRole('alert')).toHaveTextContent('The server could not be reached.')
-  expect(tabs()).toEqual(['First', 'Sleep*', 'Third'])
+  expect(tabs()).toEqual(['First', 'Distance*', 'Third'])
 })
 
 test('a view that was deleted elsewhere loses its tab at the first try', async () => {
@@ -270,7 +270,7 @@ test('a view that was deleted elsewhere loses its tab at the first try', async (
   const { view_id } = api.storedViews()[1]
   const token = new Headers(api.fetch.mock.lastCall![1]!.headers)
   await api.fetch(`/api/views/${view_id}`, { method: 'DELETE', headers: token })
-  await choose('Sleep', 'Delete')
+  await choose('Distance', 'Delete')
   await confirmDelete()
   expect(await views().findByRole('alert')).toHaveTextContent("This item doesn't exist any more.")
   expect(tabs()).toEqual(['First'])

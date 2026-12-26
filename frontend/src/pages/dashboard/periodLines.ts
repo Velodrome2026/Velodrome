@@ -30,7 +30,7 @@ export function toPeriodLines({ periods, results }: SummaryResult, riderId: numb
  * Follows the line's place in the range, not what is on in the legend. The first 16 lines, and any seven in a row, all
  * differ in marker or dashes, not only in colour. Colour and marker together repeat after 32, a whole look after 128.
  */
-function lookOf(i: number): Look {
+export function lookOf(i: number): Look {
   const color = i % RIDER_COLORS
   const round = Math.floor(i / RIDER_COLORS)
   const shape = (i + round) % RIDER_SHAPES

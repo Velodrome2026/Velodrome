@@ -5,10 +5,11 @@ import { IconButton } from '../components/IconButton'
 import { ChartIcon, ConfigureIcon, ExitFullScreenIcon, FullScreenIcon } from '../components/icons'
 import { Popover } from '../components/Popover'
 import { Select } from '../components/Select'
+import { Slider } from '../components/Slider'
 import { EmptyState, ErrorState, LoadingState } from '../components/States'
 import { RiderMark } from '../riders/RiderMark'
 import styles from './ChartCard.module.css'
-import { hasData, isLoaded, isTimeData, legendNote, toggled, type ChartData, type ChartLine } from './chartData'
+import { hasData, isLoaded, isTimeData, isTimeKind, legendNote, toggled, type ChartData, type ChartLine } from './chartData'
 import { DataTableDialog } from './DataTableDialog'
 import { EChart, type EChartHandle } from './EChart'
 import { downloadChart, printChart, type ShownChart } from './export/exportChart'
@@ -16,13 +17,19 @@ import { buildTable } from './export/table'
 import { ExportMenu } from './ExportMenu'
 import { buildOption, type ChartSettings, type GroupBy } from './options'
 
-/** A choice in the card's settings that changes which data is loaded: W or W/kg, granularity, one rider. */
-export type ChartSetting = {
+/** A choice in the card's settings that changes what is shown: W or W/kg, granularity, one rider. */
+type ChoiceSetting = {
   label: string
   value: string
   choices: { value: string; label: string }[]
   onChange: (value: string) => void
+  percent?: undefined
 }
+
+/** A number from 0 to 100 in the card's settings. */
+type PercentSetting = { label: string; percent: number; hint: string; onChange: (percent: number) => void }
+
+export type ChartSetting = ChoiceSetting | PercentSetting
 
 type Props = {
   title: string
@@ -56,6 +63,8 @@ type Props = {
   notes?: string[]
   /** The start of the exported files' names, instead of the title. */
   fileTitle?: string
+  /** The numbers are made up: nothing can be downloaded, and there is no full screen. */
+  isSample?: boolean
 }
 
 /** A long list of periods scrolls. The latest ones, which start on, are at its end. */
@@ -63,7 +72,16 @@ function scrollToEnd(list: HTMLElement | null) {
   if (list) list.scrollTop = list.scrollHeight
 }
 
-const KIND_NAMES = { line: 'Line chart', scatter: 'Scatter chart', bars: 'Bar chart', radar: 'Radar chart' }
+const KIND_NAMES: Record<ChartData['kind'], string> = {
+  line: 'Line chart',
+  scatter: 'Scatter chart',
+  bars: 'Bar chart',
+  timeBars: 'Bar chart',
+  radar: 'Radar chart',
+}
+
+/** "Average line per rider", or per metric or period: one of what the legend lists. */
+const averageLabel = (legendLabel: string) => `Average line per ${legendLabel.toLowerCase().replace(/s$/, '')}`
 
 /** One chart with its title, settings, legend and full-screen view. Every chart in the app is one of these. */
 export function ChartCard({
@@ -84,6 +102,7 @@ export function ChartCard({
   emptyText = 'The selected riders have no values for these dates',
   notes,
   fileTitle,
+  isSample = false,
 }: Props) {
   const titleId = useId()
   const card = useRef<HTMLElement>(null)
@@ -96,7 +115,7 @@ export function ChartCard({
   const [isTableOpen, setTableOpen] = useState(false)
   const [exportError, setExportError] = useState<string | null>(null)
 
-  const isTime = kind === 'line' || kind === 'scatter'
+  const isTime = isTimeKind(kind)
   const isLoading = data === null || !riders.some((r) => isLoaded(data, r.riderId))
   const isEmpty = !isLoading && !riders.some((r) => hasData(data, r.riderId))
 
@@ -112,7 +131,7 @@ export function ChartCard({
 
   const heading = { title, subtitle, dates, notes, fileTitle }
   const shown = data ? riders.filter((r) => !hidden.includes(r.riderId) && isLoaded(data, r.riderId)) : []
-  const canExport = !error && !isLoading && !isEmpty && shown.length > 0
+  const canExport = !isSample && !error && !isLoading && !isEmpty && shown.length > 0
 
   /** Runs an export on what the card shows now. */
   async function runExport(name: string, run: (chart: ShownChart) => void | Promise<void>) {
@@ -150,7 +169,7 @@ export function ChartCard({
             <div className={styles.settings}>
               {isTime && (
                 <label className={styles.switch}>
-                  Average line per rider
+                  {averageLabel(legendLabel)}
                   <input
                     type="checkbox"
                     role="switch"
@@ -165,15 +184,30 @@ export function ChartCard({
                   <option value="riders">Cyclists</option>
                 </Select>
               )}
-              {settings.map(({ label, value, choices, onChange }) => (
-                <Select key={label} label={label} value={value} onChange={(e) => onChange(e.target.value)}>
-                  {choices.map((choice) => (
-                    <option key={choice.value} value={choice.value}>
-                      {choice.label}
-                    </option>
-                  ))}
-                </Select>
-              ))}
+              {settings.map((setting) =>
+                setting.percent !== undefined ? (
+                  <Slider
+                    key={setting.label}
+                    label={setting.label}
+                    value={setting.percent}
+                    hint={setting.hint}
+                    onChange={setting.onChange}
+                  />
+                ) : (
+                  <Select
+                    key={setting.label}
+                    label={setting.label}
+                    value={setting.value}
+                    onChange={(e) => setting.onChange(e.target.value)}
+                  >
+                    {setting.choices.map((choice) => (
+                      <option key={choice.value} value={choice.value}>
+                        {choice.label}
+                      </option>
+                    ))}
+                  </Select>
+                ),
+              )}
             </div>
           </Popover>
         )}
@@ -184,9 +218,11 @@ export function ChartCard({
             onDownload={(format) => runExport('The download', (chart) => downloadChart(chart, format))}
           />
         )}
-        <IconButton label={isFullScreen ? 'Exit full screen' : 'Full screen'} onClick={toggleFullScreen}>
-          {isFullScreen ? <ExitFullScreenIcon /> : <FullScreenIcon />}
-        </IconButton>
+        {!isSample && (
+          <IconButton label={isFullScreen ? 'Exit full screen' : 'Full screen'} onClick={toggleFullScreen}>
+            {isFullScreen ? <ExitFullScreenIcon /> : <FullScreenIcon />}
+          </IconButton>
+        )}
       </div>
 
       {exportError && (

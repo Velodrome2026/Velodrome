@@ -1,27 +1,20 @@
 import { useMemo, useState } from 'react'
-import type { Granularity } from '../../api'
 import { ChartCard } from '../../charts/ChartCard'
 import { hasData } from '../../charts/chartData'
 import { useBenchmarks } from '../../charts/useBenchmarks'
 import { useSummary } from '../../charts/useSummary'
 import { useChartRiders, useRiders } from '../../riders/riders'
 import { firstHidden, missingText, shownText, toggleLine, toPeriodLines, withLooks, type LegendChoice } from './periodLines'
+import { PERIOD_TYPES, type PeriodType } from './periodTypes'
 import { PowerTable } from './PowerTable'
 import { POWER_RADAR, POWER_UNITS, toChartData, toLevels, type PowerUnit } from './summaryCharts'
 import { useTableChoices } from './tableChoices'
+import { useOneRider } from './useOneRider'
 
 /** As in the team radar. */
 const SERIES = POWER_RADAR.series.map((s) => s.request)
 
 const NOTHING_HIDDEN: LegendChoice = { hidden: [], looks: {} }
-
-type PeriodType = Exclude<Granularity, 'range'>
-const PERIOD_TYPES: { value: PeriodType; label: string }[] = [
-  { value: 'day', label: 'Day' },
-  { value: 'week', label: 'Week' },
-  { value: 'month', label: 'Month' },
-  { value: 'year', label: 'Year' },
-]
 
 /** One rider's best powers at 10 durations, with a line and a table row per period: the rider against themselves. */
 export function RiderPowerRadar({ title }: { title: string }) {
@@ -29,11 +22,7 @@ export function RiderPowerRadar({ title }: { title: string }) {
   const riders = useChartRiders()
   const [unit, setUnit] = useState<PowerUnit>('W/kg')
   const [granularity, setGranularity] = useState<PeriodType>('month')
-  const [riderId, setRiderId] = useState<number | null>(null)
-
-  // The rider stays until they leave the selection, then the first one who is still selected follows.
-  if (riders.length > 0 && !riders.some((r) => r.riderId === riderId)) setRiderId(riders[0].riderId)
-  const rider = riders.find((r) => r.riderId === riderId)
+  const { riderId, rider, setting: riderSetting } = useOneRider(riders)
 
   const powers = useSummary(granularity, SERIES, dates, rider ? [rider.riderId] : [])
   const levels = useBenchmarks()
@@ -105,12 +94,7 @@ export function RiderPowerRadar({ title }: { title: string }) {
       error={powers.error ?? levels.error}
       onRetry={retry}
       settings={[
-        {
-          label: 'Select Cyclist',
-          value: String(riderId ?? ''),
-          choices: riders.map((r) => ({ value: String(r.riderId), label: r.name })),
-          onChange: (value) => setRiderId(Number(value)),
-        },
+        riderSetting,
         {
           label: 'Lines per',
           value: granularity,

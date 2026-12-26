@@ -27,8 +27,9 @@ screens from 1366 px wide.
 | [IconButton](../../frontend/src/components/IconButton.tsx) | A small button with only an icon. `label` is its name and tooltip |
 | [Select](../../frontend/src/components/Select.tsx) | A menu for choosing one of many, with its label inside the box |
 | [DateField](../../frontend/src/components/DateField.tsx) | One day, typed as dd/mm/yyyy or picked in a calendar. Never use `<input type="date">` alone: it follows the browser's language |
-| [SegmentedControl](../../frontend/src/components/SegmentedControl.tsx) | Two or three choices side by side, with text or icons |
-| [TextField](../../frontend/src/components/TextField.tsx) | One line of typed text, with its label inside the box |
+| [SegmentedControl](../../frontend/src/components/SegmentedControl.tsx) | Two to four choices side by side, with text or icons |
+| [TextField](../../frontend/src/components/TextField.tsx) | One line of typed text, with its label inside the box and an `error` under it |
+| [Slider](../../frontend/src/components/Slider.tsx) | A percentage from 0 to 100, with a hint that says what the ends mean |
 | [ConfirmDialog](../../frontend/src/components/ConfirmDialog.tsx) | A question before something that can't be undone, or a logout: Cancel, or do it |
 | [LoadingState, EmptyState, ErrorState](../../frontend/src/components/States.tsx) | What an area shows instead of its content |
 | [icons](../../frontend/src/components/icons.tsx) | Decorative line icons, always with a label or a named control |
@@ -37,9 +38,10 @@ screens from 1366 px wide.
 | [useRiders](../../frontend/src/riders/riders.ts) | The chosen team, season, dates and riders, on every page. A guest has none, so use it only on pages under `RidersLayout`. Each selected rider has a colour number for `--rider-color-1` to `-8`, and a shape for when colours repeat |
 | [useStored](../../frontend/src/lib/useStored.ts) | A choice that survives a reload and a logout. It is kept in the browser, one per user: no rider data |
 | [useSession](../../frontend/src/session/session.ts) | Who is signed in. Keep a user's data in components inside `SessionProvider`: signing out removes them, and the data with them |
-| [useSavedItems](../../frontend/src/saved/savedItems.ts) | The user's pins, views and graphs, loaded right after signing in. It also saves changes to pins and views. Not for guests, like `useRiders` |
-| [charts.ts](../../frontend/src/pages/dashboard/charts.ts) | The 21 ready-made charts: id, name and group |
-| [ChartCard](../../frontend/src/charts/ChartCard.tsx) | Every chart: line, scatter, bars or radar, with its legend, settings, zoom, states, data table, print and downloads. Get its riders from `useChartRiders()`. Its lines can also be the periods of one rider (`toPeriodLines`). All kinds are at `/dev/charts` in development |
+| [useSavedItems](../../frontend/src/saved/savedItems.ts) | The user's pins, views and graphs, loaded right after signing in. It also saves changes to pins and views, and new graphs. Not for guests, like `useRiders` |
+| [charts.ts](../../frontend/src/pages/dashboard/charts.ts) | The 21 ready-made charts: id, name and group. The page's list also holds the user's graphs, as `graph-<id>` |
+| [GraphBuilder](../../frontend/src/pages/dashboard/graphs/GraphBuilder.tsx) | The window for a new graph. `definition.ts` turns the form into what is saved, and `graphData.ts` turns that into requests and a chart, for the preview and the real graph alike |
+| [ChartCard](../../frontend/src/charts/ChartCard.tsx) | Every chart: line, scatter, bars, bars over time or radar, with its legend, settings, zoom, states, data table, print and downloads. Get its riders from `useChartRiders()`. Its lines can also be the periods of one rider (`toPeriodLines`), or their metrics (an axis each) or compared ranges (matched by place). All kinds are at `/dev/charts` in development |
 | [PowerTable](../../frontend/src/pages/dashboard/PowerTable.tsx) | Riders, or the periods of one rider, by power duration, against a benchmark level. An arrow and bold text say the same as the colour |
 | [PowerFilter](../../frontend/src/riders/PowerFilter.tsx) | Riders above a benchmark level, in the riders panel. The durations and percentiles are in `lib/power.ts`, for the radar too |
 | [RiderMark](../../frontend/src/riders/RiderMark.tsx) | The rider's colour and shape, always next to the rider's name |

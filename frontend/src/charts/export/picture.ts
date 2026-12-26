@@ -16,6 +16,10 @@ const NOTE_ROW = 18
 const NOTE_CHARACTERS = 130
 const LEGEND_ROW = 20
 const LEGEND_COLUMNS = 4
+/** A longer name, such as that of a metric, would run into the next column. */
+const LEGEND_CHARACTERS = 30
+/** About as many as fit in a title of 20 pixels. */
+const TITLE_CHARACTERS = 80
 
 // A picture can't load the app's own font. These are on every computer, so the text has the width it was laid out for.
 const FONT = "'Segoe UI', Arial, sans-serif"
@@ -41,14 +45,15 @@ export function toSvg({ heading, data, riders, settings, zoom }: Props): Picture
   const plotTop = PLOT_TOP + notes.length * NOTE_ROW
   const legendTop = plotTop + PLOT_HEIGHT + 24
   const levels = levelsOf(data)
-  const levelsTop = legendTop + Math.ceil(riders.length / LEGEND_COLUMNS) * LEGEND_ROW
+  const legendColumns = riders.some((r) => r.name.length > LEGEND_CHARACTERS) ? LEGEND_COLUMNS / 2 : LEGEND_COLUMNS
+  const levelsTop = legendTop + Math.ceil(riders.length / legendColumns) * LEGEND_ROW
   const height = levelsTop + (levels.length > 0 ? LEGEND_ROW : 0) + 12
   const units = unitsText(data)
   const text = (y: number, size: number, color: string, content: string, weight = 400) =>
     `<text x="${MARGIN}" y="${y}" font-size="${size}" font-weight="${weight}" fill="${color}">${escapeXml(content)}</text>`
   const legend = riders.map((rider, i) => {
-    const x = MARGIN + (i % LEGEND_COLUMNS) * (plotWidth / LEGEND_COLUMNS)
-    const y = legendTop + Math.floor(i / LEGEND_COLUMNS) * LEGEND_ROW
+    const x = MARGIN + (i % legendColumns) * (plotWidth / legendColumns)
+    const y = legendTop + Math.floor(i / legendColumns) * LEGEND_ROW
     const note = legendNote(data, rider.riderId, settings.showAverage)
     return (
       `<g transform="translate(${x} ${y})"><path d="${SHAPE_PATHS[rider.shape]}" fill="${theme.riders[rider.color]}"/>` +
@@ -64,7 +69,7 @@ export function toSvg({ heading, data, riders, settings, zoom }: Props): Picture
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${height}" viewBox="0 0 ${WIDTH} ${height}" font-family="${FONT}">` +
     `<rect width="100%" height="100%" fill="#ffffff"/>` +
-    text(36, 20, theme.text, heading.title, 600) +
+    text(36, Math.min(20, (20 * TITLE_CHARACTERS) / heading.title.length), theme.text, heading.title, 600) +
     text(56, 13, theme.muted, heading.subtitle) +
     text(76, 13, theme.muted, datesText(heading.dates) + (units && ` · Units: ${units}`)) +
     notes.map((note, i) => text(94 + i * NOTE_ROW, 13, theme.muted, note)).join('') +

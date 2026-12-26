@@ -18,6 +18,8 @@ export type User = Schemas['User']
 export type View = Schemas['View']
 export type ViewInput = Schemas['ViewInput']
 export type Graph = Schemas['Graph']
+export type GraphInput = Schemas['GraphInput']
+export type MetricInfo = Schemas['MetricInfo']
 export type Position = Schemas['Position']
 export type RiderLocation = Schemas['RiderLocation']
 export type Route = Schemas['Route']
@@ -40,6 +42,15 @@ export function setToken(next: string | null, whenRefused?: (expired: boolean) =
 
 // --- Requests
 
+/** The server refused the request. Its message can be shown to the user, like that of every error from `send`. */
+export class ApiError extends Error {
+  readonly status: number
+  constructor(message: string, status: number) {
+    super(message)
+    this.status = status
+  }
+}
+
 /** The error's message can be shown to the user. */
 async function send(path: string, init: RequestInit): Promise<Response> {
   const sent = token
@@ -60,8 +71,9 @@ async function send(path: string, init: RequestInit): Promise<Response> {
     })
     // A late answer to an earlier user's token says nothing about the current one.
     if (response.status === 401 && sent !== null && sent === token) onRefused?.(body?.detail === 'Session expired.')
-    throw new Error(
+    throw new ApiError(
       typeof body?.detail === 'string' ? body.detail : `The server returned an error (HTTP ${response.status}).`,
+      response.status,
     )
   }
   return response
@@ -86,9 +98,9 @@ export async function postSignup(request: Schemas['SignupRequest']): Promise<voi
 
 export const getMe = (signal: AbortSignal) => getJson<User>('/api/auth/me', signal)
 
-export const getPins = (signal: AbortSignal) => getJson<number[]>('/api/pins', signal)
+export const getPins = (signal?: AbortSignal) => getJson<number[]>('/api/pins', signal)
 export const getViews = (signal?: AbortSignal) => getJson<View[]>('/api/views', signal)
-export const getGraphs = (signal: AbortSignal) => getJson<Graph[]>('/api/graphs', signal)
+export const getGraphs = (signal?: AbortSignal) => getJson<Graph[]>('/api/graphs', signal)
 
 export const getTeams = (signal: AbortSignal) => getJson<Team[]>('/api/teams', signal)
 
@@ -119,6 +131,8 @@ export const getRoutes = (riderIds: number[], day: string, signal: AbortSignal) 
 export const getSummary = (request: SummaryRequest, signal: AbortSignal) =>
   sendJson<SummaryResult>('POST', '/api/summary', request, signal)
 
+export const getMetrics = (signal: AbortSignal) => getJson<MetricInfo[]>('/api/metrics', signal)
+
 /** Pins or unpins one rider. Doing it twice changes nothing. */
 export async function savePin(riderId: number, isPinned: boolean): Promise<void> {
   await send(`/api/pins/${riderId}`, { method: isPinned ? 'PUT' : 'DELETE' })
@@ -126,6 +140,8 @@ export async function savePin(riderId: number, isPinned: boolean): Promise<void>
 
 export const createView = (view: ViewInput) => sendJson<View>('POST', '/api/views', view)
 export const updateView = (viewId: number, view: ViewInput) => sendJson<View>('PUT', `/api/views/${viewId}`, view)
+
+export const createGraph = (graph: GraphInput) => sendJson<Graph>('POST', '/api/graphs', graph)
 
 export async function deleteView(viewId: number): Promise<void> {
   await send(`/api/views/${viewId}`, { method: 'DELETE' })
