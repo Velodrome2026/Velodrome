@@ -15,7 +15,11 @@ screens from 1366 px wide.
    `aria-current`.
 4. **One main (ink) button per page.** Every other button is secondary.
 5. **Every control has a name and works with the keyboard.** An icon-only button needs `aria-label` and `title`.
-6. **Missing is not zero.** Show "No data" or a dash.
+6. **Missing is not zero.** Show "No data" or a dash. A line in a chart has a gap. Only the ready-made daily line
+   charts (`joinsShortGaps`) cross 1 to 7 missing days, with a thin, light, straight line in the rider's colour. It is
+   never dashed (dashes tell riders apart), and is not in the legend, the tooltip, the average, the table or the
+   exports of numbers. A band keeps its gaps. Up to 100 days, every day with a value has a marker; over 100, only a
+   day alone between two missing days.
 7. **Errors say what failed.** Offer "Try again" when trying again can help.
 8. **No UI kit.** Use our own components with CSS Modules.
 

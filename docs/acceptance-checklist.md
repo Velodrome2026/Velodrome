@@ -125,12 +125,12 @@ charts stay in Basic Graphs, say "Not available yet" and can't be switched on.
 | # | Chart | Expected | Page | Task |
 |---|---|---|---|---|
 | 6.1 | Trainings Total | Distance equals the script's total; climb and TSS equal its highest ride | 30, 34 | #36 |
-| 6.2 | Average Ride Temperature | A daily average with a band for the day's lowest and highest | 30 | #36 |
-| 6.3 | Climb Trend | Daily totals; the highest day matches the script | 30 | #36 |
-| 6.4 | Distance Trend | Daily totals in km, in the same range before and after 25 March 2023 (**fix**); the highest day matches | 30, 34 | #36 |
+| 6.2 | Average Ride Temperature | A daily average with a band for the day's lowest and highest. Missing days as in 6.3, and the band stays empty on them | 30 | #36 |
+| 6.3 | Climb Trend | Daily totals; the highest day matches the script. A thin, light line crosses 1 to 7 missing days; 8 or more are a gap. A missing day says "No data" (**fix**). Up to 100 days, every day with a value has a marker; over 100, only a day alone between two missing days | 30 | #36 |
+| 6.4 | Distance Trend | Daily totals in km, in the same range before and after 25 March 2023 (**fix**); the highest day matches. Missing days as in 6.3 | 30, 34 | #36 |
 | 6.5 | TSS Weekly Average | Opens without a white page (**fix**); each week matches the script; no value for the week of 1 April 2024 | 30, 34 | #36 |
 | 6.6 | Best Powers | Best 5 s, 1 min, 5 min and 20 min match the script in W and W/kg | 30 | #37 |
-| 6.7 | Power 5s Sprint | The highest day matches the script; body weight is shown as dots | 29-30 | #37 |
+| 6.7 | Power 5s Sprint | The highest day matches the script; body weight is shown as dots. Missing days as in 6.3 | 29-30 | #37 |
 | 6.8 | Power 60s Surge | As 6.7, for 1 min | 30 | #37 |
 | 6.9 | Power 5min | As 6.7 | 30 | #37 |
 | 6.10 | Power 20min | As 6.7 | 30 | #37 |
@@ -204,7 +204,7 @@ Every problem in the review's table (pages 50-53), and the line that proves it i
 | 5 | Filter by Metric fails | It returns the matching riders, and an error never hides the roster | 3.12, 3.13 |
 | 6 | Wellness charts empty | Answers are shown by rider and day | 6.12 to 6.20, 6.22 |
 | 7 | Changes to saved items are lost | Every change survives a reload | 3.7, 7.11, 8.5 |
-| 8 | Missing days drawn at the average | Missing days are gaps | 5.4, 5.6 |
+| 8 | Missing days drawn at the average | Missing days are gaps. In the ready-made daily line charts a thin line crosses up to 7 of them, without a value | 5.4, 5.6, 6.2 to 6.4, 6.7 to 6.10 |
 | 9 | Guests see empty pages | Guests see a clear message that they have no access to rider data | 1.11 |
 | 10 | `/api/callback` is open | The new app has no such address: it answers 404. The old one is closed in #54. | Open `/api/callback` |
 | 11 | Exports go to another website | Exports are made in the browser | 5.9 |

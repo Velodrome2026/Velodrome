@@ -90,6 +90,63 @@ test('a drag on a line with dots zooms both rows to the same dates, and a reset 
   expect(shown()).toEqual([all, all])
 })
 
+// --- Lines across short gaps
+
+const GAPPED = {
+  ...climb(DAYS, result(1, 0, [10, null, 20, null, null, null, 30, 40, 50, 60]), result(1, 1, DAYS.map(() => 68))),
+  dots: { name: 'Weight', unit: 'kg' },
+  joinsShortGaps: true,
+} as ChartData
+/** The lines across gaps, as pairs of points. */
+const crossings = () =>
+  [...document.querySelectorAll('path[stroke-opacity="0.35"]')].flatMap((path) =>
+    [...path.getAttribute('d')!.matchAll(/M([-\d.]+) ([-\d.]+)L([-\d.]+) ([-\d.]+)/g)].map((m) => m.slice(1).map(Number)),
+  )
+/** Where a day and its value are in the chart. */
+const place = (day: number, value: number) =>
+  instance().convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [day, value]) as number[]
+const expectCrossings = () => {
+  const expected = [[...place(0, 10), ...place(2, 20)], [...place(2, 20), ...place(6, 30)]]
+  const drawn = crossings()
+  expect(drawn).toHaveLength(2)
+  drawn.flat().forEach((at, i) => expect(at).toBeCloseTo(expected.flat()[i], 0))
+}
+
+test('a zoom that starts or ends inside a gap still shows the line across it', () => {
+  draw(GAPPED)
+  expectCrossings()
+  const zoomDays = (startValue: number, endValue: number) =>
+    act(() => {
+      const dataZoomId = '\0_ec_\0toolbox-dataZoom_xAxis0'
+      instance().dispatchAction({ type: 'dataZoom', batch: [{ dataZoomId, startValue, endValue }] })
+    })
+  const before = crossings()
+  for (const [start, end] of [[4, 8], [1, 4], [3, 5]]) {
+    zoomDays(start, end)
+    expect(crossings()).not.toEqual(before)
+    expectCrossings()
+  }
+})
+
+test('pointing at any day says the same with and without the lines across gaps', () => {
+  const tooltips = (data: ChartData) => {
+    const { unmount } = draw(data)
+    const texts = DAYS.map((_, day) => {
+      const [x] = place(day, 30)
+      act(() => {
+        instance().dispatchAction({ type: 'showTip', x, y: 40 })
+      })
+      return [...instance().getDom().children].at(-1)!.textContent
+    })
+    unmount()
+    return texts
+  }
+  const shown = tooltips(GAPPED)
+  expect(shown[0]).toBe('01/03/2026Ada10 m · 68 kg')
+  expect(shown[4]).toBe('05/03/2026AdaNo data · 68 kg')
+  expect(shown).toEqual(tooltips({ ...GAPPED, joinsShortGaps: false } as ChartData))
+})
+
 // --- The labels of the value axes
 
 /** Without the dates and the names of the axes. */

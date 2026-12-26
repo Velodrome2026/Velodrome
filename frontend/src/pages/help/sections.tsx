@@ -143,6 +143,10 @@ function readingCharts() {
           it is
           a dash.
         </li>
+        <li>
+          In the ready-made charts with a line of days, such as Climb Trend, a thin, light line crosses a gap of up to
+          7 days, so a rider is easier to follow. The thin line is not a value: point at a day to see if it has one.
+        </li>
         <li>Click a rider under a chart to hide them in that chart. Click again to show them.</li>
         <li>
           On a line chart, drag a box to zoom in. <strong>Reset zoom</strong> shows everything again. Bar charts and

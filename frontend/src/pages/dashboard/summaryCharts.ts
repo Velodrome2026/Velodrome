@@ -143,5 +143,5 @@ export function toChartData(
     }),
   }
   if (kind !== 'line') return { kind, summary, metrics: shown }
-  return { kind, summary, granularity, metric: shown[0], dots: shown[1] }
+  return { kind, summary, granularity, metric: shown[0], dots: shown[1], joinsShortGaps: granularity === 'day' }
 }
