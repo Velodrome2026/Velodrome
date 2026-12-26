@@ -294,8 +294,9 @@ function barsOption(data: TotalsData, riders: ChartRider[], groupBy: GroupBy, th
   const isOwn = metrics.some((m) => m.label !== undefined)
   const isValueUpright = isOwn && bars > MAX_FLAT_VALUES
   const isCrowded = isOwn && groupBy === 'riders' && bars > MAX_WRAPPED_BARS
+  const hasUnits = isCrowded && !(sharesUnit && isBelowZero) // under a bar there is no room for it
   const bar = (rider: ChartRider, value: number | null, metric: number) => {
-    const item = barItem(height(value, metric), value, rider, theme, isCrowded ? metrics[metric].unit : '')
+    const item = barItem(height(value, metric), value, rider, theme, hasUnits ? metrics[metric].unit : '')
     // Upright text under a bar ends at the bar.
     return isValueUpright && isNegative(value) ? { ...item, label: { ...item.label, align: 'right' } } : item
   }
@@ -307,7 +308,7 @@ function barsOption(data: TotalsData, riders: ChartRider[], groupBy: GroupBy, th
     labelLayout: { hideOverlap: true },
   }
   if (isValueUpright) Object.assign(base.label, { rotate: 90, align: 'left', verticalAlign: 'middle' })
-  const grid = isValueUpright ? { ...GRID, top: isCrowded ? 58 : 44 } : GRID
+  const grid = isValueUpright ? { ...GRID, top: hasUnits ? 58 : 44 } : GRID
   const axis = isBelowZero ? lowAxis(theme) : categoryAxis(theme)
   const isUpright = isOwn && (groupBy === 'riders' || metrics.length > MAX_FLAT_LABELS)
   const labels = metrics.map((m) => {
@@ -316,7 +317,11 @@ function barsOption(data: TotalsData, riders: ChartRider[], groupBy: GroupBy, th
     const text = sharesUnit || name.startsWith(`${m.unit} `) ? name : withUnit(name, m.unit)
     return isOwn ? wrap(text, isUpright ? 18 : 11) : text
   })
-  const yAxis = sharesUnit ? valueAxis(theme) : { type: 'value', show: false, ...sharedRange(heights) }
+  // Room for the number under the lowest bar. Upright names leave the bars little height, so it is a larger part of it.
+  const room = !isValueUpright ? 0.2 : groupBy === 'metrics' ? 0.4 : 1.1
+  const yAxis = sharesUnit
+    ? { ...valueAxis(theme), ...(isBelowZero && { boundaryGap: [roomBelow(rows.flatMap((r) => r.values), room), 0] }) }
+    : { type: 'value', show: false, ...sharedRange(heights) }
   const everyName = { interval: 0, hideOverlap: false }
   const upright = { ...everyName, rotate: 90, fontSize: 10, lineHeight: 11 }
   const zeroLine = isBelowZero && {
@@ -380,6 +385,16 @@ function barItem(height: number | null, value: number | null, rider: ChartRider,
   return isNegative(value)
     ? { value: height, itemStyle: { ...itemStyle, borderRadius: [0, 0, 4, 4] }, label: { formatter, position: 'bottom' } }
     : { value: height, itemStyle, label: { formatter } }
+}
+
+/**
+ * For `boundaryGap`: this part of the height, from the lowest bar to the highest or to 0. ECharts takes a part of the
+ * distance between the values, which is almost nothing when all are about as cold.
+ */
+function roomBelow(values: (number | null)[], part: number): number {
+  const present = values.filter((v) => v !== null)
+  const [low, high] = [Math.min(...present), Math.max(...present)]
+  return (part * (Math.max(0, high) - low)) / (high - low || Math.abs(low))
 }
 
 /** From 0 to 1, or further down to the lowest bar, with room for the number under it. */

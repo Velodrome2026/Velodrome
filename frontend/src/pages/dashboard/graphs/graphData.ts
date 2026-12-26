@@ -128,7 +128,11 @@ export function graphLines(
 
 /** What the values are, under the title of the chart. */
 export function graphSubtitle(definition: GraphDefinition, period: PeriodType, metrics: MetricInfo[]): string {
-  if (definition.type === 'bar_total') return 'Whole range'
+  if (definition.type === 'bar_total') {
+    const units = definition.series.map(({ metric, summary }) => unitOf(metrics, metric, summary === 'top3' ? 'max' : summary))
+    // Different units are in the names under the bars.
+    return ['Whole range', units.every((unit) => unit === units[0]) && units[0]].filter(Boolean).join(' · ')
+  }
   const per = period === 'day' ? '' : `per ${period}, ${summaryName(definition.period_summary)} of the days`
   if (hasManyMetrics(definition)) return per ? `Values ${per}` : 'Values per day'
   const [series] = seriesOf(definition)

@@ -274,6 +274,17 @@ test('the subtitle says what a value is', () => {
   expect(graphSubtitle(line({ period_summary: 'count' }), 'week', METRICS)).toMatch(/ · days$/)
 })
 
+test.each<[string, Total[]]>([
+  ['Whole range · °C', [{ metric: 'temperature_c', summary: 'min' }, { metric: 'temperature_c', summary: 'max' }]],
+  ['Whole range · km', [{ metric: 'distance_km', summary: 'top3' }, { metric: 'distance_km', summary: 'sum' }]],
+  ['Whole range · rides', [{ metric: 'distance_km', summary: 'count' }, { metric: 'power_5s_w', summary: 'count' }]],
+  ['Whole range · weigh-ins', [{ metric: 'weight_kg', summary: 'count' }]],
+  ['Whole range', [{ metric: 'distance_km', summary: 'sum' }, { metric: 'distance_km', summary: 'count' }]],
+  ['Whole range', [{ metric: 'intensity_factor', summary: 'mean' }]],
+])('the subtitle of totals is "%s"', (subtitle, series) => {
+  expect(graphSubtitle({ type: 'bar_total', series }, 'day', METRICS)).toBe(subtitle)
+})
+
 // --- The preview's made-up answers have the shape of the real ones
 
 test('made-up weeks start on Monday, and a longer period adds up its days', () => {
@@ -340,6 +351,21 @@ test('with different units, a value below zero goes down from a line at 0', () =
   expect(far.label).toEqual({ formatter: '200' })
   expect(option.series.map((s) => s.markLine?.data)).toEqual([[{ yAxis: 0 }], undefined])
   expect(option.xAxis.axisLine).toMatchObject({ onZero: false })
+})
+
+test.each(['metrics', 'riders'] as const)('with one unit, grouped by %s, there is room under a bar below zero', (groupBy) => {
+  const axisOf = (...values: number[]) => {
+    const riders = values.map((_, i) => ({ ...ADA, riderId: i + 1 }))
+    const results = values.map((value, i) => result(i + 1, 0, [value]))
+    return totalsOption([{ metric: 'temperature_c', summary: 'min' }], results, riders, groupBy).option.yAxis
+  }
+  // In degrees: ECharts multiplies it by the distance between the lowest and the highest value.
+  const roomOf = (...values: number[]) => (axisOf(...values).boundaryGap as number[])[0] * (Math.max(...values) - Math.min(...values))
+  expect(roomOf(-12, 8)).toBeCloseTo(4)
+  expect(roomOf(-12, -11)).toBeCloseTo(2.4)
+  expect(roomOf(-12, -11, -11, -11, -11, -11, -11)).toBeGreaterThan(4) // the numbers stand upright
+  expect((axisOf(-12).boundaryGap as number[])[0]).toBeCloseTo(0.2)
+  expect(axisOf(12, 0)).not.toHaveProperty('boundaryGap')
 })
 
 test('bars over time below zero keep the dates at the bottom', () => {
