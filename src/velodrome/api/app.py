@@ -61,7 +61,7 @@ def create_app(web_dist_dir: str | Path | None = None) -> FastAPI:
 def _serve_web_app(app: FastAPI, dist: Path) -> None:
     """Serve the built web app next to the API. Added last, so every API route wins.
 
-    /assets/* are the hashed build files, and other files in the folder (favicon.svg) are served
+    /assets/* are the hashed build files, and other files in the folder (favicon.png) are served
     as they are. Any other path gets index.html, because the web app handles its own page
     addresses. Paths under /api never fall through to the web app.
     """
