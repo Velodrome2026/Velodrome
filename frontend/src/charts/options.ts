@@ -20,14 +20,14 @@ const MAX_MARKED_DAYS = 100
 const MAX_LABELLED_BARS = 18
 /**
  * With more bars than this, a user's own names and values stand upright: a card can be a third of the page.
- * Grouped by riders, short names such as "20 min" do too.
+ * Grouped by riders, the names of the ready-made charts do too, and their values when the units differ.
  */
 const MAX_FLAT_LABELS = 4
 const MAX_FLAT_VALUES = 6
 /** With more bars than this, there is one line for each upright name, so the unit is written after the value. */
 const MAX_WRAPPED_BARS = 12
-/** Grouped by riders, with more bars than this, even short upright names would touch. One line then names them all. */
-const MAX_SHORT_NAMES = 20
+/** Grouped by riders, with more bars than this, a ready-made chart's upright names would touch. One line names them all. */
+const MAX_UPRIGHT_NAMES = 20
 
 /** The row of dots under a line, in pixels. */
 const DOTS_HEIGHT = 36
@@ -427,7 +427,8 @@ function barsOption(data: TotalsData, riders: ChartRider[], groupBy: GroupBy, th
   const isBelowZero = heights.some(isNegative)
   // The metrics of a user's own graph have short names for here. They wrap or stand upright, so none is left out.
   const isOwn = metrics.some((m) => m.label !== undefined)
-  const isValueUpright = isOwn && bars > MAX_FLAT_VALUES
+  const isMixedByRider = groupBy === 'riders' && !sharesUnit && hasLabels
+  const isValueUpright = (isOwn || isMixedByRider) && bars > MAX_FLAT_VALUES
   const isCrowded = isOwn && groupBy === 'riders' && bars > MAX_WRAPPED_BARS
   const hasUnits = isCrowded && !(sharesUnit && isBelowZero) // under a bar there is no room for it
   const bar = (rider: ChartRider, value: number | null, metric: number) => {
@@ -482,11 +483,10 @@ function barsOption(data: TotalsData, riders: ChartRider[], groupBy: GroupBy, th
       })),
     }
   }
-  // Every rider has all the names, so a user's own stand upright. So do many short ones without a unit, such as "20 min".
-  const isShort = !isOwn && sharesUnit
-  const isNameUpright = isOwn || (isShort && bars > MAX_FLAT_VALUES)
-  const hasNames = isShort ? bars <= MAX_SHORT_NAMES : hasLabels
-  const hasKey = isShort && !hasNames
+  // Every rider has all the names, so a user's own stand upright, and so do those of a ready-made chart with many bars.
+  const isNameUpright = isOwn || bars > MAX_FLAT_LABELS
+  const hasNames = isOwn ? hasLabels : bars <= MAX_UPRIGHT_NAMES
+  const hasKey = !isOwn && !hasNames
   const metricLabel = {
     ...axis.axisLabel,
     ...(isNameUpright ? upright : { ...everyName, overflow: 'break', width: 54 }),
