@@ -603,6 +603,11 @@ const drawnTexts = () =>
     if (transform) box.applyTransform(transform)
     return { text: (el as unknown as { style: { text: string } }).style.text.trim(), box }
   })
+/** The pairs of texts that overlap by more than half a pixel. */
+const overlapsOf = (texts: ReturnType<typeof drawnTexts>) =>
+  texts.flatMap((a, i) =>
+    texts.slice(i + 1).filter((b) => a.box.intersect(b.box, undefined, { touchThreshold: 0.25 })).map((b) => `${a.text} / ${b.text}`),
+  )
 /** Bars grouped by riders, in a card of this width. Every rider has these values. */
 function drawByRider(metrics: Metric[], values: number[], count: number, width: number) {
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width)
@@ -618,36 +623,29 @@ const DURATIONS = ['5 s', '1 min', '5 min', '20 min']
 test.each([1, 2, 3, 4, 5, 6, 7, 8])('grouped by %i riders, the durations do not overlap in a narrow card', (count) => {
   drawByRider(DURATIONS.map((name) => ({ name, unit: 'W/kg' })), [16, 8, 6, 5], count, 302)
   const texts = drawnTexts()
-  const boxes = texts.filter(({ text }) => DURATIONS.includes(text)).map(({ box }) => box)
+  const names = texts.filter(({ text }) => DURATIONS.includes(text))
   const key = texts.filter(({ text }) => text === 'Left to right: 5 s · 1 min · 5 min · 20 min')
   // Every bar has its name, or one line names them all.
-  expect([boxes.length, key.length]).toEqual(count <= 5 ? [count * 4, 0] : [0, 1])
-  boxes.sort((a, b) => a.x - b.x)
-  for (const [i, box] of boxes.slice(1).entries()) expect(box.x).toBeGreaterThanOrEqual(boxes[i].x + boxes[i].width)
+  expect([names.length, key.length]).toEqual(count <= 5 ? [count * 4, 0] : [0, 1])
+  expect(overlapsOf(names)).toEqual([])
 })
 
 // One, two and three charts per row in a window of 1366 pixels.
 const WIDTHS = [1006, 478, 302]
 test.each(WIDTHS.flatMap((width) => [1, 2, 3, 4, 5, 6, 7, 8].map((count) => [count, width])))(
-  'grouped by %i riders, metrics with different units do not overlap in a card of %i pixels',
+  'grouped by %i riders, metrics with different units fit and do not overlap in a card of %i pixels',
   (count, width) => {
     const metrics = [{ name: 'Distance', unit: 'km' }, { name: 'Climb', unit: 'm' }, { name: 'TSS', unit: 'TSS' }]
-    drawByRider(metrics, [12345, 4210, 373.5], count, width)
+    drawByRider(metrics, [123456, 4210, 373.5], count, width)
     const texts = drawnTexts()
     const countOf = (...names: string[]) => texts.filter(({ text }) => names.includes(text)).length
     const isLabelled = count <= 6
     // A flat name takes two lines.
     expect(countOf('Distance [km]', 'Distance')).toBe(isLabelled ? count : 0)
     expect([countOf('Climb [m]'), countOf('TSS')]).toEqual(isLabelled ? [count, count] : [0, 0])
-    expect(countOf('12,345', '4,210', '373.5')).toBe(isLabelled ? count * 3 : 0)
+    expect(countOf('123,456', '4,210', '373.5')).toBe(isLabelled ? count * 3 : 0)
     expect(countOf('Left to right: Distance [km] · Climb [m] · TSS')).toBe(isLabelled ? 0 : 1)
-    const overlaps = texts.flatMap((a, i) =>
-      texts.slice(i + 1).filter((b) => {
-        const across = Math.min(a.box.x + a.box.width, b.box.x + b.box.width) - Math.max(a.box.x, b.box.x)
-        const down = Math.min(a.box.y + a.box.height, b.box.y + b.box.height) - Math.max(a.box.y, b.box.y)
-        return across > 0.5 && down > 0.5
-      }).map((b) => `${a.text} / ${b.text}`),
-    )
-    expect(overlaps).toEqual([])
+    expect(overlapsOf(texts)).toEqual([])
+    expect(Math.min(...texts.map(({ box }) => box.y))).toBeGreaterThanOrEqual(0)
   },
 )

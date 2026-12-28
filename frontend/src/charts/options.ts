@@ -444,7 +444,8 @@ function barsOption(data: TotalsData, riders: ChartRider[], groupBy: GroupBy, th
     labelLayout: { hideOverlap: true },
   }
   if (isValueUpright) Object.assign(base.label, { rotate: 90, align: 'left', verticalAlign: 'middle' })
-  const grid = isValueUpright ? { ...GRID, top: hasUnits ? 58 : 44 } : GRID
+  // A ready-made chart can have a distance of six digits.
+  const grid = isValueUpright ? { ...GRID, top: hasUnits ? 58 : isOwn ? 44 : 52 } : GRID
   const axis = isBelowZero ? lowAxis(theme) : categoryAxis(theme)
   const isUpright = isOwn && (groupBy === 'riders' || metrics.length > MAX_FLAT_LABELS)
   const labels = metrics.map((m) => {
