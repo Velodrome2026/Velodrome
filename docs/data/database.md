@@ -68,7 +68,7 @@ Since migration `0005_accounts_saved_items` (2026-12-24, issue #22).
 
 | Table | One row = | Key columns | Notes |
 |---|---|---|---|
-| `users` | an account | `id`, `email` (unique, `varchar(254)`), `password`, `role`, `status`, `username`, `created_on` | `role`: admin / coach / guest. `status`: pending (signed up, waits for an admin) / active |
+| `users` | an account | `id`, `email` (unique, `varchar(254)`), `password`, `role`, `status`, `username`, `created_on` | `role`: admin / coach / guest. `status`: pending (signed up, waits for an admin) / active / inactive (deactivated by an admin, can't sign in; since `0006_inactive_accounts`) |
 | `user_charts` | a chart the user made | `chart_id`, `user_id`, `name` (unique per user), `definition` (JSON) | `created_at`, `updated_at` in UTC |
 | `user_views` | a saved view (tab) | `view_id`, `user_id`, `name` (unique per user), `definition` (JSON) | `created_at`, `updated_at` in UTC |
 | `user_pinned_cyclists` | a pinned rider | `user_id`, `cyclist_id` (both the key) | `pinned_at` in UTC |
@@ -81,7 +81,7 @@ Since migration `0005_accounts_saved_items` (2026-12-24, issue #22).
 - **Old accounts need no password reset** (issue #23): the first sign-in with the old password replaces the old hash
   with an Argon2id one. On the VM this waits for the switch, see [deploy.md](../operations/deploy.md#sign-in-on-the-vm).
 - **Requests for an account** (issue #50) are rows with role `guest` and status `pending`. An admin approves or deletes
-  them with `python -m velodrome.accounts.requests`, see [deploy.md](../operations/deploy.md#requests-for-an-account).
+  them on the Users page, or with `python -m velodrome.accounts.requests`, see [deploy.md](../operations/deploy.md#requests-for-an-account).
 - **`username` is `varchar(80)`** (`Hebrew_CI_AS`, checked 2026-12-26): Hebrew and unaccented English letters only. SQL
   Server would store other letters as `?` or a similar letter, so sign-up refuses them.
 - **Role and status** are compared exactly (binary collation in the checks): `Admin` is refused.
@@ -92,6 +92,8 @@ Since migration `0005_accounts_saved_items` (2026-12-24, issue #22).
   `src/velodrome/api/saved_items.py`. A stored item that no longer fits makes its user's whole list fail, so removing
   or renaming a field, chart or metric needs a migration of the stored rows. Adding an optional field doesn't.
 - The API reads and changes these rows only for the signed-in user (`velodrome.accounts.saved_items`).
+- Downgrading `0006` turns deactivated accounts into `pending`, and upgrading again doesn't turn them back. They then
+  look like requests, and rejecting one deletes the account with its saved items.
 - Downgrading `0005` drops the `user_*` tables, so items saved in the new app are lost.
 
 ## How the tables connect

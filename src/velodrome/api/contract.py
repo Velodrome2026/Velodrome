@@ -6,7 +6,7 @@ from datetime import date
 from enum import StrEnum
 from typing import Annotated, Literal
 
-from fastapi import Query, Response
+from fastapi import Path, Query, Response
 from pydantic import BaseModel, Field, model_validator
 
 from velodrome.data.metrics import METRICS, RADAR_DURATIONS
@@ -22,6 +22,7 @@ MetricKey = StrEnum("MetricKey", {key: key for key in METRICS})
 RadarDuration = StrEnum("RadarDuration", {key: key for key in RADAR_DURATIONS})
 
 RiderId = Annotated[int, Field(ge=1, description="`cyclist_id`, never the TrainingPeaks id")]
+ItemId = Annotated[int, Path(ge=1, le=2**31 - 1)]  # the id columns are int
 Season = Annotated[int, Query(ge=2015, le=2100, description="Calendar year")]
 RiderIds = Annotated[list[RiderId], Query(min_length=1, max_length=MAX_RIDERS, description="Repeat for each rider")]
 

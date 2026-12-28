@@ -71,6 +71,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setState({ phase: 'signed-out', expired: false })
   }
 
+  const refresh = () => setState(start(currentToken()))
+
   if (state.phase === 'checking') {
     return (
       <main className={styles.page}>
@@ -83,5 +85,5 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     )
   }
   if (state.phase === 'signed-out') return <LoginPage expired={state.expired} onLogin={login} />
-  return <SessionContext value={{ user: state.user, logout }}>{children}</SessionContext>
+  return <SessionContext value={{ user: state.user, logout, refresh }}>{children}</SessionContext>
 }

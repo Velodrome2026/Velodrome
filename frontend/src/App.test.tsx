@@ -35,6 +35,16 @@ test.each(['coach', 'guest'] as const)('a %s gets no Users link and no Users pag
   expect(screen.getByText('Only admins can open this page.')).toBeInTheDocument()
 })
 
+test.each(['coach', 'guest'] as const)('no account is asked for when a %s opens the Users page', async (role) => {
+  const api = await openApp({ path: '/admin/users', as: role })
+  expect(api.requests().filter(({ path }) => path.startsWith('/api/admin'))).toEqual([])
+})
+
+test('/admin opens its first page', async () => {
+  await openApp({ path: '/admin', as: 'admin' })
+  expect(await screen.findByRole('heading', { level: 1, name: 'Users' })).toBeInTheDocument()
+})
+
 test('a guest is told they have no access, and no data is asked for', async () => {
   const api = await openApp({ as: 'guest' })
   for (const page of ['Maps', 'Dashboard']) {

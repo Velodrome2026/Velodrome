@@ -1,4 +1,4 @@
-"""Requests for an account: saved by the sign-up form, decided by an admin with this command.
+"""Requests for an account: saved by the sign-up form, decided by an admin on the Users page or with this command.
 
     python -m velodrome.accounts.requests list
     python -m velodrome.accounts.requests approve <email> --role <admin|coach|guest>
@@ -57,22 +57,35 @@ REJECT_SQL = text("DELETE FROM dbo.users WHERE email = :email AND status = 'pend
 
 def find_problem(name: str, email: str, password: str) -> str | None:
     """Why a request can't be saved, as a sentence for the visitor. Expects a trimmed name and a normalized email."""
-    if not name:
-        return "Enter your name."
-    if len(name) > NAME_MAX:
-        return f"The name is too long. Use up to {NAME_MAX} characters."
-    if not _fits_the_name_column(name):
-        return "The name has a character that can't be saved. Use Hebrew letters, or English letters without accents."
-    if not EMAIL_PATTERN.fullmatch(email):
-        return "Enter a valid email address, with only English letters, digits and . _ + - around the @."
-    if len(email) > EMAIL_MAX:
-        return f"The email address is too long. Use up to {EMAIL_MAX} characters."
+    problem = find_name_problem(name) or find_email_problem(email)
+    if problem:
+        return problem
     if len(password) < PASSWORD_MIN:
         return f"The password is too short. Use at least {PASSWORD_MIN} characters."
     if len(password) > PASSWORD_MAX:
         return f"The password is too long. Use up to {PASSWORD_MAX} characters."
     if any("\ud800" <= c <= "\udfff" for c in password):  # half of a character: it can't be hashed
         return "The password has a character that can't be used. Choose another one."
+    return None
+
+
+def find_name_problem(name: str) -> str | None:
+    """Expects a trimmed name."""
+    if not name:
+        return "Enter a name."
+    if len(name) > NAME_MAX:
+        return f"The name is too long. Use up to {NAME_MAX} characters."
+    if not _fits_the_name_column(name):
+        return "The name has a character that can't be saved. Use Hebrew letters, or English letters without accents."
+    return None
+
+
+def find_email_problem(email: str) -> str | None:
+    """Expects a normalized email."""
+    if not EMAIL_PATTERN.fullmatch(email):
+        return "Enter a valid email address, with only English letters, digits and . _ + - around the @."
+    if len(email) > EMAIL_MAX:
+        return f"The email address is too long. Use up to {EMAIL_MAX} characters."
     return None
 
 

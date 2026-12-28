@@ -11,13 +11,13 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, HTTPException, Path
+from fastapi import APIRouter, HTTPException
 from pydantic import AfterValidator, BaseModel, Field, model_validator
 from sqlalchemy import Connection
 
 from velodrome.accounts import saved_items as store
 from velodrome.accounts.saved_items import GRAPHS, VIEWS, NameTakenError
-from velodrome.api.contract import ErrorBody, MetricKey, RiderId, Summary
+from velodrome.api.contract import ErrorBody, ItemId, MetricKey, RiderId, Summary
 from velodrome.api.deps import CurrentUser, ReadConnection, Transaction
 from velodrome.data.metrics import METRICS
 
@@ -37,7 +37,6 @@ def _fits_the_column(name: str) -> str:
 Name = Annotated[
     str, Field(min_length=1, max_length=100, pattern=r"^\S(.*\S)?$"), AfterValidator(_fits_the_column)
 ]
-ItemId = Annotated[int, Path(ge=1, le=2**31 - 1)]  # the id columns are int
 ChartGranularity = Literal["day", "week", "month", "year"]
 
 # --- Models: views

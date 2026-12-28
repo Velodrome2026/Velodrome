@@ -1,7 +1,12 @@
 import { createContext, useContext } from 'react'
 import type { User } from '../api'
 
-export type Session = { user: User; logout: () => void }
+export type Session = {
+  user: User
+  logout: () => void
+  /** Asks the server again who is signed in, after a change to their own account. Starts the app again. */
+  refresh: () => void
+}
 
 export const SessionContext = createContext<Session | null>(null)
 

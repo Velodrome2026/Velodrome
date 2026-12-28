@@ -55,6 +55,13 @@ Run it on the same database the app uses. Values may differ in the last shown di
 | 1.9 | Log out, then sign in as someone else in the same tab | Nothing from the first user is visible (**fix**) | 9 | #25 |
 | 1.10 | Open `/api/riders` and every other data address without a login | 401; only login, sign-up and health answer (**fix**) | 47-48 | #24 |
 | 1.11 | As a guest, open the dashboard | No rider data, as in the old app, but with a clear message instead of an empty page (**fix**) | 5 | #24, #25 |
+| 1.12 | As an admin, open Users | All accounts with name, email, role and status, and the waiting requests apart, above them. Over 20 accounts are split into pages. Searching a name or email and choosing a role narrow the accounts, not the requests | 35 | #90 |
+| 1.13 | Approve a waiting request with a role | A role must be chosen first. The person can then sign in, with that role | 35 | #90 |
+| 1.14 | Reject a waiting request | A question first. The request is gone, and the person can ask again | 35 | #90 |
+| 1.15 | Change the name, email and role of a user who is signed in | The role works at that user's next click; they sign in with the new email | 35 | #90 |
+| 1.16 | Deactivate a user who is signed in, then activate them | A question first. They are signed out at the next click and can't sign in, with a clear message. After activating, the same password works | 35 | #90 |
+| 1.17 | Deactivate the last active admin, or change their role | Refused, with the reason. Only try it on a local database | 35 | #90 |
+| 1.18 | As a coach and as a guest, open `/admin/users`, and ask for `/api/admin/users` | No Users link, a message that only admins can open it, and 403 | 35 | #90 |
 
 ## 2. Header, menu and Help
 
@@ -220,8 +227,8 @@ Every problem in the review's table (pages 50-53), and the line that proves it i
 | 21 | Login reveals who has an account; endless attempts | One message, and a limit on attempts | 1.4, 1.5 |
 | 22 | Help page unlinked and partly empty | Linked and complete | 2.3 |
 
-Not copied: the old server functions that no screen used (pages 46-47), and the coach, profile and user-management pages,
-which were never published.
+Not copied: the old server functions that no screen used (pages 46-47), and the coach and profile pages, which were never
+published. The new user management (1.12 to 1.18) is not a copy of the old one.
 
 Changed on purpose (Roii, 24 December 2026): the chosen season sets the year of the dates. In a past season, "weeks back"
 counts from its last day (4.4), and a date range moves to its year when the season is chosen (4.3). In the old app, weeks

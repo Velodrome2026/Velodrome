@@ -55,6 +55,8 @@ screens from 1366 px wide.
 | [MapView](../../frontend/src/pages/maps/MapView.tsx) | A map with riders' places or routes, on OpenStreetMap's images. What it shows must also be in a list or text beside it, because its markers can't be reached with the keyboard |
 | [classes.ts](../../frontend/src/riders/classes.ts) | The names and letters of the rider classes. Their colours are `--class-sprinter` and so on: only for the class badge, always with its letter |
 | [Popover](../../frontend/src/components/Popover.tsx) | A button that opens a small box: a list of choices, or settings |
+| [AdminArea](../../frontend/src/pages/admin/AdminArea.tsx) | Lets only admins into the pages under `/admin`. A new admin page is a route inside it in `App.tsx` and a menu item with `adminOnly` |
+| [FormDialog](../../frontend/src/pages/admin/FormDialog.tsx) | A small window with a few fields: Cancel, or save. An error stays in the window |
 | [MessagePage](../../frontend/src/pages/MessagePage.tsx) | A page that is only a title and a short message |
 
 A new page needs a route in [App.tsx](../../frontend/src/App.tsx), one `h1`, and a `<title>` of the form

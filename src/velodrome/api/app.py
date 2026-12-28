@@ -13,8 +13,8 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import SQLAlchemyError
 
 from velodrome.accounts.limiter import LoginLimiter, SignupLimiter
-from velodrome.api import auth, health, maps, metrics, power_profile, roster, saved_items
-from velodrome.api.deps import require_staff
+from velodrome.api import admin_users, auth, health, maps, metrics, power_profile, roster, saved_items
+from velodrome.api.deps import require_admin, require_staff
 from velodrome.db.check import one_line
 from velodrome.db.config import ConfigError
 
@@ -33,6 +33,7 @@ def create_app(web_dist_dir: str | Path | None = None) -> FastAPI:
         app.include_router(module.router)
     for module in (roster, metrics, power_profile, saved_items, maps):
         app.include_router(module.router, dependencies=[Depends(require_staff)])
+    app.include_router(admin_users.router, dependencies=[Depends(require_admin)])
 
     @app.exception_handler(ConfigError)
     async def config_error(request: Request, exc: ConfigError) -> JSONResponse:

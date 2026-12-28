@@ -15,6 +15,8 @@ export type SummaryRequest = Schemas['SummaryRequest']
 export type SummaryResult = Schemas['SummaryResult']
 export type Granularity = Schemas['SummaryRequest']['granularity']
 export type User = Schemas['User']
+export type ManagedUser = Schemas['ManagedUser']
+export type UserChanges = Schemas['UpdateUserRequest']
 export type View = Schemas['View']
 export type ViewInput = Schemas['ViewInput']
 export type Graph = Schemas['Graph']
@@ -79,14 +81,13 @@ async function send(path: string, init: RequestInit): Promise<Response> {
   return response
 }
 
-async function requestJson<T>(path: string, init: RequestInit): Promise<T> {
-  return (await send(path, init)).json()
-}
+const getJson = async <T>(path: string, signal?: AbortSignal): Promise<T> => (await send(path, { signal })).json()
 
-const getJson = <T>(path: string, signal?: AbortSignal) => requestJson<T>(path, { signal })
+const sendBody = (method: 'POST' | 'PUT' | 'PATCH', path: string, body?: object, signal?: AbortSignal) =>
+  send(path, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal })
 
-const sendJson = <T>(method: 'POST' | 'PUT', path: string, body: object, signal?: AbortSignal) =>
-  requestJson<T>(path, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal })
+const sendJson = async <T>(method: 'POST' | 'PUT', path: string, body: object, signal?: AbortSignal): Promise<T> =>
+  (await sendBody(method, path, body, signal)).json()
 
 export const postLogin = (email: string, password: string) =>
   sendJson<Schemas['LoginResult']>('POST', '/api/auth/login', { email, password })
@@ -150,4 +151,21 @@ export async function deleteView(viewId: number): Promise<void> {
 
 export async function deleteGraph(graphId: number): Promise<void> {
   await send(`/api/graphs/${graphId}`, { method: 'DELETE' })
+}
+
+// --- Accounts, for admins only
+
+export const getUsers = (signal: AbortSignal) => getJson<ManagedUser[]>('/api/admin/users', signal)
+
+const changeUser = async (userId: number, action: 'approve' | 'reject' | 'deactivate' | 'activate', body?: object) => {
+  await sendBody('POST', `/api/admin/users/${userId}/${action}`, body)
+}
+
+export const approveUser = (userId: number, role: ManagedUser['role']) => changeUser(userId, 'approve', { role })
+export const rejectUser = (userId: number) => changeUser(userId, 'reject')
+export const deactivateUser = (userId: number) => changeUser(userId, 'deactivate')
+export const activateUser = (userId: number) => changeUser(userId, 'activate')
+
+export async function updateUser(userId: number, changes: UserChanges): Promise<void> {
+  await sendBody('PATCH', `/api/admin/users/${userId}`, changes)
 }

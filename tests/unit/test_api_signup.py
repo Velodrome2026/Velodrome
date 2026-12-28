@@ -125,7 +125,7 @@ def test_nothing_can_be_listed_or_changed_here(open_client, method):
 @pytest.mark.parametrize(
     ("over", "message"),
     [
-        ({"name": "  "}, "Enter your name."),
+        ({"name": "  "}, "Enter a name."),
         ({"name": "a" * 81}, "name is too long"),
         ({"name": "Ren\u00e9"}, "can't be saved"),
         ({"name": "\u05e0\u05d5\u05e2\u05d4 \U0001f6b4"}, "can't be saved"),

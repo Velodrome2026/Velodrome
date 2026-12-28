@@ -88,5 +88,10 @@ def require_staff(account: CurrentUser) -> None:
         raise HTTPException(status_code=403, detail="Your account has no access to rider data.")
 
 
+def require_admin(account: CurrentUser) -> None:
+    if not account.is_admin:
+        raise HTTPException(status_code=403, detail="Only admins can do this.")
+
+
 def _unauthorized(detail: str) -> HTTPException:
     return HTTPException(status_code=401, detail=detail, headers={"WWW-Authenticate": "Bearer"})
