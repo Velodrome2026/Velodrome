@@ -3,6 +3,7 @@ import type {
   Benchmark,
   Graph,
   GraphInput,
+  ManagedUser,
   MetricInfo,
   PowerFilterResult,
   Rider,
@@ -112,7 +113,17 @@ export const METRICS: MetricInfo[] = [
   metric('stress_level', 'Stress level', '', 'wellness'),
 ]
 
+/** The three accounts, as the Users page gets them. */
+export const managed = (user: User, over: Partial<ManagedUser> = {}): ManagedUser => ({
+  ...user,
+  status: 'active',
+  created_on: '2026-12-01T10:00:00',
+  ...over,
+})
+
 type Options = {
+  /** All accounts. A change on the Users page also changes who is signed in. */
+  users?: ManagedUser[]
   /** The graphs that the coach already has. */
   coachGraphs?: Graph[]
   /** The views that the coach already has. */
@@ -132,6 +143,7 @@ type Options = {
 
 /** Answers like the real API: without a good token it refuses. */
 export function fakeApi({
+  users = Object.values(ACCOUNTS).map((user) => managed(user)),
   coachGraphs = [],
   coachViews = [],
   coachPins = [],
@@ -149,6 +161,23 @@ export function fakeApi({
   let lastViewId = Math.max(0, ...coachViews.map((view) => view.view_id))
   const graphs = new Map([[ACCOUNTS.coach.user_id, coachGraphs]])
   let lastGraphId = Math.max(0, ...coachGraphs.map((graph) => graph.graph_id))
+  let accounts = users
+  const userChanges: { method: string; path: string; body: unknown }[] = []
+  /** The rules are the server's; a test makes a refusal with `fail`. */
+  function answerUsers(path: string, { method = 'GET', body }: RequestInit) {
+    if (method === 'GET') return json(accounts)
+    const sent = body === undefined ? undefined : JSON.parse(String(body))
+    userChanges.push({ method, path, body: sent })
+    const [id, action] = path.replace('/api/admin/users/', '').split('/')
+    const status = { approve: 'active', activate: 'active', deactivate: 'inactive' }[action]
+    accounts =
+      action === 'reject'
+        ? accounts.filter((user) => user.user_id !== Number(id))
+        : accounts.map((user) =>
+            user.user_id === Number(id) ? { ...user, ...sent, ...(status && { status }) } : user,
+          )
+    return new Response(null, { status: 204 })
+  }
   const waiting = new Map<string, () => void>()
   let holding = false
   const expired = new Set<string>()
@@ -209,11 +238,18 @@ export function fakeApi({
     }
     if (url.pathname === '/api/auth/signup') return json(null, 202)
     const sent = new Headers(init.headers).get('Authorization')
-    const user = Object.values(ACCOUNTS).find((account) => sent === `Bearer ${tokenOf(account)}`)
+    const known = Object.values(ACCOUNTS).find((account) => sent === `Bearer ${tokenOf(account)}`)
+    const account = accounts.find(({ user_id }) => user_id === known?.user_id)
+    const user: User | false = known !== undefined &&
+      account?.status !== 'inactive' && { ...known, role: account?.role ?? known.role, name: account?.name ?? known.name }
     if (!user) return json({ detail: 'Not signed in.' }, 401)
     const isExpired = () => expired.has(tokenOf(user))
     if (isExpired()) return json({ detail: 'Session expired.' }, 401)
     if (url.pathname === '/api/auth/me') return json(user)
+    if (url.pathname.startsWith('/api/admin/users')) {
+      if (user.role !== 'admin') return json({ detail: 'Only admins can do this.' }, 403)
+      return answerUsers(url.pathname, init)
+    }
     if (user.role === 'guest') return json({ detail: 'Your account has no access to rider data.' }, 403)
     if (url.pathname === '/api/teams') return json(TEAMS)
     if (url.pathname === '/api/power-benchmarks') return json(BENCHMARKS)
@@ -265,6 +301,10 @@ export function fakeApi({
       fetch.mock.calls
         .map(([path]) => path)
         .filter((path) => !/^\/api\/(summary$|power-benchmarks$|maps\/)/.test(path)),
+    /** What the Users page changed so far. */
+    userChanges,
+    /** As if another admin rejected the request. */
+    removeUser: (userId: number) => void (accounts = accounts.filter((user) => user.user_id !== userId)),
     /** The charts' requests so far. */
     summaries,
     /** From now on roster requests wait until release("main 2024"), and their classes until "classes main 2024". */

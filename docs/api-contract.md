@@ -26,6 +26,8 @@ http://localhost:8000/docs.
 | `GET`, `POST /api/views`, `PUT` and `DELETE /api/views/{view_id}` | Saved views | `saved_items.py` | done |
 | `GET`, `POST /api/graphs`, `PUT` and `DELETE /api/graphs/{graph_id}` | The user's own graphs | `saved_items.py` | done |
 | `GET /api/maps/locations`, `GET /api/maps/routes` | Last positions, routes of a day | `maps.py` | done |
+| `GET /api/admin/users`, `PATCH /api/admin/users/{user_id}` | All accounts and requests; change a name, email or role | `admin_users.py` | done |
+| `POST /api/admin/users/{user_id}/approve`, `/reject`, `/deactivate`, `/activate` | Decide a request; block an account or let it in again | `admin_users.py` | done |
 
 ## Rules for every endpoint
 
@@ -36,24 +38,31 @@ http://localhost:8000/docs.
 - **Weeks** start on Monday. A period is named by its first day.
 - **`rider_id`** is `cyclists.cyclist_id`, never the TrainingPeaks id.
 - **Lists in an address** repeat the name: `?rider_ids=1&rider_ids=2`. `W/kg` in an address must be encoded (`W%2Fkg`).
-- **The user comes from the token**, sent as `Authorization: Bearer <token>`. No request carries a user id or a role.
+- **The user comes from the token**, sent as `Authorization: Bearer <token>`. No request carries a user id or a role,
+  except an admin's under `/api/admin`.
   Every endpoint needs a token except login, sign-up and health.
 - **Sign-up answers 202 once the request is saved,** and the same 202 when the email already has an account or a request;
-  then nothing changes. It never says which. An admin decides with `python -m velodrome.accounts.requests`.
+  then nothing changes. It never says which. An admin decides on the Users page, or with
+  `python -m velodrome.accounts.requests`.
   **Known limit, accepted for now:** signing up and then signing in with the same password does show it: 403 for a new
   email, 401 for a taken one. A pending user gets a clear message (checklist 1.6), and emails aren't verified.
 - **Admins and coaches see everything. A guest can sign in** and read `/api/auth/me`, but every other request answers
   403. The role is read from the database on each request, so a change works at once.
+- **Only admins may use `/api/admin`.** A coach or guest gets 403. A request (`pending`) can only be approved, which sets
+  the role, or rejected, which deletes it. Other accounts are `active` or `inactive` and are never deleted. An inactive
+  user can't sign in, and is signed out at the next request. **Known limit:** a token isn't cancelled, so activating the
+  account within the token's 12 hours makes an old sign-in work again, also on a lost laptop. The last active admin can't be deactivated or lose the
+  role (409). `PATCH` checks and changes only the fields that are sent.
 - **Saved items are the user's own.** Another user's item answers 404, like one that doesn't exist.
 - **Errors** are `{"detail": "One sentence."}`, which can be shown to the user:
 
   | Status | Meaning |
   |---|---|
   | 401 | Not signed in, or the session ended. Only an expired token answers "Session expired.": the web app looks for that text |
-  | 403 | Signed in, but not allowed: a guest. At login: the account is still pending |
+  | 403 | Signed in, but not allowed: a guest, or a coach under `/api/admin`. At login: the account is still pending, or deactivated |
   | 404 | No such item, or it belongs to someone else |
-  | 409 | The name is already taken |
-  | 422 | The request breaks the contract. Here `detail` is FastAPI's list of problems, so show a general message instead. Only sign-up answers a sentence: what to correct |
+  | 409 | The name is already taken. Under `/api/admin`: not possible for this account now, or the email is taken |
+  | 422 | The request breaks the contract. Here `detail` is FastAPI's list of problems, so show a general message instead. Only sign-up and a bad name or email in `PATCH /api/admin/users/{user_id}` answer a sentence: what to correct |
   | 429 | Too many failed logins, or too many sign-ups. `Retry-After` has the seconds to wait |
   | 501 | The metric is in the contract but not built yet: the questionnaire until #40. One such metric refuses the whole request, so ask for it separately |
   | 503 | The database is not available. At sign-up also: the server has no memory left to hash the password |
@@ -117,7 +126,8 @@ To compare with an earlier period, send the request again with earlier dates.
    `Depends(sample_data)` on the file's router. If the file still has other samples, move it to those endpoints.
 3. Move the endpoint's line from `tests/unit/test_api_contract.py` to its own tests.
 
-The login and role check is already there: `api/app.py` adds `require_staff` to every module except `health` and `auth`.
+The login and role check is already there: `api/app.py` adds `require_staff` to every module except `health` and `auth`,
+and `require_admin` to `admin_users`.
 Register a new module in that same group; `tests/unit/test_api_access.py` fails if a route is left open. If the answer
 depends on the user, take `user: CurrentUser` (`api/deps.py`), filter the SQL by `user.id`, and test it with two users.
 

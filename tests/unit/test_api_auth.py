@@ -151,6 +151,14 @@ def test_pending_user_learns_it_only_with_the_right_password(sign_in):
     assert db.rows[7]["password_hash"] == OLD_SHA256  # not signed in, so nothing is written
 
 
+def test_deactivated_user_learns_it_only_with_the_right_password(sign_in):
+    client = sign_in(FakeDb(user_row(status="inactive")))
+    assert login(client, password="wrong").json() == {"detail": "Wrong email or password."}
+    response = login(client)
+    assert response.status_code == 403
+    assert response.json() == {"detail": "Your account is deactivated. Ask an admin."}
+
+
 # --- Replacing old hashes
 
 

@@ -159,8 +159,15 @@ Not done yet. What the login (`/api/auth/login`, issue #23) needs, in this order
    ```sql
    GRANT INSERT ON dbo.users TO velodrome_app;
    ```
-   Without it, asking for an account answers 503 "Database unavailable" and the form says so. Never give the app
-   `UPDATE` on `role` or `status`, or `DELETE`: approving is done with an admin login, below.
+   Without it, asking for an account answers 503 "Database unavailable" and the form says so.
+6. **Migration `0006_inactive_accounts` and write permission for the Users page** (issue #90), after step 1:
+   ```sql
+   GRANT UPDATE ON dbo.users (username, email, role, status) TO velodrome_app;
+   GRANT DELETE ON dbo.users TO velodrome_app;
+   ```
+   `DELETE` is for rejecting a request. Without the permission the page shows the accounts, and every change answers 503
+   "Database unavailable". With it, the app's login can change any account's role, so only the server's own checks
+   (`require_admin`) stand between a user and the admin role. Without the migration, only deactivating fails.
 
 Failed sign-ins are counted in memory: 5 per email and address, 30 per address, in 15 minutes. Sign-ups are counted
 separately: 5 per email and 30 per address, in 15 minutes. Restarting the service clears the counts.
@@ -172,7 +179,8 @@ staging release, check that it isn't longer, also with several at once. If the V
 ### Requests for an account
 
 Not run on the VM yet: it needs step 1 above. The sign-up form saves a request, and nobody is told about it, so look at
-the list when somebody says they asked.
+the list when somebody says they asked. An admin decides on the Users page of the web app, or with the command below,
+which also works without step 6.
 
 **Before approving, check whose password is stored.** The form doesn't check that an email belongs to the person who
 typed it. A stranger can ask first with a coach's email and a password of their own; the coach's own request then
@@ -184,7 +192,7 @@ changes nothing, and approving would let the stranger in. So asking "did you sig
    - "Your account is waiting for an admin's approval": the stored password is theirs. Approve exactly that address.
    - "Wrong email or password": it may be somebody else's. Reject, and ask them to sign up again. Then repeat this step.
 
-An administrator runs this on the VM, with the same admin login as for migrations:
+The command: an administrator runs it on the VM, with the same admin login as for migrations:
 
 ```powershell
 $env:VELODROME_ENV_FILE = "C:\VelodromeApp\.env.migrate"   # admin login, not in git
@@ -199,7 +207,7 @@ plain addresses, but older pending accounts were never checked for that: if an a
 `-`, don't paste it; ask a developer.
 
 Each run first prints the server and database. The role is required: an admin or coach sees all rider data, a guest none.
-Rejecting deletes the request, so the person can ask again. Only pending accounts can be changed this way.
+Rejecting deletes the request, so the person can ask again. Only pending accounts can be changed with the command.
 
 ## Checking on it
 

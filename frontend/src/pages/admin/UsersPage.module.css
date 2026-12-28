@@ -1,0 +1,87 @@
+.page {
+  position: relative; /* keeps the text for screen readers inside the page */
+  width: 100%;
+  padding: var(--space-6);
+}
+
+.title {
+  font-size: var(--text-xl);
+}
+
+.listTitle {
+  margin: var(--space-6) 0 var(--space-2);
+  font-size: var(--text-lg);
+}
+
+.hint {
+  color: var(--color-text-subtle);
+}
+
+.error {
+  margin-top: var(--space-3);
+  overflow-wrap: anywhere;
+  color: var(--color-danger);
+}
+
+.table {
+  width: 100%;
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-collapse: separate;
+  border-radius: var(--radius-md);
+  border-spacing: 0;
+}
+
+.table th,
+.table td {
+  padding: var(--space-2) var(--space-3);
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.table tbody th,
+.table tbody td {
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+.table thead th {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.table tbody th {
+  font-weight: var(--weight-medium);
+}
+
+.table tr[data-status='inactive'] :is(th, td) {
+  color: var(--color-text-subtle);
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: 320px 220px;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.word {
+  text-transform: capitalize;
+}
+
+.table .actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.actions button + button {
+  margin-left: var(--space-2);
+}

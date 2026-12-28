@@ -98,7 +98,7 @@ async def signup_turn() -> AsyncIterator[None]:
     summary="Sign in",
     responses={
         401: {"model": ErrorBody, "description": "Unknown email or wrong password: the same message for both"},
-        403: {"model": ErrorBody, "description": "Right password, but the account is still pending"},
+        403: {"model": ErrorBody, "description": "Right password, but the account is still pending, or deactivated"},
         429: {"model": ErrorBody, "description": "Too many failed attempts"},
     },
     dependencies=[Depends(slow_refusal)],
@@ -121,6 +121,8 @@ def login(
         raise HTTPException(status_code=401, detail="Wrong email or password.")
     account, password_hash = found
     limiter.succeeded(email, address)
+    if account.status == "inactive":
+        raise HTTPException(status_code=403, detail="Your account is deactivated. Ask an admin.")
     if not account.is_active:
         raise HTTPException(status_code=403, detail="Your account is waiting for an admin's approval.")
     if needs_rehash(password_hash):

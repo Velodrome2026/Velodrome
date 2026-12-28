@@ -58,9 +58,15 @@ def test_no_request_can_name_the_user():
     spec = create_app(web_dist_dir="").openapi()
     schemas = spec["components"]["schemas"]
     sent = [n for n in schemas if n.endswith(("Request", "Input"))]
-    assert not [n for n in sent if {"user_id", "role"} & set(schemas[n]["properties"])]
-    names = [p["name"] for path in spec["paths"].values() for op in path.values() for p in op.get("parameters", [])]
-    assert "user_id" not in names
+    naming = {n for n in sent if {"user_id", "role"} & set(schemas[n]["properties"])}
+    assert naming == {"ApproveRequest", "UpdateUserRequest"}  # an admin sets somebody's role
+    naming_paths = {
+        path
+        for path, operations in spec["paths"].items()
+        for operation in operations.values()
+        if "user_id" in [p["name"] for p in operation.get("parameters", [])]
+    }
+    assert naming_paths and all(path.startswith("/api/admin/") for path in naming_paths)
 
 
 def test_metric_catalogue_is_the_old_builders_54():

@@ -1,8 +1,10 @@
 import { lazy, Suspense } from 'react'
-import { Link, Route, Routes } from 'react-router'
+import { Link, Navigate, Route, Routes } from 'react-router'
 import { LoadingState } from './components/States'
 import { AppShell } from './layout/AppShell'
 import { RidersLayout } from './layout/RidersLayout'
+import { AdminArea } from './pages/admin/AdminArea'
+import { UsersPage } from './pages/admin/UsersPage'
 import { DashboardPage } from './pages/dashboard/DashboardPage'
 import { HelpPage } from './pages/help/HelpPage'
 import { MapsPage } from './pages/maps/MapsPage'
@@ -15,8 +17,6 @@ import { useSession } from './session/session'
 const ChartSamplesPage = import.meta.env.DEV
   ? lazy(() => import('./pages/dev/ChartSamplesPage').then((m) => ({ default: m.ChartSamplesPage })))
   : null
-
-const NOT_READY = 'This page is not ready yet.'
 
 export default function App() {
   const { user } = useSession()
@@ -40,7 +40,10 @@ export default function App() {
           )}
         </Route>
         <Route path="help" element={<HelpPage />} />
-        <Route path="admin/users" element={<UsersPage />} />
+        <Route path="admin" element={<AdminArea />}>
+          <Route index element={<Navigate to="users" replace />} />
+          <Route path="users" element={<UsersPage />} />
+        </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
@@ -63,12 +66,6 @@ function NoAccessPage() {
       Your account has no access to rider data. Ask an admin to change your role.
     </MessagePage>
   )
-}
-
-// Hiding the page is a convenience, not protection: the server checks the role on every request (#24).
-function UsersPage() {
-  const { user } = useSession()
-  return <MessagePage title="Users">{user.role === 'admin' ? NOT_READY : 'Only admins can open this page.'}</MessagePage>
 }
 
 function NotFoundPage() {

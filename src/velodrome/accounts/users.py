@@ -8,6 +8,7 @@ from typing import Literal
 from sqlalchemy import Connection, text
 
 Role = Literal["admin", "coach", "guest"]
+Status = Literal["pending", "active", "inactive"]
 
 
 @dataclass(frozen=True)
@@ -18,11 +19,15 @@ class Account:
     email: str = field(repr=False)
     name: str | None = field(repr=False)
     role: Role
-    status: Literal["pending", "active"]
+    status: Status
 
     @property
     def is_active(self) -> bool:
         return self.status == "active"
+
+    @property
+    def is_admin(self) -> bool:
+        return self.role == "admin"
 
     @property
     def is_staff(self) -> bool:

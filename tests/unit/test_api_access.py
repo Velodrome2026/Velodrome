@@ -16,6 +16,14 @@ from velodrome.api.deps import get_auth_config, get_transaction
 KEY = "unit-test-signing-key-0123456789abcdef"
 OPEN = {("GET", "/api/health"), ("POST", "/api/auth/login"), ("POST", "/api/auth/signup")}
 ANY_ROLE = {("GET", "/api/auth/me")}
+ADMIN_ONLY = {
+    ("GET", "/api/admin/users"),
+    ("PATCH", "/api/admin/users/{user_id}"),
+    ("POST", "/api/admin/users/{user_id}/approve"),
+    ("POST", "/api/admin/users/{user_id}/reject"),
+    ("POST", "/api/admin/users/{user_id}/deactivate"),
+    ("POST", "/api/admin/users/{user_id}/activate"),
+}
 DOCS = {"/openapi.json", "/docs", "/docs/oauth2-redirect", "/redoc"}
 
 
@@ -99,9 +107,14 @@ def test_a_guest_is_signed_in_but_gets_no_data(client):
     assert response.json() == {"detail": "Your account has no access to rider data."}
 
 
-@pytest.mark.parametrize("role", ["admin", "coach"])
-def test_admins_and_coaches_are_never_refused(client, role):
-    assert not {route for route, status in signed_in(client(role)).items() if status in (401, 403)}
+@pytest.mark.parametrize(("role", "refused"), [("admin", set()), ("coach", ADMIN_ONLY)])
+def test_an_admin_is_never_refused_and_a_coach_only_on_the_admin_routes(client, role, refused):
+    assert {route for route, status in signed_in(client(role)).items() if status in (401, 403)} == refused
+
+
+def test_a_coach_is_told_that_only_admins_can_do_it(client):
+    response = client("coach").get("/api/admin/users", headers={"Authorization": f"Bearer {create_token(7, KEY)}"})
+    assert response.json() == {"detail": "Only admins can do this."}
 
 
 def test_a_refusal_comes_before_anything_else(client):
